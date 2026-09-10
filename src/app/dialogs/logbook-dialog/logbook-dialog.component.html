@@ -89,7 +89,7 @@
     </button>
     <input #fileInput hidden accept="application/json" type="file" id="file" (change)="import($event)" />
     @if (importExportProgress() !== undefined) {
-        <mat-progress-bar [value]="importExportProgress()" mode="determinate" value="40"></mat-progress-bar>
+        <mat-progress-bar [value]="importExportProgress()" mode="determinate"></mat-progress-bar>
     }
 </div>
 

@@ -192,14 +192,12 @@ const buildHeartRateChartConfig = (
     strokes: Array<ISessionRecord>,
     averageHeartRate: number,
 ): IChartConfig => {
-    const hrPoints = strokes.map((stroke: ISessionRecord): { x: number; y: number } => ({
+    const hrPoints = strokes.map((stroke: ISessionRecord): Point => ({
         x: stroke.elapsedTime,
         // as per docs NaN values create visual gaps instead of false zero-spikes at sensor dropouts
         y: stroke.heartRate?.heartRate ?? NaN,
     }));
-    const hrNonNaNPoints: Array<Point> = hrPoints.filter(
-        (point: { x: number; y: number }): boolean => !Number.isNaN(point.y),
-    ) as Array<Point>;
+    const hrNonNaNPoints = hrPoints.filter((point: Point): boolean => !Number.isNaN(point.y));
     const hrAvg = createAverageDataset(strokes, averageHeartRate);
 
     return {

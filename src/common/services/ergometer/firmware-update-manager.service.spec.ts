@@ -360,7 +360,7 @@ describe("FirmwareUpdateManagerService", (): void => {
             const req = httpTesting.expectOne("./assets/firmware/firmware-devkit-v1.zip");
             expect(req.request.method).toBe("GET");
             expect(req.request.responseType).toBe("arraybuffer");
-            expect(req.request.reportProgress).toBe(true);
+            expect(req.request.reportDownloadProgress).toBe(true);
 
             req.flush(new ArrayBuffer(0));
         });
@@ -369,7 +369,7 @@ describe("FirmwareUpdateManagerService", (): void => {
             service.downloadFirmware("test.zip").subscribe();
 
             const req = httpTesting.expectOne("./assets/firmware/test.zip");
-            expect(req.request.reportProgress).toBe(true);
+            expect(req.request.reportDownloadProgress).toBe(true);
 
             req.flush(new ArrayBuffer(0));
         });
@@ -378,7 +378,7 @@ describe("FirmwareUpdateManagerService", (): void => {
             service.downloadFirmware("test.zip").subscribe();
 
             const req = httpTesting.expectOne("./assets/firmware/test.zip");
-            expect(req.request.reportProgress).toBe(true);
+            expect(req.request.reportDownloadProgress).toBe(true);
 
             req.flush(new ArrayBuffer(0));
         });

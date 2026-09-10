@@ -3,6 +3,11 @@ export interface BalanceMetrics {
     ratios: ReadonlyArray<number>;
 }
 
+export interface StrokeForces {
+    strokeIndex: number;
+    handleForces: ReadonlyArray<number>;
+}
+
 /**
  * The minimum number of stroke pairs required before a consistency (standard
  * deviation) value is considered statistically meaningful. With fewer pairs
@@ -17,24 +22,16 @@ export const MIN_BALANCE_PAIRS_FOR_CONSISTENCY = 3;
  * data and computing the mean force per stroke from the raw force array.
  */
 export function strokesToBalanceInput(
-    strokes: ReadonlyArray<{ strokeIndex: number; handleForces: ReadonlyArray<number> }>,
+    strokes: ReadonlyArray<StrokeForces>,
 ): Array<{ strokeCount: number; meanForce: number }> {
     return strokes
-        .filter(
-            (stroke: { strokeIndex: number; handleForces: ReadonlyArray<number> }): boolean =>
-                stroke.handleForces.length > 0,
-        )
-        .map(
-            (stroke: {
-                strokeIndex: number;
-                handleForces: ReadonlyArray<number>;
-            }): { strokeCount: number; meanForce: number } => ({
-                strokeCount: stroke.strokeIndex,
-                meanForce:
-                    stroke.handleForces.reduce((sum: number, force: number): number => sum + force, 0) /
-                    stroke.handleForces.length,
-            }),
-        );
+        .filter((stroke: StrokeForces): boolean => stroke.handleForces.length > 0)
+        .map((stroke: StrokeForces): { strokeCount: number; meanForce: number } => ({
+            strokeCount: stroke.strokeIndex,
+            meanForce:
+                stroke.handleForces.reduce((sum: number, force: number): number => sum + force, 0) /
+                stroke.handleForces.length,
+        }));
 }
 
 /**

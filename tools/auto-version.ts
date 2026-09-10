@@ -136,7 +136,7 @@ export async function main({
             },
         };
 
-        let objectLiteral = inspect(versionData, {
+        const objectLiteral = inspect(versionData, {
             depth: null,
             compact: false,
             breakLength: 80,

@@ -1,73 +1,51 @@
 // @ts-check
-import globals from "globals";
-import js from "@eslint/js";
-import angular from "@angular-eslint/eslint-plugin";
-import angularTemplate from "@angular-eslint/eslint-plugin-template";
-import angularParser from "@angular-eslint/template-parser";
-import typescript from "@typescript-eslint/eslint-plugin";
-import typescriptParser from "@typescript-eslint/parser";
-import prettier from "eslint-plugin-prettier";
+import eslint from "@eslint/js";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
+import angular from "angular-eslint";
 import prettierConfig from "eslint-config-prettier";
-import unicorn from "eslint-plugin-unicorn";
-import rxjs from "@smarttools/eslint-plugin-rxjs";
-import rxjsAngular from "eslint-plugin-rxjs-angular-updated";
-import unusedImports from "eslint-plugin-unused-imports";
+import importX from "eslint-plugin-import-x";
+import perfectionist from "eslint-plugin-perfectionist";
 import preferArrow from "eslint-plugin-prefer-arrow";
-import importPlugin from "eslint-plugin-import";
-import jsdoc from "eslint-plugin-jsdoc";
+import prettier from "eslint-plugin-prettier";
+import rxjsAngular from "eslint-plugin-rxjs-angular-x";
+import rxjs from "eslint-plugin-rxjs-x";
+import unicorn from "eslint-plugin-unicorn";
+import unusedImports from "eslint-plugin-unused-imports";
 
-export default [
-    // Global ignores
+export default defineConfig([
     {
-        ignores: [
-            "projects/**/*",
-            "dist/**/*",
-            "out-tsc/**/*",
-            ".angular/**/*",
-            "node_modules/**/*",
-            "*.js", // Ignore compiled JS files
-        ],
+        ignores: ["projects/**/*", "dist/**/*", "out-tsc/**/*", ".angular/**/*", "node_modules/**/*", "*.js"],
     },
-
-    // Base JavaScript config
-    js.configs.recommended,
-
-    // TypeScript files configuration
+    {
+        files: ["**/*.mjs"],
+        extends: [eslint.configs.recommended],
+    },
     {
         files: ["**/*.ts"],
+        extends: [eslint.configs.recommended, tseslint.configs.recommended, angular.configs.tsRecommended],
+        processor: angular.processInlineTemplates,
         languageOptions: {
-            globals: {
-                ...globals.browser,
-                ...globals.jasmine,
-                BluetoothAdvertisingEvent: true,
-                BluetoothServiceUUID: true,
-                BluetoothCharacteristicUUID: true,
-                BluetoothDeviceEventMap: true,
-            },
-            parser: typescriptParser,
             parserOptions: {
-                project: ["./tsconfig.json", "./tsconfig.app.json", "./tsconfig.spec.json"],
-                ecmaVersion: 2022,
-                sourceType: "module",
+                project: [
+                    "./tsconfig.app.json",
+                    "./tsconfig.spec.json",
+                    "./tools/tsconfig.json",
+                    "./tools/tsconfig.spec.json",
+                ],
             },
         },
         plugins: {
-            "@typescript-eslint": typescript,
-            "@angular-eslint": angular,
             prettier: prettier,
             unicorn: unicorn,
+            perfectionist: perfectionist,
             rxjs: rxjs,
             "rxjs-angular": rxjsAngular,
             "unused-imports": unusedImports,
-            "prefer-arrow": preferArrow,
-            import: importPlugin,
-            jsdoc: jsdoc,
+            "prefer-arrow": /** @type {import("eslint").ESLint.Plugin} */ (preferArrow),
+            "import-x": importX,
         },
         rules: {
-            // Extend recommended configs
-            ...typescript.configs.recommended.rules,
-            ...angular.configs.recommended.rules,
-
             "@angular-eslint/prefer-inject": "off",
 
             // Angular-specific rules
@@ -113,27 +91,34 @@ export default [
                     allowTernary: true,
                 },
             ],
-            "@typescript-eslint/member-ordering": [
+            // groups only, no alphabetical sorting; injected dependencies are matched on their
+            // initializer so they stay above every other member regardless of accessibility
+            "perfectionist/sort-classes": [
                 "error",
                 {
-                    default: {
-                        memberTypes: [
-                            "signature",
-                            "public-static-field",
-                            "protected-static-field",
-                            "private-static-field",
-                            "public-instance-field",
-                            "protected-instance-field",
-                            "private-instance-field",
-                            "public-constructor",
-                            "protected-constructor",
-                            "private-constructor",
-                            "public-instance-method",
-                            "protected-instance-method",
-                            "private-instance-method",
-                        ],
-                        order: "as-written",
-                    },
+                    type: "unsorted",
+                    ignoreCallbackDependenciesPatterns: ["computed", "effect", "toSignal"],
+                    groups: [
+                        "index-signature",
+                        "injected-dependency",
+                        "public-static-property",
+                        "protected-static-property",
+                        "private-static-property",
+                        "public-property",
+                        "protected-property",
+                        "private-property",
+                        "constructor",
+                        "public-method",
+                        "protected-method",
+                        "private-method",
+                    ],
+                    customGroups: [
+                        {
+                            groupName: "injected-dependency",
+                            selector: "property",
+                            elementValuePattern: "^inject[<(].*",
+                        },
+                    ],
                 },
             ],
             "@typescript-eslint/naming-convention": [
@@ -186,11 +171,7 @@ export default [
             "@typescript-eslint/no-empty-function": "error",
             "@typescript-eslint/dot-notation": "off",
             "@typescript-eslint/no-unused-vars": "off",
-
-            // Deprecation rules (now built into @typescript-eslint)
             "@typescript-eslint/no-deprecated": "warn",
-
-            // No-null equivalent (using TypeScript ESLint)
             "@typescript-eslint/restrict-plus-operands": "error",
             "@typescript-eslint/no-base-to-string": "error",
 
@@ -236,9 +217,9 @@ export default [
             ],
 
             // Import rules
-            "import/no-unresolved": "off",
-            "import/first": ["error"],
-            "import/order": [
+            "import-x/no-unresolved": "off",
+            "import-x/first": ["error"],
+            "import-x/order": [
                 "error",
                 {
                     "newlines-between": "always",
@@ -247,9 +228,9 @@ export default [
                     },
                 },
             ],
-            "import/no-duplicates": "error",
-            "import/newline-after-import": "error",
-            "import/no-unassigned-import": "error",
+            "import-x/no-duplicates": "error",
+            "import-x/newline-after-import": "error",
+            "import-x/no-unassigned-import": "error",
 
             // RxJS rules
             "rxjs/ban-observables": "error",
@@ -390,23 +371,13 @@ export default [
             ],
         },
     },
-
-    // Angular template files configuration
     {
         files: ["**/*.html"],
-        languageOptions: {
-            parser: angularParser,
-        },
-        plugins: {
-            "@angular-eslint/template": angularTemplate,
-        },
+        extends: [angular.configs.templateRecommended],
         rules: {
-            ...angularTemplate.configs.recommended.rules,
             "@angular-eslint/template/no-autofocus": "error",
             "@angular-eslint/template/banana-in-box": "error",
         },
     },
-
-    // Prettier config (must be last to override conflicting rules)
     prettierConfig,
-];
+]);

@@ -29,6 +29,11 @@ import { SecondsToTimePipe } from "../../../common/utils/seconds-to-time.pipe";
 import { OtaResultDialogComponent } from "./ota-result-dialog.component";
 import { OtaService } from "./ota.service";
 
+interface IOtaDialogData {
+    firmwareSize: number;
+    file: File;
+}
+
 const fullMessage: { [key: string]: string } = {
     timeOut: "Request has timed out, probably device has disconnected",
     checksumError: "Invalid firmware file",
@@ -76,11 +81,7 @@ export class OtaDialogComponent {
         private dialogRef: MatDialogRef<OtaDialogComponent>,
         private dialog: MatDialog,
         private otaService: OtaService,
-        @Inject(MAT_DIALOG_DATA)
-        public data: {
-            firmwareSize: number;
-            file: File;
-        },
+        @Inject(MAT_DIALOG_DATA) public data: IOtaDialogData,
     ) {
         this.progress = computed((): number => this.otaService.progress() / 1000);
         this.uploadSpeed = computed((): number => this.progress() / ((Date.now() - this.startTime) / 1000));

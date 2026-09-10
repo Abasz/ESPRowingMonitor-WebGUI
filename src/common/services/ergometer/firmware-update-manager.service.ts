@@ -95,7 +95,7 @@ export class FirmwareUpdateManagerService {
      * Gets available firmware profiles for the current device hardware revision from static version data
      */
     getAvailableFirmwareProfiles(hardwareRevision: string): Array<FirmwareAsset> {
-        let profiles = versionInfo.latestFirmwareRelease.assets;
+        const profiles = versionInfo.latestFirmwareRelease.assets;
 
         return profiles.filter(
             (profile: FirmwareAsset): boolean => profile.hardwareRevision === hardwareRevision,
@@ -109,7 +109,7 @@ export class FirmwareUpdateManagerService {
         const downloadUrl = `./assets/firmware/${fileName}`;
 
         return this.http.get(downloadUrl, {
-            reportProgress: true,
+            reportDownloadProgress: true,
             observe: "events",
             responseType: "arraybuffer",
         });

@@ -6,7 +6,7 @@
         "allowSyntheticDefaultImports": true,
         "strict": true,
         "outDir": "../out-tsc",
-        "baseUrl": "..",
+        "rootDir": "..",
         "sourceMap": false,
         "declaration": false,
         "types": [

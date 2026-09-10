@@ -1,4 +1,4 @@
-import { DecimalPipe, KeyValuePipe, PercentPipe } from "@angular/common";
+import { DecimalPipe, KeyValue, KeyValuePipe, PercentPipe } from "@angular/common";
 import {
     ChangeDetectionStrategy,
     Component,
@@ -136,9 +136,14 @@ export class RowingSettingsComponent implements OnInit {
     readonly selectedProfileKey: string | undefined;
     readonly availableProfiles: WritableSignal<Record<string, ProfileData>>;
 
-    get isProfileLoaded(): boolean {
-        return this._isProfileLoaded;
-    }
+    profileCompareFn = (a: KeyValue<string, ProfileData>, b: KeyValue<string, ProfileData>): number => {
+        // custom profile should always come last
+        if (a.key === CUSTOM_PROFILE_KEY) return 1;
+        if (b.key === CUSTOM_PROFILE_KEY) return -1;
+
+        // for standard profiles, maintain original order (or alphabetical)
+        return a.key.localeCompare(b.key);
+    };
 
     private readonly formValueChanged: Signal<
         Partial<IMachineSettings> &
@@ -295,6 +300,10 @@ export class RowingSettingsComponent implements OnInit {
         });
     }
 
+    get isProfileLoaded(): boolean {
+        return this._isProfileLoaded;
+    }
+
     ngOnInit(): void {
         const rowerSettings = this.rowerSettings();
         const strokeSettings = rowerSettings.rowingSettings.strokeDetectionSettings;
@@ -426,18 +435,6 @@ export class RowingSettingsComponent implements OnInit {
             this.availableProfiles.set(this.rowingProfileService.getAllProfiles());
         }
     }
-
-    profileCompareFn = (
-        a: { key: string; value: ProfileData },
-        b: { key: string; value: ProfileData },
-    ): number => {
-        // custom profile should always come last
-        if (a.key === CUSTOM_PROFILE_KEY) return 1;
-        if (b.key === CUSTOM_PROFILE_KEY) return -1;
-
-        // for standard profiles, maintain original order (or alphabetical)
-        return a.key.localeCompare(b.key);
-    };
 
     formatPercent(value: number): string {
         return `${Math.floor(value * 100)}%`;

@@ -480,7 +480,7 @@ describe("BLEHeartRateService", (): void => {
             });
 
             it("should not change connection status", async (): Promise<void> => {
-                let statuses: Array<IHRConnectionStatus> = [];
+                const statuses: Array<IHRConnectionStatus> = [];
 
                 service
                     .connectionStatus$()

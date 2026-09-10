@@ -1,6 +1,7 @@
 import { DebugElement } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
+import { Point } from "chart.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ISessionAnalysis } from "../../models/session-analysis.interfaces";
@@ -399,9 +400,9 @@ describe("SessionSummaryComponent", (): void => {
             fixture.detectChanges();
 
             const distChart = getChartConfig("Dist/Stroke")!;
-            const points = distChart.data.datasets[0].data as Array<{ x: number; y: number }>;
+            const points = distChart.data.datasets[0].data as Array<Point>;
 
-            expect(points.every((p: { x: number; y: number }): boolean => p.y !== 0)).toBe(true);
+            expect(points.every((point: Point): boolean => point.y !== 0)).toBe(true);
         });
 
         it("should include an average line as the second dataset in the speed chart", (): void => {

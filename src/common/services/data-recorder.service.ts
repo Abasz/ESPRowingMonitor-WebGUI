@@ -266,7 +266,7 @@ export class DataRecorderService {
             "Tables:",
             importMeta.data.tables
                 .map(
-                    (table: { name: string; schema: string; rowCount: number }): string =>
+                    (table: { name: string; rowCount: number }): string =>
                         `${table.name} (${table.rowCount} rows)`,
                 )
                 .join("\n\t"),

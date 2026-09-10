@@ -52,26 +52,6 @@ export class DragCoordinator implements OnDestroy {
     private _gridContainer: HTMLElement | undefined;
     private _paletteContainer: HTMLElement | undefined;
 
-    private get gridContainer(): HTMLElement {
-        if (!this._gridContainer) {
-            throw new Error(
-                "DragCoordinator: gridContainer not registered. Call registerGridContainer() first.",
-            );
-        }
-
-        return this._gridContainer;
-    }
-
-    private get paletteContainer(): HTMLElement {
-        if (!this._paletteContainer) {
-            throw new Error(
-                "DragCoordinator: paletteContainer not registered. Call registerPaletteContainer() first.",
-            );
-        }
-
-        return this._paletteContainer;
-    }
-
     private mouseMoveHandler: ((event: MouseEvent) => void) | undefined;
     private mouseUpHandler: ((event: MouseEvent) => void) | undefined;
     private touchMoveHandler: ((event: TouchEvent) => void) | undefined;
@@ -210,6 +190,26 @@ export class DragCoordinator implements OnDestroy {
         this.highlightManager.clearAll();
         this.sessionManager.endSession();
         this.dragPreview.destroy();
+    }
+
+    private get gridContainer(): HTMLElement {
+        if (!this._gridContainer) {
+            throw new Error(
+                "DragCoordinator: gridContainer not registered. Call registerGridContainer() first.",
+            );
+        }
+
+        return this._gridContainer;
+    }
+
+    private get paletteContainer(): HTMLElement {
+        if (!this._paletteContainer) {
+            throw new Error(
+                "DragCoordinator: paletteContainer not registered. Call registerPaletteContainer() first.",
+            );
+        }
+
+        return this._paletteContainer;
     }
 
     private getStrategyForSession(session: TileDragSession): DragStrategy {

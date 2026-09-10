@@ -1,7 +1,7 @@
 import { signal } from "@angular/core";
 import { ComponentFixture } from "@angular/core/testing";
 import { MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
-import { of, take } from "rxjs";
+import { firstValueFrom, of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -68,22 +68,22 @@ describe("SettingsDialogComponent", (): void => {
         });
 
         describe("handle responsive layout", (): void => {
-            it("when big screen", (): void => {
+            it("when big screen", async (): Promise<void> => {
                 breakpointSubject.next({ maxW599: false });
 
-                component.breakPoints$.pipe(take(1)).subscribe((isSmallScreen: boolean): void => {
-                    expect(isSmallScreen).toBe(false);
-                    expect(mockMatDialogRef.updateSize).toHaveBeenCalledWith("560px");
-                });
+                const isSmallScreen = await firstValueFrom(component.breakPoints$);
+
+                expect(isSmallScreen).toBe(false);
+                expect(mockMatDialogRef.updateSize).toHaveBeenCalledWith("100%");
             });
 
-            it("when small screen", (): void => {
+            it("when small screen", async (): Promise<void> => {
                 breakpointSubject.next({ maxW599: true });
 
-                component.breakPoints$.pipe(take(1)).subscribe((isSmallScreen: boolean): void => {
-                    expect(isSmallScreen).toBe(true);
-                    expect(mockMatDialogRef.updateSize).toHaveBeenCalledWith("90%");
-                });
+                const isSmallScreen = await firstValueFrom(component.breakPoints$);
+
+                expect(isSmallScreen).toBe(true);
+                expect(mockMatDialogRef.updateSize).toHaveBeenCalledWith("95vw");
             });
         });
 

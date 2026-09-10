@@ -30,19 +30,36 @@ import { getBaseMetricCharacteristic } from "./erg.utilities";
     providedIn: "root",
 })
 export class ErgConnectionService extends ErgConnections {
-    get bluetoothDevice(): BluetoothDevice | undefined {
-        return this._bluetoothDevice;
-    }
-
     private _bluetoothDevice: BluetoothDevice | undefined;
 
     private cancellationToken: AbortController = new AbortController();
+
+    private disconnectHandler = async (event: Event): Promise<void> => {
+        const device: BluetoothDevice = event.target as BluetoothDevice;
+        this._bluetoothDevice = device;
+
+        this.reconnect();
+
+        this.snackBar.open("Ergometer Monitor disconnected", "Dismiss");
+    };
+
+    private reconnectHandler: (event: BluetoothAdvertisingEvent) => void = (
+        event: BluetoothAdvertisingEvent,
+    ): void => {
+        this.cancellationToken.abort();
+
+        this.connect(event.device);
+    };
 
     constructor(
         private configManager: ConfigManagerService,
         private snackBar: MatSnackBar,
     ) {
         super();
+    }
+
+    get bluetoothDevice(): BluetoothDevice | undefined {
+        return this._bluetoothDevice;
     }
 
     async connectToBattery(
@@ -344,21 +361,4 @@ export class ErgConnectionService extends ErgConnections {
             }
         }
     }
-
-    private disconnectHandler = async (event: Event): Promise<void> => {
-        const device: BluetoothDevice = event.target as BluetoothDevice;
-        this._bluetoothDevice = device;
-
-        this.reconnect();
-
-        this.snackBar.open("Ergometer Monitor disconnected", "Dismiss");
-    };
-
-    private reconnectHandler: (event: BluetoothAdvertisingEvent) => void = (
-        event: BluetoothAdvertisingEvent,
-    ): void => {
-        this.cancellationToken.abort();
-
-        this.connect(event.device);
-    };
 }

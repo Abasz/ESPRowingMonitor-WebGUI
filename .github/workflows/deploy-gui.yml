@@ -19,6 +19,8 @@ jobs:
 
       - name: 🔧 Set up NodeJs
         uses: actions/setup-node@v6
+        with:
+          node-version: 24
 
       - name: 🚧 Npm install & Build
         run: |

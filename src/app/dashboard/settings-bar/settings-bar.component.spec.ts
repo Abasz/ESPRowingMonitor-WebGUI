@@ -460,7 +460,7 @@ describe("SettingsBarComponent", (): void => {
             });
             await fixture.whenStable();
 
-            let textContent = fixture.nativeElement.textContent;
+            const textContent = fixture.nativeElement.textContent;
             expect(textContent).toContain("Fitness Machine");
 
             const updatedSettings = {

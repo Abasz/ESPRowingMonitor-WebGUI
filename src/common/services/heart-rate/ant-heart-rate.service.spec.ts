@@ -656,7 +656,7 @@ describe("AntHeartRateService", (): void => {
             });
 
             it("should reset battery level to undefined", async (): Promise<void> => {
-                let batteryLevels: Array<number | undefined> = [];
+                const batteryLevels: Array<number | undefined> = [];
                 service
                     .streamHRMonitorBatteryLevel$()
                     .pipe(takeUntil(destroySubject))

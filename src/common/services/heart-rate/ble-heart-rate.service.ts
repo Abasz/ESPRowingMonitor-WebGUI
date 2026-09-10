@@ -47,8 +47,25 @@ export class BLEHeartRateService implements IHeartRateService {
     private connectionStatusSubject: BehaviorSubject<IHRConnectionStatus> =
         new BehaviorSubject<IHRConnectionStatus>({ status: "disconnected" });
 
+    private disconnectHandler = async (event: Event): Promise<void> => {
+        const device: BluetoothDevice = event.target as BluetoothDevice;
+        this.bluetoothDevice = device;
+
+        this.reconnect();
+
+        this.snackBar.open("Heart Rate Monitor disconnected", "Dismiss");
+    };
+
     private heartRateCharacteristic: BehaviorSubject<BluetoothRemoteGATTCharacteristic | undefined> =
         new BehaviorSubject<BluetoothRemoteGATTCharacteristic | undefined>(undefined);
+
+    private reconnectHandler: (event: BluetoothAdvertisingEvent) => Promise<void> = async (
+        event: BluetoothAdvertisingEvent,
+    ): Promise<void> => {
+        this.cancellationToken.abort();
+
+        await this.connect(event.device);
+    };
 
     constructor(
         private configManager: ConfigManagerService,
@@ -325,15 +342,6 @@ export class BLEHeartRateService implements IHeartRateService {
         }
     }
 
-    private disconnectHandler = async (event: Event): Promise<void> => {
-        const device: BluetoothDevice = event.target as BluetoothDevice;
-        this.bluetoothDevice = device;
-
-        this.reconnect();
-
-        this.snackBar.open("Heart Rate Monitor disconnected", "Dismiss");
-    };
-
     private observeBattery(
         batteryCharacteristic: BluetoothRemoteGATTCharacteristic,
     ): Observable<number | undefined> {
@@ -400,12 +408,4 @@ export class BLEHeartRateService implements IHeartRateService {
 
         return result;
     }
-
-    private reconnectHandler: (event: BluetoothAdvertisingEvent) => Promise<void> = async (
-        event: BluetoothAdvertisingEvent,
-    ): Promise<void> => {
-        this.cancellationToken.abort();
-
-        await this.connect(event.device);
-    };
 }
