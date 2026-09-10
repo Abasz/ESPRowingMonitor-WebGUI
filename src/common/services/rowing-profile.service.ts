@@ -1,11 +1,9 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
 import { IRowingProfileSettings, ProfileData } from "../common.interfaces";
 import { CUSTOM_PROFILE_KEY, STANDARD_PROFILES } from "../data/standard-profiles";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class RowingProfileService {
     private readonly CUSTOM_PROFILE_STORAGE_KEY: string = "rowingSettingsCustomProfile";
 

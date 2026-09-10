@@ -1,7 +1,7 @@
 import { MediaMatcher } from "@angular/cdk/layout";
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
-import { DestroyRef, importProvidersFrom, inject, isDevMode, provideAppInitializer } from "@angular/core";
-import { MAT_SNACK_BAR_DEFAULT_OPTIONS, MatSnackBar } from "@angular/material/snack-bar";
+import { importProvidersFrom, inject, isDevMode, provideAppInitializer } from "@angular/core";
+import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from "@angular/material/snack-bar";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { provideRouter } from "@angular/router";
 import { ServiceWorkerModule } from "@angular/service-worker";
@@ -46,9 +46,9 @@ bootstrapApplication(AppComponent, {
         { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },
         {
             provide: AntHeartRateService,
-            useFactory: (snack: MatSnackBar, destroyRef: DestroyRef): AntHeartRateService => {
+            useFactory: (): AntHeartRateService => {
                 if (isSecureContext === true && "usb" in navigator) {
-                    return new AntHeartRateService(snack, destroyRef);
+                    return new AntHeartRateService();
                 }
 
                 return {
@@ -58,7 +58,6 @@ bootstrapApplication(AppComponent, {
                     disconnectDevice: (): Promise<void> => Promise.resolve(),
                 } as unknown as AntHeartRateService;
             },
-            deps: [MatSnackBar, DestroyRef],
         },
         {
             provide: MAT_SNACK_BAR_DEFAULT_OPTIONS,

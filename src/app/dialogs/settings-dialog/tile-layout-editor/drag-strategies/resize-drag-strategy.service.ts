@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
 import { TileGridHelper } from "../utils/tile-grid.helper";
 import {
@@ -25,7 +25,7 @@ interface ResizeTarget {
  * Min row/column spans are read from the {@link TileDragSession}, which
  * is populated at session-start time by the coordinator.
  */
-@Injectable()
+@Service({ autoProvided: false })
 export class ResizeDragStrategy implements DragStrategy {
     handleDragOver(
         clientX: number,

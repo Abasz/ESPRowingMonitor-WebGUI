@@ -6,6 +6,7 @@ import {
     Component,
     computed,
     effect,
+    inject,
     OnDestroy,
     Signal,
     Type,
@@ -100,6 +101,13 @@ interface ScreenOrientationWithLock extends ScreenOrientation {
     imports: [SettingsBarComponent, NgComponentOutlet],
 })
 export class DashboardComponent implements AfterViewInit, OnDestroy {
+    private readonly metricsService: MetricsService = inject(MetricsService);
+    private readonly sessionManager: SessionManagerService = inject(SessionManagerService);
+    private readonly utils: UtilsService = inject(UtilsService);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly breakpointObserver: BreakpointObserver = inject(BreakpointObserver);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+
     readonly elapseTime: Signal<number> = this.sessionManager.elapsedTime;
     readonly heartRateData: Signal<IHeartRate | undefined> = toSignal(this.metricsService.heartRateData$, {
         requireSync: true,
@@ -186,14 +194,7 @@ export class DashboardComponent implements AfterViewInit, OnDestroy {
     private readonly isPortrait: Signal<boolean>;
     private isOrientationLocked: boolean = false;
 
-    constructor(
-        private metricsService: MetricsService,
-        private sessionManager: SessionManagerService,
-        private utils: UtilsService,
-        private configManager: ConfigManagerService,
-        private breakpointObserver: BreakpointObserver,
-        private ergConnectionService: ErgConnectionService,
-    ) {
+    constructor() {
         this.displayConfig = toSignal(
             this.configManager.configChanged$.pipe(map((config: Config): IDisplayConfig => config.display)),
             {

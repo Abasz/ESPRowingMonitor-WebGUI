@@ -1,4 +1,4 @@
-import { Injectable, signal, WritableSignal } from "@angular/core";
+import { inject, Service, signal, WritableSignal } from "@angular/core";
 import { md5 } from "js-md5";
 import { firstValueFrom, fromEvent, Observable, of, take, takeUntil, throwError, timeout } from "rxjs";
 
@@ -12,15 +12,15 @@ import {
 import { observeValue$ } from "../../../common/services/ble.utilities";
 import { ErgGenericDataService } from "../../../common/services/ergometer/erg-generic-data.service";
 
-@Injectable()
+@Service({ autoProvided: false })
 export class OtaService {
+    private readonly ergGenericDataService: ErgGenericDataService = inject(ErgGenericDataService);
+
     readonly progress: WritableSignal<number> = signal(0);
 
     private cancellationToken: AbortController = new AbortController();
     private responseCharacteristic: BluetoothRemoteGATTCharacteristic | undefined;
     private sendCharacteristic: BluetoothRemoteGATTCharacteristic | undefined;
-
-    constructor(private ergGenericDataService: ErgGenericDataService) {}
 
     async abortOta(): Promise<void> {
         if (this.sendCharacteristic === undefined || this.responseCharacteristic === undefined) {

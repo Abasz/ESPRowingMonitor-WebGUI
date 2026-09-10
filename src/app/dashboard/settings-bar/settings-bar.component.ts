@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, Signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
@@ -48,6 +48,17 @@ import { OpenSettingsButtonComponent } from "../toolbar-buttons/open-settings-bu
     ],
 })
 export class SettingsBarComponent {
+    private readonly sessionManager: SessionManagerService = inject(SessionManagerService);
+    private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+    private readonly ergGenericDataService: ErgGenericDataService = inject(ErgGenericDataService);
+    private readonly ergSettingsService: ErgSettingsService = inject(ErgSettingsService);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly dialog: MatDialog = inject(MatDialog);
+    private readonly utils: UtilsService = inject(UtilsService);
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+    private readonly intervalsIcuService: IntervalsIcuService = inject(IntervalsIcuService);
+
     readonly BleServiceFlag: typeof BleServiceFlag = BleServiceFlag;
     readonly BleServiceNames: typeof BleServiceNames = BleServiceNames;
 
@@ -93,19 +104,6 @@ export class SettingsBarComponent {
 
         return new Intl.DateTimeFormat(undefined, options);
     });
-
-    constructor(
-        private sessionManager: SessionManagerService,
-        private dataRecorder: DataRecorderService,
-        private ergConnectionService: ErgConnectionService,
-        private ergGenericDataService: ErgGenericDataService,
-        private ergSettingsService: ErgSettingsService,
-        private configManager: ConfigManagerService,
-        private dialog: MatDialog,
-        private utils: UtilsService,
-        private destroyRef: DestroyRef,
-        private intervalsIcuService: IntervalsIcuService,
-    ) {}
 
     openLogbook(): void {
         this.utils.mainSpinner().open();

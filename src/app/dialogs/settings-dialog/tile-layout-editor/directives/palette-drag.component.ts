@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signal } from "@angular/core";
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    inject,
+    input,
+    InputSignal,
+    Signal,
+} from "@angular/core";
 
 import { DragCoordinator } from "../services/drag-coordinator.service";
 import { DragSessionManager } from "../services/drag-session-manager.service";
@@ -32,6 +40,9 @@ import { TileDefinition } from "../utils/tile-layout.interfaces";
     },
 })
 export class PaletteDragComponent {
+    private readonly sessionManager: DragSessionManager = inject(DragSessionManager);
+    private readonly coordinator: DragCoordinator = inject(DragCoordinator);
+
     readonly tileDefinition: InputSignal<TileDefinition> = input.required<TileDefinition>();
 
     readonly isDragging: Signal<boolean> = computed((): boolean => {
@@ -39,11 +50,6 @@ export class PaletteDragComponent {
 
         return session?.id === this.tileDefinition().id && session?.actionType === "place";
     });
-
-    constructor(
-        private readonly sessionManager: DragSessionManager,
-        private readonly coordinator: DragCoordinator,
-    ) {}
 
     onMouseDown(event: MouseEvent): void {
         if (this.sessionManager.dragSession()) {

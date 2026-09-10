@@ -1,21 +1,19 @@
-import { Injectable, signal, WritableSignal } from "@angular/core";
+import { inject, Service, signal, WritableSignal } from "@angular/core";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 
 import { MigrationOverlayComponent } from "../../app/dialogs/migration-update-dialog/migration-dialog.component";
 import { IMigrationProgress } from "../common.interfaces";
 import { AppDB, appDB } from "../utils/app-database";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class DatabaseMigrationService {
+    private readonly dialog: MatDialog = inject(MatDialog);
+
     private readonly migrationProgress: WritableSignal<IMigrationProgress> = signal({
         processed: 0,
         total: 0,
         startedAt: 0,
     });
-
-    constructor(private dialog: MatDialog) {}
 
     /**
      * Checks whether the database needs migration and shows a blocking dialog if so, and opens the database (triggering Dexie migrations).

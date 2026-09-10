@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 import { BehaviorSubject, Observable, shareReplay } from "rxjs";
 
 import {
@@ -7,9 +7,7 @@ import {
 } from "../../app/dashboard/dashboard-tile-definitions";
 import { AutoSessionMode, Config, HeartRateMonitorMode } from "../common.interfaces";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class ConfigManagerService {
     static readonly CONFIG_STORAGE_KEY: string = "rowingMonitorConfig";
 

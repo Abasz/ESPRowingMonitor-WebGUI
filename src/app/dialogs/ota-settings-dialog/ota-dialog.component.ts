@@ -3,9 +3,9 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    Inject,
-    signal,
+    inject,
     Signal,
+    signal,
     WritableSignal,
 } from "@angular/core";
 import { MatButton } from "@angular/material/button";
@@ -68,6 +68,13 @@ enum UpdateState {
     providers: [OtaService],
 })
 export class OtaDialogComponent {
+    private readonly snack: MatSnackBar = inject(MatSnackBar);
+    private readonly dialogRef: MatDialogRef<OtaDialogComponent> =
+        inject<MatDialogRef<OtaDialogComponent>>(MatDialogRef);
+    private readonly dialog: MatDialog = inject(MatDialog);
+    private readonly otaService: OtaService = inject(OtaService);
+    readonly data: IOtaDialogData = inject<IOtaDialogData>(MAT_DIALOG_DATA);
+
     readonly UpdateState: typeof UpdateState = UpdateState;
     readonly progress: Signal<number>;
     readonly updateState: Signal<UpdateState>;
@@ -76,17 +83,11 @@ export class OtaDialogComponent {
     private _updateState: WritableSignal<UpdateState> = signal(UpdateState.Starting);
     private startTime: number = Date.now();
 
-    constructor(
-        private snack: MatSnackBar,
-        private dialogRef: MatDialogRef<OtaDialogComponent>,
-        private dialog: MatDialog,
-        private otaService: OtaService,
-        @Inject(MAT_DIALOG_DATA) public data: IOtaDialogData,
-    ) {
+    constructor() {
         this.progress = computed((): number => this.otaService.progress() / 1000);
         this.uploadSpeed = computed((): number => this.progress() / ((Date.now() - this.startTime) / 1000));
         this.updateState = computed((): UpdateState =>
-            this.progress() === data.firmwareSize ? UpdateState.Installing : this._updateState(),
+            this.progress() === this.data.firmwareSize ? UpdateState.Installing : this._updateState(),
         );
         this.initOta();
         this.startTime = Date.now();

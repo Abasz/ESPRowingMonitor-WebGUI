@@ -46,9 +46,8 @@ export default defineConfig([
             "import-x": importX,
         },
         rules: {
-            "@angular-eslint/prefer-inject": "off",
-
             // Angular-specific rules
+            "@angular-eslint/prefer-service-decorator": "error",
             "@angular-eslint/component-class-suffix": [
                 "error",
                 {

@@ -6,19 +6,17 @@ import {
     HttpRequest,
     HttpStatusCode,
 } from "@angular/common/http";
-import { Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { Observable, throwError } from "rxjs";
 import { catchError } from "rxjs/operators";
 
 import { UtilsService } from "./utils.service";
 
-@Injectable()
+@Service({ autoProvided: false })
 export class ErrorInterceptor implements HttpInterceptor {
-    constructor(
-        private snackBar: MatSnackBar,
-        private utils: UtilsService,
-    ) {}
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly utils: UtilsService = inject(UtilsService);
 
     intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<HttpErrorResponse>> {
         return next.handle(req).pipe(

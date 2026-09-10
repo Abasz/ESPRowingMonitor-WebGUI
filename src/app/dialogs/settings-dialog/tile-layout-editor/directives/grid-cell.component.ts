@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signal } from "@angular/core";
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    inject,
+    input,
+    InputSignal,
+    Signal,
+} from "@angular/core";
 
 import { TileHighlightManager } from "../services/tile-highlight-manager.service";
 
@@ -20,6 +28,8 @@ import { TileHighlightManager } from "../services/tile-highlight-manager.service
     },
 })
 export class GridCellComponent {
+    private readonly highlightManager: TileHighlightManager = inject(TileHighlightManager);
+
     readonly cell: InputSignal<{ row: number; column: number }> = input.required<{
         row: number;
         column: number;
@@ -28,6 +38,4 @@ export class GridCellComponent {
     readonly isHighlighted: Signal<boolean> = computed((): boolean =>
         this.highlightManager.isCellHighlighted(this.cell().row, this.cell().column),
     );
-
-    constructor(private readonly highlightManager: TileHighlightManager) {}
 }

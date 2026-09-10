@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -16,6 +16,8 @@ import { ErgConnectionService } from "../../../common/services/ergometer/erg-con
     imports: [MatIcon, MatTooltip, MatIconButton],
 })
 export class ConnectErgButtonComponent {
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+
     readonly BleConnectionStatusIcons: {
         connected: string;
         connecting: string;
@@ -37,8 +39,6 @@ export class ConnectErgButtonComponent {
     );
 
     readonly isBleAvailable: boolean = isSecureContext === true && navigator.bluetooth !== undefined;
-
-    constructor(private ergConnectionService: ErgConnectionService) {}
 
     async ergoMonitorDiscovery(): Promise<void> {
         await this.ergConnectionService.discover();

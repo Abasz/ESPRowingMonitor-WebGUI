@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { filter, fromEvent, Observable, skip, startWith, take, takeUntil } from "rxjs";
 
@@ -26,10 +26,11 @@ import { ConfigManagerService } from "../config-manager.service";
 import { ErgConnections } from "./erg-connection";
 import { getBaseMetricCharacteristic } from "./erg.utilities";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class ErgConnectionService extends ErgConnections {
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+
     private _bluetoothDevice: BluetoothDevice | undefined;
 
     private cancellationToken: AbortController = new AbortController();
@@ -50,13 +51,6 @@ export class ErgConnectionService extends ErgConnections {
 
         this.connect(event.device);
     };
-
-    constructor(
-        private configManager: ConfigManagerService,
-        private snackBar: MatSnackBar,
-    ) {
-        super();
-    }
 
     get bluetoothDevice(): BluetoothDevice | undefined {
         return this._bluetoothDevice;

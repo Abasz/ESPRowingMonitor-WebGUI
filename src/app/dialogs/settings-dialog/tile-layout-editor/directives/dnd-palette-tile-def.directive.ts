@@ -1,4 +1,4 @@
-import { Directive, TemplateRef } from "@angular/core";
+import { Directive, inject, TemplateRef } from "@angular/core";
 
 import { TileDefinition } from "../utils/tile-layout.interfaces";
 
@@ -26,5 +26,6 @@ export interface DndPaletteTileDefContext {
  */
 @Directive({ selector: "ng-template[dndPaletteTileDef]" })
 export class DndPaletteTileDefDirective {
-    constructor(readonly templateRef: TemplateRef<DndPaletteTileDefContext>) {}
+    readonly templateRef: TemplateRef<DndPaletteTileDefContext> =
+        inject<TemplateRef<DndPaletteTileDefContext>>(TemplateRef);
 }

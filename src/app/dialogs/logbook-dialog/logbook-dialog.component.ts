@@ -5,10 +5,10 @@ import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
-    Inject,
+    inject,
     OnDestroy,
-    Signal,
     signal,
+    Signal,
     viewChild,
     WritableSignal,
 } from "@angular/core";
@@ -91,6 +91,15 @@ import { SecondsToTimePipe } from "../../../common/utils/seconds-to-time.pipe";
     ],
 })
 export class LogbookDialogComponent implements AfterViewInit, OnDestroy {
+    private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly dialogData: ILogbookDialogData = inject<ILogbookDialogData>(MAT_DIALOG_DATA);
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+    private readonly location: Location = inject(Location);
+    private readonly router: Router = inject(Router);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly intervalsIcuService: IntervalsIcuService = inject(IntervalsIcuService);
+
     readonly dataSource: MatTableDataSource<ISessionSummary> = new MatTableDataSource<ISessionSummary>(
         this.dialogData.summaries,
     );
@@ -119,16 +128,7 @@ export class LogbookDialogComponent implements AfterViewInit, OnDestroy {
 
     private confirmSnackBarRef: MatSnackBarRef<SnackBarConfirmComponent> | undefined;
 
-    constructor(
-        private dataRecorder: DataRecorderService,
-        private snackBar: MatSnackBar,
-        @Inject(MAT_DIALOG_DATA) private dialogData: ILogbookDialogData,
-        private destroyRef: DestroyRef,
-        private location: Location,
-        private router: Router,
-        private configManager: ConfigManagerService,
-        private intervalsIcuService: IntervalsIcuService,
-    ) {
+    constructor() {
         const { apiKey }: IIntervalsIcuConfig = this.configManager.getGroup("general").intervalsIcu;
         this.hasApiKey = apiKey.trim().length > 0;
 

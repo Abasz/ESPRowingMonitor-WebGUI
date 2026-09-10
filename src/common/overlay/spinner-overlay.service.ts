@@ -1,18 +1,18 @@
 import { GlobalPositionStrategy, Overlay, OverlayConfig, OverlayRef } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
-import { ComponentRef, Injectable, Injector } from "@angular/core";
+import { ComponentRef, inject, Injector, Service } from "@angular/core";
 
 import { SpinnerOverlayRef } from "./spinner-overlay-ref";
 import { SpinnerOverlayComponent } from "./spinner-overlay.component";
 
-@Injectable()
+@Service({ autoProvided: false })
 export class SpinnerOverlay {
+    private readonly overlay: Overlay = inject(Overlay);
+
     private DEFAULT_CONFIG: OverlayConfig = {
         positionStrategy: this.overlay.position().global().centerHorizontally().centerVertically(),
         hasBackdrop: true,
     };
-
-    constructor(private overlay: Overlay) {}
 
     open(config: OverlayConfig = {}): SpinnerOverlayRef {
         const dialogConfig: OverlayConfig = {

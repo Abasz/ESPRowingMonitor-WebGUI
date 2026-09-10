@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, Signal } from "@angular/core";
+import { inject, OnDestroy, Service, Signal } from "@angular/core";
 
 import { DragOverResult, DragStrategy, DropResult } from "../drag-strategies/drag-strategy";
 import { MoveDragStrategy } from "../drag-strategies/move-drag-strategy.service";
@@ -42,8 +42,16 @@ const PALETTE_TILE_BORDER_RADIUS = "16px";
  * back via `notifyDrop`. Preview state (swap visualization during drag) is
  * managed internally via `previewOverride`.
  */
-@Injectable()
+@Service({ autoProvided: false })
 export class DragCoordinator implements OnDestroy {
+    private readonly sessionManager: DragSessionManager = inject(DragSessionManager);
+    private readonly dragPreview: DragPreviewRenderer = inject(DragPreviewRenderer);
+    private readonly highlightManager: TileHighlightManager = inject(TileHighlightManager);
+    private readonly dndState: DndStateService = inject(DndStateService);
+    private readonly moveDragStrategy: MoveDragStrategy = inject(MoveDragStrategy);
+    private readonly placeDragStrategy: PlaceDragStrategy = inject(PlaceDragStrategy);
+    private readonly resizeDragStrategy: ResizeDragStrategy = inject(ResizeDragStrategy);
+
     readonly isDropInvalid: Signal<boolean> = this.highlightManager.isDropInvalid.asReadonly();
 
     private readonly gestureRecognizer: TouchGestureRecognizer<PendingResizeTouchData> =
@@ -60,15 +68,7 @@ export class DragCoordinator implements OnDestroy {
 
     private readonly strategyMap: Map<DragActionType, DragStrategy>;
 
-    constructor(
-        private readonly sessionManager: DragSessionManager,
-        private readonly dragPreview: DragPreviewRenderer,
-        private readonly highlightManager: TileHighlightManager,
-        private readonly dndState: DndStateService,
-        private readonly moveDragStrategy: MoveDragStrategy,
-        private readonly placeDragStrategy: PlaceDragStrategy,
-        private readonly resizeDragStrategy: ResizeDragStrategy,
-    ) {
+    constructor() {
         this.strategyMap = new Map<DragActionType, DragStrategy>([
             ["move", this.moveDragStrategy],
             ["place", this.placeDragStrategy],

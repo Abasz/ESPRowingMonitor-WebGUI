@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
 import { TileGridHelper } from "../utils/tile-grid.helper";
 import {
@@ -23,7 +23,7 @@ interface MoveTarget {
  * Supports direct placement when the target is free, and tile swapping
  * when the target overlaps other tiles.
  */
-@Injectable()
+@Service({ autoProvided: false })
 export class MoveDragStrategy implements DragStrategy {
     handleDragOver(
         clientX: number,

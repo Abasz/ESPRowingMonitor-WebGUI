@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef } from "@angular/core";
+import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatIconRegistry } from "@angular/material/icon";
 import { MatSnackBar } from "@angular/material/snack-bar";
@@ -20,15 +20,17 @@ import { SnackBarConfirmComponent } from "../common/snack-bar-confirm/snack-bar-
     imports: [RouterOutlet],
 })
 export class AppComponent implements AfterViewInit {
-    constructor(
-        private destroyRef: DestroyRef,
-        private matIconReg: MatIconRegistry,
-        private swUpdate: SwUpdate,
-        private snackBar: MatSnackBar,
-        private ergConnectionService: ErgConnectionService,
-        private ergGenericDataService: ErgGenericDataService,
-        private firmwareUpdateManager: FirmwareUpdateManagerService,
-    ) {
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+    private readonly matIconReg: MatIconRegistry = inject(MatIconRegistry);
+    private readonly swUpdate: SwUpdate = inject(SwUpdate);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+    private readonly ergGenericDataService: ErgGenericDataService = inject(ErgGenericDataService);
+    private readonly firmwareUpdateManager: FirmwareUpdateManagerService = inject(
+        FirmwareUpdateManagerService,
+    );
+
+    constructor() {
         this.matIconReg.setDefaultFontSetClass("material-symbols-sharp");
 
         this.ergConnectionService

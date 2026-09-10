@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -10,6 +10,10 @@ import {
 
 export type BulkUploadPromptResult = "upload-all" | "upload-all-reset" | "keep-existing" | "skip";
 
+interface IBulkUploadPromptDialogData {
+    isFirstSetup: boolean;
+}
+
 @Component({
     selector: "app-bulk-upload-prompt-dialog",
     templateUrl: "./bulk-upload-prompt-dialog.component.html",
@@ -18,11 +22,9 @@ export type BulkUploadPromptResult = "upload-all" | "upload-all-reset" | "keep-e
     imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatButton],
 })
 export class BulkUploadPromptDialogComponent {
-    constructor(
-        private dialogRef: MatDialogRef<BulkUploadPromptDialogComponent, BulkUploadPromptResult>,
-        @Inject(MAT_DIALOG_DATA)
-        public data: { isFirstSetup: boolean },
-    ) {}
+    private readonly dialogRef: MatDialogRef<BulkUploadPromptDialogComponent, BulkUploadPromptResult> =
+        inject<MatDialogRef<BulkUploadPromptDialogComponent, BulkUploadPromptResult>>(MatDialogRef);
+    readonly data: IBulkUploadPromptDialogData = inject<IBulkUploadPromptDialogData>(MAT_DIALOG_DATA);
 
     onSkipAction(): void {
         this.dialogRef.close("skip");

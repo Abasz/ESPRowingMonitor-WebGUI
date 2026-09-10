@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
 import {
     IExportHandleForces,
@@ -36,9 +36,7 @@ const findPeakForce = (forces: Array<number>): { peakForce: number; peakForceInd
         { peakForce: 0, peakForceIndex: 0 },
     );
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class SessionAnalysisService {
     async loadSession(sessionId: number): Promise<ISessionAnalysis> {
         return appDB.transaction(

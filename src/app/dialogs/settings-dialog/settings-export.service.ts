@@ -1,10 +1,10 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
 import { IRowingProfileSettings, IStrokeDetectionSettings } from "../../../common/common.interfaces";
 import { generateProfileHeader } from "../../../common/utils/profile-header.generator";
 import { downloadFiles } from "../../../common/utils/utility.functions";
 
-@Injectable()
+@Service({ autoProvided: false })
 export class SettingsExportService {
     async exportRowerProfile(
         settings: IRowingProfileSettings,

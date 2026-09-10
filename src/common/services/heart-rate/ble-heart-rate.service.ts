@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable } from "@angular/core";
+import { DestroyRef, inject, Service } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -35,10 +35,12 @@ import { withDelay } from "../../utils/utility.functions";
 import { connectToCharacteristic, observeValue$ } from "../ble.utilities";
 import { ConfigManagerService } from "../config-manager.service";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class BLEHeartRateService implements IHeartRateService {
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+
     private batteryCharacteristic: BehaviorSubject<BluetoothRemoteGATTCharacteristic | undefined> =
         new BehaviorSubject<BluetoothRemoteGATTCharacteristic | undefined>(undefined);
     private bluetoothDevice: BluetoothDevice | undefined;
@@ -66,12 +68,6 @@ export class BLEHeartRateService implements IHeartRateService {
 
         await this.connect(event.device);
     };
-
-    constructor(
-        private configManager: ConfigManagerService,
-        private snackBar: MatSnackBar,
-        private destroyRef: DestroyRef,
-    ) {}
 
     connectionStatus$(): Observable<IHRConnectionStatus> {
         return this.connectionStatusSubject.asObservable();

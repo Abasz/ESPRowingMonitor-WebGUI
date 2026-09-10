@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import {
     buffer,
     combineLatest,
@@ -21,11 +21,9 @@ import { observeValue$ } from "../ble.utilities";
 import { BaseMetrics } from "./base-metrics";
 import { ErgConnectionService } from "./erg-connection.service";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class ErgMetricsService {
-    constructor(private ergConnectionService: ErgConnectionService) {}
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
 
     streamDeltaTimes$(): Observable<Array<number>> {
         return this.ergConnectionService.deltaTimesCharacteristic$.pipe(

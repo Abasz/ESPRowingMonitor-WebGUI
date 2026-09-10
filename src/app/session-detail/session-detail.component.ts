@@ -3,9 +3,10 @@ import {
     ChangeDetectionStrategy,
     Component,
     DestroyRef,
+    inject,
     OnInit,
-    Signal,
     signal,
+    Signal,
     viewChild,
     WritableSignal,
 } from "@angular/core";
@@ -62,6 +63,12 @@ const datePipe: DatePipe = new DatePipe("en-US");
     ],
 })
 export class SessionDetailComponent implements OnInit {
+    private readonly route: ActivatedRoute = inject(ActivatedRoute);
+    private readonly router: Router = inject(Router);
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+    private readonly sessionAnalysis: SessionAnalysisService = inject(SessionAnalysisService);
+    private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+
     readonly analysis: WritableSignal<ISessionAnalysis | undefined> = signal(undefined);
     readonly error: WritableSignal<string | undefined> = signal(undefined);
     readonly loading: WritableSignal<boolean> = signal(true);
@@ -78,13 +85,7 @@ export class SessionDetailComponent implements OnInit {
 
     private loadSequence: number = 0;
 
-    constructor(
-        private route: ActivatedRoute,
-        private router: Router,
-        private destroyRef: DestroyRef,
-        private sessionAnalysis: SessionAnalysisService,
-        private dataRecorder: DataRecorderService,
-    ) {
+    constructor() {
         this.filteredSessions = toSignal(
             combineLatest([
                 this.filterControl.valueChanges.pipe(startWith("")),

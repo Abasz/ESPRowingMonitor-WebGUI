@@ -4,9 +4,9 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    Inject,
-    Signal,
+    inject,
     signal,
+    Signal,
     viewChild,
     WritableSignal,
 } from "@angular/core";
@@ -47,6 +47,12 @@ import { GeneralSettingsComponent } from "./general-settings/general-settings.co
 import { RowingSettingsComponent, RowingSettingsFormGroup } from "./rower-settings/rowing-settings.component";
 import { SettingsExportService } from "./settings-export.service";
 
+interface ISettingsDialogData {
+    rowerSettings: IRowerSettings;
+    ergConnectionStatus: IErgConnectionStatus;
+    deviceInfo: IDeviceInformation;
+}
+
 enum SettingsTab {
     General = 0,
     Display = 1,
@@ -74,6 +80,18 @@ enum SettingsTab {
     ],
 })
 export class SettingsDialogComponent {
+    private readonly dialogRef: MatDialogRef<SettingsDialogComponent> =
+        inject<MatDialogRef<SettingsDialogComponent>>(MatDialogRef);
+    private readonly utils: UtilsService = inject(UtilsService);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+    private readonly ergSettingsService: ErgSettingsService = inject(ErgSettingsService);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly dialog: MatDialog = inject(MatDialog);
+    private readonly settingsExportService: SettingsExportService = inject(SettingsExportService);
+    readonly data: ISettingsDialogData = inject<ISettingsDialogData>(MAT_DIALOG_DATA);
+
     readonly SettingsTab: typeof SettingsTab = SettingsTab;
 
     readonly rowingSettings: Signal<RowingSettingsComponent> = viewChild.required(RowingSettingsComponent);
@@ -105,23 +123,7 @@ export class SettingsDialogComponent {
 
     private isSaving: boolean = false;
 
-    constructor(
-        private dialogRef: MatDialogRef<SettingsDialogComponent>,
-        private utils: UtilsService,
-        private configManager: ConfigManagerService,
-        private dataRecorder: DataRecorderService,
-        private ergSettingsService: ErgSettingsService,
-        private ergConnectionService: ErgConnectionService,
-        private snackBar: MatSnackBar,
-        private dialog: MatDialog,
-        private settingsExportService: SettingsExportService,
-        @Inject(MAT_DIALOG_DATA)
-        public data: {
-            rowerSettings: IRowerSettings;
-            ergConnectionStatus: IErgConnectionStatus;
-            deviceInfo: IDeviceInformation;
-        },
-    ) {
+    constructor() {
         this.breakPoints$.pipe(takeUntilDestroyed()).subscribe((isSmallScreen: boolean): void => {
             if (isSmallScreen) {
                 this.dialogRef.updateSize("95vw");

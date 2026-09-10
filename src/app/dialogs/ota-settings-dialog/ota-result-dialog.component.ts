@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -10,6 +10,11 @@ import {
 
 import { OtaService } from "./ota.service";
 
+interface IOtaResultDialogData {
+    title: string;
+    message: string;
+}
+
 @Component({
     selector: "app-ota-result-dialog",
     templateUrl: "./ota-result-dialog.component.html",
@@ -19,11 +24,5 @@ import { OtaService } from "./ota.service";
     providers: [OtaService],
 })
 export class OtaResultDialogComponent {
-    constructor(
-        @Inject(MAT_DIALOG_DATA)
-        public data: {
-            title: string;
-            message: string;
-        },
-    ) {}
+    readonly data: IOtaResultDialogData = inject<IOtaResultDialogData>(MAT_DIALOG_DATA);
 }

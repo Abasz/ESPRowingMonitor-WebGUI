@@ -1,4 +1,4 @@
-import { computed, Injectable, Signal } from "@angular/core";
+import { computed, inject, Service, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -89,19 +89,17 @@ const DEFAULT_ROWING_SETTINGS_DTO = {
     },
 };
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class ErgSettingsService {
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+
     readonly rowerSettings: Signal<IRowerSettings>;
 
     private readonly bleRowerSettingsDTO: Signal<IBleRowerSettingsDTO>;
     private readonly bleStrokeDetectionSettingsDTO: Signal<IBleStrokeDetectionSettingsDTO>;
 
-    constructor(
-        private snackBar: MatSnackBar,
-        private ergConnectionService: ErgConnectionService,
-    ) {
+    constructor() {
         this.bleRowerSettingsDTO = toSignal(this.streamRowerSettings$(), {
             initialValue: {
                 ...DEFAULT_GENERAL_SETTINGS_DTO,

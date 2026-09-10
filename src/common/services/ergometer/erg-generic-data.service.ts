@@ -1,4 +1,4 @@
-import { Injectable, Signal } from "@angular/core";
+import { inject, Service, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -37,10 +37,11 @@ import { IErgConnectionStatus } from "./../../common.interfaces";
 import { ErgConnectionService } from "./erg-connection.service";
 import { readDeviceInfo } from "./erg.utilities";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class ErgGenericDataService {
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+
     readonly deviceInfo$: Observable<IDeviceInformation> = this.ergConnectionService.connectionStatus$().pipe(
         map(
             (ergConnectionStatus: IErgConnectionStatus): boolean =>
@@ -55,11 +56,6 @@ export class ErgGenericDataService {
     readonly deviceInfo: Signal<IDeviceInformation> = toSignal(this.deviceInfo$, {
         initialValue: {} as IDeviceInformation,
     });
-
-    constructor(
-        private snackBar: MatSnackBar,
-        private ergConnectionService: ErgConnectionService,
-    ) {}
 
     async getOtaCharacteristics(): Promise<IOtaCharacteristics> {
         const primaryService =

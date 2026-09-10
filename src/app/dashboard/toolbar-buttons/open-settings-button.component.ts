@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
@@ -22,6 +22,12 @@ import { SettingsDialogComponent } from "../../dialogs/settings-dialog/settings-
     imports: [MatIcon, MatTooltip, MatIconButton],
 })
 export class OpenSettingsButtonComponent {
+    private readonly ergGenericDataService: ErgGenericDataService = inject(ErgGenericDataService);
+    private readonly ergSettingsService: ErgSettingsService = inject(ErgSettingsService);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+    private readonly utils: UtilsService = inject(UtilsService);
+    private readonly dialog: MatDialog = inject(MatDialog);
+
     readonly ergConnectionStatus: Signal<IErgConnectionStatus> = toSignal(
         this.ergConnectionService.connectionStatus$(),
         {
@@ -32,14 +38,6 @@ export class OpenSettingsButtonComponent {
     readonly isBleAvailable: boolean = isSecureContext === true && navigator.bluetooth !== undefined;
 
     readonly rowerSettings: Signal<IRowerSettings> = this.ergSettingsService.rowerSettings;
-
-    constructor(
-        private ergGenericDataService: ErgGenericDataService,
-        private ergSettingsService: ErgSettingsService,
-        private ergConnectionService: ErgConnectionService,
-        private utils: UtilsService,
-        private dialog: MatDialog,
-    ) {}
 
     async openSettings(): Promise<void> {
         if (this.ergConnectionStatus().status === "connecting") {

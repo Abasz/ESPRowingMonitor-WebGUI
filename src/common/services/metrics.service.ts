@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable } from "@angular/core";
+import { DestroyRef, inject, Service } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
     combineLatest,
@@ -29,10 +29,15 @@ import { HeartRateService } from "./heart-rate/heart-rate.service";
 
 const cmInM = 100;
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class MetricsService {
+    private readonly ergMetricService: ErgMetricsService = inject(ErgMetricsService);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+    private readonly ergSettingsService: ErgSettingsService = inject(ErgSettingsService);
+    private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+    private readonly heartRateService: HeartRateService = inject(HeartRateService);
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+
     readonly rawMetrics$: Observable<IRawCalculatedMetrics>;
     readonly heartRateData$: Observable<IHeartRate | undefined>;
     readonly hrConnectionStatus$: Observable<IHRConnectionStatus>;
@@ -45,14 +50,7 @@ export class MetricsService {
         .streamHandleForces$()
         .pipe(startWith([] as Array<number>), shareReplay({ bufferSize: 1, refCount: true }));
 
-    constructor(
-        private ergMetricService: ErgMetricsService,
-        private ergConnectionService: ErgConnectionService,
-        private ergSettingsService: ErgSettingsService,
-        private dataRecorder: DataRecorderService,
-        private heartRateService: HeartRateService,
-        private destroyRef: DestroyRef,
-    ) {
+    constructor() {
         this.rawMetrics$ = this.streamBasicMetrics$().pipe(shareReplay({ bufferSize: 1, refCount: true }));
         this.heartRateData$ = this.heartRateService.streamHeartRate$();
         this.hrConnectionStatus$ = this.heartRateService.connectionStatus$();

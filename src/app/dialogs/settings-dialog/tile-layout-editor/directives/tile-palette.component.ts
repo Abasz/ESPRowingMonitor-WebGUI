@@ -4,6 +4,7 @@ import {
     Component,
     ContentChild,
     ElementRef,
+    inject,
     input,
     InputSignal,
     OnInit,
@@ -49,16 +50,14 @@ export { DndPaletteTileDefDirective } from "./dnd-palette-tile-def.directive";
     },
 })
 export class TilePaletteComponent implements OnInit {
+    private readonly el: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly coordinator: DragCoordinator = inject(DragCoordinator);
+
     readonly dndColumns: InputSignal<number> = input<number>(4);
 
     readonly availableTiles: InputSignal<Array<TileDefinition>> = input.required<Array<TileDefinition>>();
 
     @ContentChild(DndPaletteTileDefDirective) readonly paletteTileDef: DndPaletteTileDefDirective | undefined;
-
-    constructor(
-        private readonly el: ElementRef<HTMLElement>,
-        private readonly coordinator: DragCoordinator,
-    ) {}
 
     ngOnInit(): void {
         this.coordinator.registerPaletteContainer(this.el.nativeElement);

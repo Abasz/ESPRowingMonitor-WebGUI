@@ -1,4 +1,4 @@
-import { computed, Directive, ElementRef, input, InputSignal, Signal } from "@angular/core";
+import { computed, Directive, ElementRef, inject, input, InputSignal, Signal } from "@angular/core";
 
 import { DragCoordinator } from "../services/drag-coordinator.service";
 import { DragSessionManager } from "../services/drag-session-manager.service";
@@ -104,6 +104,10 @@ function getHandlePositionConfig(directions: Array<ResizeDirection>): HandlePosi
     },
 })
 export class TileResizeHandleDirective {
+    private readonly elementRef: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly sessionManager: DragSessionManager = inject(DragSessionManager);
+    private readonly coordinator: DragCoordinator = inject(DragCoordinator);
+
     readonly directions: InputSignal<Array<ResizeDirection>> = input.required<Array<ResizeDirection>>({
         alias: "dndTileResizeHandle",
     });
@@ -127,12 +131,6 @@ export class TileResizeHandleDirective {
             ...config.styles,
         };
     });
-
-    constructor(
-        private readonly elementRef: ElementRef<HTMLElement>,
-        private readonly sessionManager: DragSessionManager,
-        private readonly coordinator: DragCoordinator,
-    ) {}
 
     onMouseDown(event: MouseEvent): void {
         if (this.sessionManager.dragSession()) {

@@ -1,5 +1,5 @@
 import { HttpClient, HttpEvent } from "@angular/common/http";
-import { Injectable, signal, Signal, WritableSignal } from "@angular/core";
+import { inject, Service, signal, Signal, WritableSignal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatBottomSheet } from "@angular/material/bottom-sheet";
 import { MatDialog } from "@angular/material/dialog";
@@ -13,10 +13,13 @@ import { versionInfo } from "../../data/version";
 
 import { ErgGenericDataService } from "./erg-generic-data.service";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class FirmwareUpdateManagerService {
+    private readonly http: HttpClient = inject(HttpClient);
+    private readonly dialog: MatDialog = inject(MatDialog);
+    private readonly bottomSheet: MatBottomSheet = inject(MatBottomSheet);
+    private readonly ergGenericDataService: ErgGenericDataService = inject(ErgGenericDataService);
+
     static readonly FIRMWARE_RELEASE_URL: string =
         "https://github.com/Abasz/ESPRowingMonitor/releases/latest";
 
@@ -24,12 +27,7 @@ export class FirmwareUpdateManagerService {
 
     private _isUpdateAvailable: WritableSignal<undefined | boolean> = signal(undefined);
 
-    constructor(
-        private http: HttpClient,
-        private dialog: MatDialog,
-        private bottomSheet: MatBottomSheet,
-        private ergGenericDataService: ErgGenericDataService,
-    ) {
+    constructor() {
         this.isUpdateAvailable = this._isUpdateAvailable.asReadonly();
 
         this.ergGenericDataService.deviceInfo$

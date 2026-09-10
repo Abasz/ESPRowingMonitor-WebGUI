@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -22,6 +22,10 @@ import { MetricsService } from "../../../common/services/metrics.service";
     },
 })
 export class ConnectHeartRateButtonComponent {
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly metricsService: MetricsService = inject(MetricsService);
+    private readonly heartRateService: HeartRateService = inject(HeartRateService);
+
     readonly BleServiceNames: typeof BleServiceNames = BleServiceNames;
 
     readonly heartRateMonitorMode: Signal<HeartRateMonitorMode> = toSignal(
@@ -38,12 +42,6 @@ export class ConnectHeartRateButtonComponent {
         },
     );
     readonly isBleAvailable: boolean = isSecureContext === true && navigator.bluetooth !== undefined;
-
-    constructor(
-        private configManager: ConfigManagerService,
-        private metricsService: MetricsService,
-        private heartRateService: HeartRateService,
-    ) {}
 
     async heartRateMonitorDiscovery(): Promise<void> {
         await this.heartRateService.discover();

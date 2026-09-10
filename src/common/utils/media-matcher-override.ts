@@ -1,7 +1,7 @@
 import { MediaMatcher } from "@angular/cdk/layout";
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
-@Injectable()
+@Service({ autoProvided: false })
 export class CustomMediaMatcher extends MediaMatcher {
     override matchMedia(query: string): MediaQueryList {
         // if Angular Material is asking about reduced‑motion, force no‑preference

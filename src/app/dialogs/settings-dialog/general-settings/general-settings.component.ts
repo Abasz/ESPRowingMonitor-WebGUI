@@ -4,13 +4,14 @@ import {
     Component,
     computed,
     effect,
+    inject,
     input,
     InputSignal,
     OnInit,
     output,
     OutputEmitterRef,
-    signal,
     Signal,
+    signal,
     WritableSignal,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -96,6 +97,14 @@ type GeneralSettingsFormGroup = FormGroup<{
     ],
 })
 export class GeneralSettingsComponent implements OnInit {
+    readonly firmwareUpdateManagerService: FirmwareUpdateManagerService = inject(
+        FirmwareUpdateManagerService,
+    );
+    private readonly swUpdate: SwUpdate = inject(SwUpdate);
+    private readonly dialog: MatDialog = inject(MatDialog);
+    private readonly fb: NonNullableFormBuilder = inject(NonNullableFormBuilder);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+
     readonly BleServiceFlag: typeof BleServiceFlag = BleServiceFlag;
     readonly BleServiceNames: typeof BleServiceNames = BleServiceNames;
     readonly LogLevel: typeof LogLevel = LogLevel;
@@ -127,13 +136,7 @@ export class GeneralSettingsComponent implements OnInit {
     private readonly apiKeyValue: Signal<string>;
     private readonly formValueChanged: Signal<Partial<GeneralSettingsFormGroup["value"]>>;
 
-    constructor(
-        public firmwareUpdateManagerService: FirmwareUpdateManagerService,
-        private swUpdate: SwUpdate,
-        private dialog: MatDialog,
-        private fb: NonNullableFormBuilder,
-        private configManager: ConfigManagerService,
-    ) {
+    constructor() {
         this.settingsForm = this.fb.group({
             bleMode: [{ value: BleServiceFlag.CpsService, disabled: true }],
             logLevel: [{ value: LogLevel.Silent, disabled: true }, [Validators.min(0), Validators.max(6)]],

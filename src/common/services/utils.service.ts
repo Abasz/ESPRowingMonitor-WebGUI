@@ -1,5 +1,5 @@
 import { BreakpointObserver, Breakpoints, BreakpointState, MediaMatcher } from "@angular/cdk/layout";
-import { DestroyRef, Injectable } from "@angular/core";
+import { DestroyRef, inject, Service } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import NoSleep from "@zakj/no-sleep";
@@ -10,24 +10,20 @@ import { IMediaQuery } from "../common.interfaces";
 import { SpinnerOverlayRef } from "../overlay/spinner-overlay-ref";
 import { SpinnerOverlay } from "../overlay/spinner-overlay.service";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class UtilsService {
+    private readonly snack: MatSnackBar = inject(MatSnackBar);
+    private readonly spinner: SpinnerOverlay = inject(SpinnerOverlay);
+    private readonly mediaMatcher: MediaMatcher = inject(MediaMatcher);
+    private readonly breakpointObserver: BreakpointObserver = inject(BreakpointObserver);
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+
     readonly isHandset$: Observable<boolean> = this.breakpointObserver
         .observe([Breakpoints.Handset, Breakpoints.TabletPortrait])
         .pipe(map((result: BreakpointState): boolean => result.matches));
 
     private mainSpinnerRef: SpinnerOverlayRef | undefined;
     private wakeLock: InstanceType<typeof NoSleep> = new NoSleep();
-
-    constructor(
-        private snack: MatSnackBar,
-        private spinner: SpinnerOverlay,
-        private mediaMatcher: MediaMatcher,
-        private breakpointObserver: BreakpointObserver,
-        private destroyRef: DestroyRef,
-    ) {}
 
     breakpointHelper(breakPoints: Array<IMediaQuery>): Observable<{ [key: string]: boolean }> {
         breakPoints = breakPoints.map((query: IMediaQuery): IMediaQuery => [

@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable } from "@angular/core";
+import { DestroyRef, inject, Service } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -21,10 +21,11 @@ import { HeartRateSensor, HeartRateSensorState, USBDriver } from "web-ant-plus";
 
 import { IHeartRate, IHeartRateService, IHRConnectionStatus } from "../../common.interfaces";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class AntHeartRateService implements IHeartRateService {
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+    private readonly destroyRef: DestroyRef = inject(DestroyRef);
+
     private batteryLevelSubject: BehaviorSubject<number | undefined> = new BehaviorSubject<
         number | undefined
     >(undefined);
@@ -49,11 +50,6 @@ export class AntHeartRateService implements IHeartRateService {
         switchMap((): Observable<void> => from(this.reconnect())),
     );
     private stick: USBDriver | undefined = undefined;
-
-    constructor(
-        private snackBar: MatSnackBar,
-        private destroyRef: DestroyRef,
-    ) {}
 
     connectionStatus$(): Observable<IHRConnectionStatus> {
         return this.connectionStatusSubject.asObservable();

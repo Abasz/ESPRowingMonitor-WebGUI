@@ -1,4 +1,4 @@
-import { Injectable, Signal, signal, WritableSignal } from "@angular/core";
+import { inject, Service, Signal, signal, WritableSignal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -62,10 +62,15 @@ interface SessionAccumulator {
     previousRawMetrics: IRawCalculatedMetrics;
 }
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class SessionManagerService {
+    private readonly metricsService: MetricsService = inject(MetricsService);
+    private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+    private readonly ergConnectionService: ErgConnectionService = inject(ErgConnectionService);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly intervalsService: IntervalsIcuService = inject(IntervalsIcuService);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+
     readonly sessionState: Signal<SessionState>;
     readonly elapsedTime: Signal<number>;
     readonly sessionMetrics$: Observable<ICalculatedMetrics>;
@@ -115,14 +120,7 @@ export class SessionManagerService {
         filter((sessionState: SessionState): boolean => sessionState === "stopped"),
     );
 
-    constructor(
-        private metricsService: MetricsService,
-        private dataRecorder: DataRecorderService,
-        private ergConnectionService: ErgConnectionService,
-        private configManager: ConfigManagerService,
-        private intervalsService: IntervalsIcuService,
-        private snackBar: MatSnackBar,
-    ) {
+    constructor() {
         this.sessionState = toSignal(this.sessionState$, { requireSync: true });
         this.elapsedTime = this._elapsedTime.asReadonly();
 

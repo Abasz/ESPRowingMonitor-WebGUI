@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from "@angular/common/http";
-import { Injectable, Signal, signal, WritableSignal } from "@angular/core";
+import { inject, Service, Signal, signal, WritableSignal } from "@angular/core";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { liveQuery } from "dexie";
 import { firstValueFrom, from, Observable } from "rxjs";
@@ -20,8 +20,13 @@ export interface BulkUploadResult {
     cancelled: boolean;
 }
 
-@Injectable({ providedIn: "root" })
+@Service()
 export class IntervalsIcuService {
+    private readonly http: HttpClient = inject(HttpClient);
+    private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
+
     private static readonly BASE_URL: string = "https://intervals.icu/api/v1";
 
     readonly isUploading: Signal<boolean>;
@@ -29,12 +34,7 @@ export class IntervalsIcuService {
     private _isUploading: WritableSignal<boolean> = signal(false);
     private _abortController: AbortController = new AbortController();
 
-    constructor(
-        private http: HttpClient,
-        private dataRecorder: DataRecorderService,
-        private configManager: ConfigManagerService,
-        private snackBar: MatSnackBar,
-    ) {
+    constructor() {
         this.isUploading = this._isUploading.asReadonly();
     }
 

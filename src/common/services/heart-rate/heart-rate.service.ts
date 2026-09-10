@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { inject, Service } from "@angular/core";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { distinctUntilChanged, EMPTY, map, Observable, of, shareReplay, startWith, switchMap } from "rxjs";
 
@@ -8,10 +8,13 @@ import { ConfigManagerService } from "../config-manager.service";
 import { AntHeartRateService } from "./ant-heart-rate.service";
 import { BLEHeartRateService } from "./ble-heart-rate.service";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class HeartRateService {
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+    private readonly ble: BLEHeartRateService = inject(BLEHeartRateService);
+    private readonly ant: AntHeartRateService = inject(AntHeartRateService);
+    private readonly snack: MatSnackBar = inject(MatSnackBar);
+
     readonly isBleAvailable: boolean = isSecureContext === true && navigator.bluetooth !== undefined;
 
     private readonly heartRateMonitorMode$: Observable<HeartRateMonitorMode> =
@@ -20,13 +23,6 @@ export class HeartRateService {
             distinctUntilChanged(),
             shareReplay(1),
         );
-
-    constructor(
-        private configManager: ConfigManagerService,
-        private ble: BLEHeartRateService,
-        private ant: AntHeartRateService,
-        private snack: MatSnackBar,
-    ) {}
 
     connectionStatus$(): Observable<IHRConnectionStatus> {
         if (!this.isBleAvailable) {

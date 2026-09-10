@@ -1,4 +1,4 @@
-import { Injectable, signal, WritableSignal } from "@angular/core";
+import { Service, signal, WritableSignal } from "@angular/core";
 
 import {
     PlacedTile,
@@ -10,7 +10,7 @@ import {
 /**
  * Manages the current drag session state including session creation and querying.
  */
-@Injectable()
+@Service({ autoProvided: false })
 export class DragSessionManager {
     readonly dragSession: WritableSignal<TileDragSession | undefined> = signal<TileDragSession | undefined>(
         undefined,

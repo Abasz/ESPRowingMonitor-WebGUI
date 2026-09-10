@@ -6,6 +6,7 @@ import {
     ContentChild,
     effect,
     ElementRef,
+    inject,
     input,
     InputSignal,
     OnInit,
@@ -63,6 +64,10 @@ export { DndTileDefDirective } from "./dnd-tile-def.directive";
     },
 })
 export class TileGridComponent implements OnInit {
+    private readonly el: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+    readonly coordinator: DragCoordinator = inject(DragCoordinator);
+    private readonly dndState: DndStateService = inject(DndStateService);
+
     readonly dndRows: InputSignal<number> = input<number>(3);
     readonly dndColumns: InputSignal<number> = input<number>(4);
 
@@ -83,14 +88,10 @@ export class TileGridComponent implements OnInit {
     /** Display tiles (preview during drag, otherwise committed). */
     readonly displayTiles: Signal<Array<PlacedTile>> = this.dndState.displayTiles;
 
-    constructor(
-        private readonly el: ElementRef<HTMLElement>,
-        readonly coordinator: DragCoordinator,
-        private readonly dndState: DndStateService,
-    ) {
+    constructor() {
         // sync the grid's committed tiles and definitions into the DnD state service. It has been verified that this does not create circular dependencies and it is safe and appropriate for this purpose.
-        effect((): void => dndState.committedTiles.set(this.tiles()));
-        effect((): void => dndState.tileDefinitions.set(this.tileDefinitions()));
+        effect((): void => this.dndState.committedTiles.set(this.tiles()));
+        effect((): void => this.dndState.tileDefinitions.set(this.tileDefinitions()));
 
         this.dndState.drop$.pipe(takeUntilDestroyed()).subscribe((result: TileDragDropResult): void => {
             this.tileDrop.emit(result);

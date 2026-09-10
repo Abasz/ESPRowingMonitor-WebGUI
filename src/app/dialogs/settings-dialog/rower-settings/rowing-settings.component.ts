@@ -4,13 +4,14 @@ import {
     Component,
     computed,
     effect,
+    inject,
     input,
     InputSignal,
     OnInit,
     output,
     OutputEmitterRef,
-    Signal,
     signal,
+    Signal,
     WritableSignal,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -115,6 +116,9 @@ export type RowingSettingsFormGroup = FormGroup<{
     ],
 })
 export class RowingSettingsComponent implements OnInit {
+    private readonly fb: NonNullableFormBuilder = inject(NonNullableFormBuilder);
+    private readonly rowingProfileService: RowingProfileService = inject(RowingProfileService);
+
     readonly StrokeDetectionType: typeof StrokeDetectionType = StrokeDetectionType;
 
     readonly rowerSettings: InputSignal<IRowerSettings> = input.required<IRowerSettings>();
@@ -154,10 +158,7 @@ export class RowingSettingsComponent implements OnInit {
 
     private _isProfileLoaded: boolean = false;
 
-    constructor(
-        private fb: NonNullableFormBuilder,
-        private rowingProfileService: RowingProfileService,
-    ) {
+    constructor() {
         this.availableProfiles = signal(this.rowingProfileService.getAllProfiles());
 
         this.settingsForm = this.fb.group(

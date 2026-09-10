@@ -3,10 +3,11 @@ import {
     Component,
     computed,
     effect,
+    inject,
     output,
     OutputEmitterRef,
-    Signal,
     signal,
+    Signal,
     WritableSignal,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
@@ -75,6 +76,9 @@ interface IEditorLayout {
     ],
 })
 export class DisplaySettingsComponent {
+    private readonly formBuilder: NonNullableFormBuilder = inject(NonNullableFormBuilder);
+    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+
     readonly isFormValidChange: OutputEmitterRef<boolean> = output<boolean>();
     readonly settingsForm: DisplaySettingsFormGroup;
     readonly isLayoutDirty: WritableSignal<boolean> = signal<boolean>(false);
@@ -120,10 +124,7 @@ export class DisplaySettingsComponent {
 
     private readonly averagingMode: Signal<AveragingMode>;
 
-    constructor(
-        private formBuilder: NonNullableFormBuilder,
-        private configManager: ConfigManagerService,
-    ) {
+    constructor() {
         const config = this.configManager.getConfig();
 
         this.settingsForm = this.formBuilder.group({

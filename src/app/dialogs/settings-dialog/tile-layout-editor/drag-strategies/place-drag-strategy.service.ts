@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 
 import { TileGridHelper } from "../utils/tile-grid.helper";
 import {
@@ -20,7 +20,7 @@ interface PlaceTarget {
  * Handles place drag operations (dragging a new tile from palette to grid).
  * No swapping logic — placement must find an empty spot.
  */
-@Injectable()
+@Service({ autoProvided: false })
 export class PlaceDragStrategy implements DragStrategy {
     handleDragOver(
         clientX: number,

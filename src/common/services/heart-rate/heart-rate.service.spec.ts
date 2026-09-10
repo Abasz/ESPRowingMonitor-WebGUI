@@ -1,3 +1,4 @@
+import { Injector, runInInjectionContext } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { BehaviorSubject, firstValueFrom, Observable, of, throwError, toArray } from "rxjs";
@@ -47,6 +48,9 @@ describe("HeartRateService", (): void => {
     const createMockHeartRateConfig = (heartRateMonitor: HeartRateMonitorMode = "off"): Config =>
         deepMerge(new Config(), { general: { device: { heartRateMonitor } } });
 
+    const createService = (): HeartRateService =>
+        TestBed.runInInjectionContext((): HeartRateService => new HeartRateService());
+
     beforeEach((): void => {
         configSubject = new BehaviorSubject<Config>(new Config());
 
@@ -95,7 +99,7 @@ describe("HeartRateService", (): void => {
             ],
         });
 
-        service = TestBed.inject(HeartRateService);
+        service = createService();
     });
 
     describe("as part of service creation", (): void => {
@@ -107,7 +111,7 @@ describe("HeartRateService", (): void => {
             isSecureContextSpy.mockReturnValue(true);
             navigatorBluetoothSpy.mockReturnValue({} as unknown as Bluetooth);
 
-            const newService = TestBed.inject(HeartRateService);
+            const newService = createService();
 
             expect(newService.isBleAvailable).toBe(true);
         });
@@ -117,12 +121,7 @@ describe("HeartRateService", (): void => {
                 isSecureContextSpy.mockReturnValue(false);
                 navigatorBluetoothSpy.mockReturnValue({} as unknown as Bluetooth);
 
-                const newService = new HeartRateService(
-                    mockConfigManager as ConfigManagerService,
-                    mockBleHeartRateService as BLEHeartRateService,
-                    mockAntHeartRateService as AntHeartRateService,
-                    mockSnackBar as MatSnackBar,
-                );
+                const newService = createService();
 
                 expect(newService.isBleAvailable).toBe(false);
             });
@@ -131,12 +130,7 @@ describe("HeartRateService", (): void => {
                 isSecureContextSpy.mockReturnValue(true);
                 navigatorBluetoothSpy.mockReturnValue(undefined as unknown as Bluetooth);
 
-                const newService = new HeartRateService(
-                    mockConfigManager as ConfigManagerService,
-                    mockBleHeartRateService as BLEHeartRateService,
-                    mockAntHeartRateService as AntHeartRateService,
-                    mockSnackBar as MatSnackBar,
-                );
+                const newService = createService();
 
                 expect(newService.isBleAvailable).toBe(false);
             });
@@ -149,12 +143,7 @@ describe("HeartRateService", (): void => {
                 isSecureContextSpy.mockReturnValue(false);
                 navigatorBluetoothSpy.mockReturnValue(undefined);
 
-                service = new HeartRateService(
-                    mockConfigManager as ConfigManagerService,
-                    mockBleHeartRateService as BLEHeartRateService,
-                    mockAntHeartRateService as AntHeartRateService,
-                    mockSnackBar as MatSnackBar,
-                );
+                service = createService();
             });
 
             it("should display snack bar message about unavailable features", (): void => {
@@ -449,12 +438,7 @@ describe("HeartRateService", (): void => {
                 isSecureContextSpy.mockReturnValue(false);
                 navigatorBluetoothSpy.mockReturnValue(undefined);
 
-                service = new HeartRateService(
-                    mockConfigManager as ConfigManagerService,
-                    mockBleHeartRateService as BLEHeartRateService,
-                    mockAntHeartRateService as AntHeartRateService,
-                    mockSnackBar as MatSnackBar,
-                );
+                service = createService();
             });
 
             it("should display snack bar message about unavailable features", (): void => {
@@ -540,12 +524,7 @@ describe("HeartRateService", (): void => {
                     beforeEach((): void => {
                         navigatorBluetoothSpy.mockReturnValue(undefined);
 
-                        service = new HeartRateService(
-                            mockConfigManager as ConfigManagerService,
-                            mockBleHeartRateService as BLEHeartRateService,
-                            mockAntHeartRateService as AntHeartRateService,
-                            mockSnackBar as MatSnackBar,
-                        );
+                        service = createService();
                     });
 
                     it("should return EMPTY observable with undefined startWith", (): void => {
@@ -854,11 +833,13 @@ describe("HeartRateService", (): void => {
                     configChanged$: errorSubject.asObservable(),
                 } as unknown as ConfigManagerService;
 
-                const errorService = new HeartRateService(
-                    errorMockConfigManager,
-                    mockBleHeartRateService as BLEHeartRateService,
-                    mockAntHeartRateService as AntHeartRateService,
-                    mockSnackBar as MatSnackBar,
+                const errorInjector = Injector.create({
+                    providers: [{ provide: ConfigManagerService, useValue: errorMockConfigManager }],
+                    parent: TestBed.inject(Injector),
+                });
+                const errorService = runInInjectionContext(
+                    errorInjector,
+                    (): HeartRateService => new HeartRateService(),
                 );
 
                 const resultPromise = firstValueFrom(errorService.connectionStatus$().pipe(toArray()));

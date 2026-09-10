@@ -3,11 +3,12 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
+    inject,
     Injector,
     input,
     InputSignal,
-    Signal,
     signal,
+    Signal,
     viewChild,
     WritableSignal,
 } from "@angular/core";
@@ -126,6 +127,8 @@ const VIEWPORT_STROKE_COUNT = 15;
     ],
 })
 export class SessionStrokesComponent {
+    private readonly injector: Injector = inject(Injector);
+
     readonly strokes: InputSignal<Array<ISessionStroke>> = input.required<Array<ISessionStroke>>();
     readonly laps: InputSignal<Array<ILap>> = input<Array<ILap>>([]);
 
@@ -248,8 +251,6 @@ export class SessionStrokesComponent {
 
     private readonly continuousChart: Signal<SessionChartComponent | undefined> =
         viewChild<SessionChartComponent>("continuousChart");
-
-    constructor(private injector: Injector) {}
 
     onPrevious(): void {
         const index = this.currentStrokeIndex();

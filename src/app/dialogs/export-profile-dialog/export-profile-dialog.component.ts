@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import {
     FormControl,
     FormGroup,
@@ -39,6 +39,10 @@ type ExportProfileForm = FormGroup<{
     ],
 })
 export class ExportProfileDialogComponent {
+    private readonly fb: NonNullableFormBuilder = inject(NonNullableFormBuilder);
+    private readonly dialogRef: MatDialogRef<ExportProfileDialogComponent, ExportProfileDialogResult> =
+        inject<MatDialogRef<ExportProfileDialogComponent, ExportProfileDialogResult>>(MatDialogRef);
+
     readonly exportForm: ExportProfileForm = this.fb.group({
         deviceName: [
             "Custom Rower",
@@ -46,11 +50,6 @@ export class ExportProfileDialogComponent {
         ],
         modelNumber: ["Generic", [Validators.required]],
     });
-
-    constructor(
-        private fb: NonNullableFormBuilder,
-        private dialogRef: MatDialogRef<ExportProfileDialogComponent, ExportProfileDialogResult>,
-    ) {}
 
     onExport(): void {
         if (this.exportForm.invalid) {

@@ -1,4 +1,4 @@
-import { Injectable } from "@angular/core";
+import { Service } from "@angular/core";
 import { Dexie, IndexableTypePart, liveQuery } from "dexie";
 import { exportDB, ExportProgress, importInto, peakImportFile } from "dexie-export-import";
 import { ImportProgress } from "dexie-export-import/dist/import";
@@ -21,9 +21,7 @@ import { appDB } from "../utils/app-database";
 import { createSessionFitFile } from "../utils/fit-file/fit-file";
 import { downloadFiles } from "../utils/utility.functions";
 
-@Injectable({
-    providedIn: "root",
-})
+@Service()
 export class DataRecorderService {
     private _sessionId: number = Date.now();
 

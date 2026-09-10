@@ -1,4 +1,4 @@
-import { computed, Injectable, signal, Signal, WritableSignal } from "@angular/core";
+import { computed, Service, Signal, signal, WritableSignal } from "@angular/core";
 
 import { TileGridHelper } from "../utils/tile-grid.helper";
 import { GridCells, TilePosition } from "../utils/tile-layout.interfaces";
@@ -7,7 +7,7 @@ import { GridCells, TilePosition } from "../utils/tile-layout.interfaces";
  * Manages visual highlight state for the tile grid during drag operations.
  * Tracks which cells should be highlighted and whether the current drop position is invalid.
  */
-@Injectable()
+@Service({ autoProvided: false })
 export class TileHighlightManager {
     readonly highlightedCells: WritableSignal<GridCells> = signal<GridCells>([]);
     readonly isDropInvalid: WritableSignal<boolean> = signal<boolean>(false);

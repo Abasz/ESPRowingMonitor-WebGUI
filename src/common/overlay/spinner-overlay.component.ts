@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, signal, WritableSignal } from "@angular/core";
+import {
+    ChangeDetectionStrategy,
+    Component,
+    EventEmitter,
+    inject,
+    signal,
+    WritableSignal,
+} from "@angular/core";
 import { MatProgressSpinner } from "@angular/material/progress-spinner";
 
 import { SpinnerOverlayRef } from "./spinner-overlay-ref";
@@ -11,10 +18,10 @@ import { SpinnerOverlayRef } from "./spinner-overlay-ref";
     imports: [MatProgressSpinner],
 })
 export class SpinnerOverlayComponent {
+    readonly dialogRef: SpinnerOverlayRef = inject(SpinnerOverlayRef);
+
     readonly animationState: WritableSignal<"void" | "enter" | "leave"> = signal("void");
     readonly animationStateChanged: EventEmitter<AnimationEvent> = new EventEmitter<AnimationEvent>();
-
-    constructor(public dialogRef: SpinnerOverlayRef) {}
 
     onAnimationDone(event: AnimationEvent): void {
         this.animationStateChanged.emit(event);
