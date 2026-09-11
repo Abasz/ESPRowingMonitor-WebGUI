@@ -1,4 +1,3 @@
-import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -39,7 +38,7 @@ describe("ConfigManagerService", (): void => {
 
     beforeEach((): void => {
         TestBed.configureTestingModule({
-            providers: [ConfigManagerService, provideZonelessChangeDetection()],
+            providers: [ConfigManagerService],
         });
     });
 

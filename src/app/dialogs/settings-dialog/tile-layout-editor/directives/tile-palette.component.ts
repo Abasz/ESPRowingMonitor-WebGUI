@@ -2,12 +2,13 @@ import { NgTemplateOutlet } from "@angular/common";
 import {
     ChangeDetectionStrategy,
     Component,
-    ContentChild,
+    contentChild,
     ElementRef,
     inject,
     input,
     InputSignal,
     OnInit,
+    Signal,
 } from "@angular/core";
 
 import { DragCoordinator } from "../services/drag-coordinator.service";
@@ -34,7 +35,7 @@ export { DndPaletteTileDefDirective } from "./dnd-palette-tile-def.directive";
             <dnd-palette-drag [tileDefinition]="tileDefinition">
                 <ng-container
                     *ngTemplateOutlet="
-                        paletteTileDef?.templateRef ?? null;
+                        paletteTileDef()?.templateRef ?? null;
                         context: { $implicit: tileDefinition }
                     "
                 ></ng-container>
@@ -57,7 +58,8 @@ export class TilePaletteComponent implements OnInit {
 
     readonly availableTiles: InputSignal<Array<TileDefinition>> = input.required<Array<TileDefinition>>();
 
-    @ContentChild(DndPaletteTileDefDirective) readonly paletteTileDef: DndPaletteTileDefDirective | undefined;
+    readonly paletteTileDef: Signal<DndPaletteTileDefDirective | undefined> =
+        contentChild(DndPaletteTileDefDirective);
 
     ngOnInit(): void {
         this.coordinator.registerPaletteContainer(this.el.nativeElement);

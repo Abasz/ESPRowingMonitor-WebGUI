@@ -1,4 +1,3 @@
-import { provideZonelessChangeDetection } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -49,7 +48,7 @@ describe("RowingProfileService", (): void => {
 
     beforeEach((): void => {
         TestBed.configureTestingModule({
-            providers: [RowingProfileService, provideZonelessChangeDetection()],
+            providers: [RowingProfileService],
         });
 
         rowingProfileService = TestBed.inject(RowingProfileService);

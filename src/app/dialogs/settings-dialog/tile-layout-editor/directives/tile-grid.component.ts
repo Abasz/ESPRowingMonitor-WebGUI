@@ -3,7 +3,7 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    ContentChild,
+    contentChild,
     effect,
     ElementRef,
     inject,
@@ -47,7 +47,7 @@ export { DndTileDefDirective } from "./dnd-tile-def.directive";
             <dnd-tile-drag [tile]="tile">
                 <ng-container
                     *ngTemplateOutlet="
-                        tileDefinitionDirective?.templateRef ?? null;
+                        tileDefinitionDirective()?.templateRef ?? null;
                         context: tileContext(tile)
                     "
                 ></ng-container>
@@ -79,7 +79,8 @@ export class TileGridComponent implements OnInit {
 
     readonly tileDrop: OutputEmitterRef<TileDragDropResult> = output<TileDragDropResult>();
 
-    @ContentChild(DndTileDefDirective) readonly tileDefinitionDirective: DndTileDefDirective | undefined;
+    readonly tileDefinitionDirective: Signal<DndTileDefDirective | undefined> =
+        contentChild(DndTileDefDirective);
 
     readonly gridCells: Signal<GridCells> = computed((): GridCells =>
         TileGridHelper.generateGridCells(this.dndRows(), this.dndColumns()),
