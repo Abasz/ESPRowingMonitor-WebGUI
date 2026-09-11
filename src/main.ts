@@ -3,10 +3,11 @@ import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import { inject, isDevMode, provideAppInitializer } from "@angular/core";
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from "@angular/material/snack-bar";
 import { bootstrapApplication } from "@angular/platform-browser";
-import { provideRouter } from "@angular/router";
+import { provideRouter, withComponentInputBinding } from "@angular/router";
 import { provideServiceWorker } from "@angular/service-worker";
 
 import { AppComponent } from "./app/app.component";
+import { routes } from "./app/app.routes";
 import { SpinnerOverlay } from "./common/overlay/spinner-overlay.service";
 import { DatabaseMigrationService } from "./common/services/database-migration.service";
 import { errorInterceptor } from "./common/services/error.interceptor";
@@ -15,21 +16,7 @@ import { CustomMediaMatcher } from "./common/utils/media-matcher-override";
 
 bootstrapApplication(AppComponent, {
     providers: [
-        provideRouter([
-            {
-                path: "",
-                loadComponent: async (): Promise<
-                    typeof import("./app/dashboard/dashboard.component").DashboardComponent
-                > => (await import("./app/dashboard/dashboard.component")).DashboardComponent,
-            },
-            {
-                path: "session/:id",
-                loadComponent: async (): Promise<
-                    typeof import("./app/session-detail/session-detail.component").SessionDetailComponent
-                > => (await import("./app/session-detail/session-detail.component")).SessionDetailComponent,
-            },
-            { path: "**", redirectTo: "" },
-        ]),
+        provideRouter(routes, withComponentInputBinding()),
         SpinnerOverlay,
         provideAppInitializer((): Promise<void> => inject(DatabaseMigrationService).initialize()),
         // workaround to override Angular Material's no animation in case of reduced motion preference

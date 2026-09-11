@@ -2,11 +2,13 @@ import { DatePipe, DecimalPipe } from "@angular/common";
 import {
     ChangeDetectionStrategy,
     Component,
-    DestroyRef,
+    effect,
     inject,
-    OnInit,
+    input,
+    InputSignal,
     signal,
     Signal,
+    untracked,
     viewChild,
     WritableSignal,
 } from "@angular/core";
@@ -21,7 +23,7 @@ import { MatProgressSpinner } from "@angular/material/progress-spinner";
 import { MatOption } from "@angular/material/select";
 import { MatTab, MatTabGroup } from "@angular/material/tabs";
 import { MatToolbar } from "@angular/material/toolbar";
-import { ActivatedRoute, ParamMap, Router } from "@angular/router";
+import { Router } from "@angular/router";
 import { BehaviorSubject, combineLatest, map, startWith } from "rxjs";
 
 import { ISessionSummary } from "../../common/common.interfaces";
@@ -62,12 +64,12 @@ const datePipe: DatePipe = new DatePipe("en-US");
         SessionStrokesComponent,
     ],
 })
-export class SessionDetailComponent implements OnInit {
-    private readonly route: ActivatedRoute = inject(ActivatedRoute);
+export class SessionDetailComponent {
     private readonly router: Router = inject(Router);
-    private readonly destroyRef: DestroyRef = inject(DestroyRef);
     private readonly sessionAnalysis: SessionAnalysisService = inject(SessionAnalysisService);
     private readonly dataRecorder: DataRecorderService = inject(DataRecorderService);
+
+    readonly sessionId: InputSignal<string> = input.required<string>();
 
     readonly analysis: WritableSignal<ISessionAnalysis | undefined> = signal(undefined);
     readonly error: WritableSignal<string | undefined> = signal(undefined);
@@ -116,26 +118,27 @@ export class SessionDetailComponent implements OnInit {
             ),
             { initialValue: [] },
         );
-    }
 
-    ngOnInit(): void {
-        this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params: ParamMap): void => {
-            const sessionId = Number(params.get("id"));
-            if (sessionId === 0 || Number.isNaN(sessionId)) {
+        effect((): void => {
+            const requestedSessionId = Number(this.sessionId());
+            // read untracked because onFileSelected writes analysis too, which would otherwise retrigger this effect
+            const loadedSessionId = untracked(this.analysis)?.sessionId;
+
+            if (requestedSessionId === 0 || Number.isNaN(requestedSessionId)) {
                 this.error.set("Invalid session ID");
                 this.loading.set(false);
 
                 return;
             }
 
-            if (sessionId === this.analysis()?.sessionId) {
+            if (requestedSessionId === loadedSessionId) {
                 return;
             }
 
             this.loading.set(true);
             this.error.set(undefined);
             this.analysis.set(undefined);
-            void this.loadSession(sessionId);
+            void untracked((): Promise<void> => this.loadSession(requestedSessionId));
         });
     }
 

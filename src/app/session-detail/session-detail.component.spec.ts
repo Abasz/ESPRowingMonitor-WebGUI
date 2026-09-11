@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { ActivatedRoute, convertToParamMap, Router } from "@angular/router";
-import { BehaviorSubject, of } from "rxjs";
+import { Router } from "@angular/router";
+import { of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ISessionSummary } from "../../common/common.interfaces";
@@ -109,10 +109,8 @@ describe("SessionDetailComponent", (): void => {
     let mockSessionAnalysis: Pick<SessionAnalysisService, "loadSession" | "loadFromJson">;
     let mockDataRecorder: Pick<DataRecorderService, "getSessionSummaries$">;
     let mockRouter: Pick<Router, "navigate">;
-    let paramMapSubject: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
     beforeEach(async (): Promise<void> => {
-        paramMapSubject = new BehaviorSubject(convertToParamMap({ id: "1700000000000" }));
         mockSessionAnalysis = { loadSession: vi.fn(), loadFromJson: vi.fn() };
         mockDataRecorder = { getSessionSummaries$: vi.fn().mockReturnValue(of(mockSessions)) };
         mockRouter = { navigate: vi.fn().mockResolvedValue(true) };
@@ -120,10 +118,6 @@ describe("SessionDetailComponent", (): void => {
         await TestBed.configureTestingModule({
             imports: [SessionDetailComponent],
             providers: [
-                {
-                    provide: ActivatedRoute,
-                    useValue: { paramMap: paramMapSubject.asObservable() },
-                },
                 { provide: Router, useValue: mockRouter },
                 { provide: SessionAnalysisService, useValue: mockSessionAnalysis },
                 { provide: DataRecorderService, useValue: mockDataRecorder },
@@ -131,6 +125,7 @@ describe("SessionDetailComponent", (): void => {
         }).compileComponents();
 
         fixture = TestBed.createComponent(SessionDetailComponent);
+        fixture.componentRef.setInput("sessionId", "1700000000000");
         component = fixture.componentInstance;
     });
 
@@ -142,7 +137,7 @@ describe("SessionDetailComponent", (): void => {
 
     describe("when session ID is invalid", (): void => {
         it("should show error for non-numeric ID", (): void => {
-            paramMapSubject.next(convertToParamMap({ id: "abc" }));
+            fixture.componentRef.setInput("sessionId", "abc");
             fixture.detectChanges();
 
             expect(component.error()).toBe("Invalid session ID");
@@ -150,8 +145,8 @@ describe("SessionDetailComponent", (): void => {
             expect(fixture.nativeElement.querySelector(".error-container")).toBeTruthy();
         });
 
-        it("should show error when ID is missing", (): void => {
-            paramMapSubject.next(convertToParamMap({}));
+        it("should show error when ID is zero or empty", (): void => {
+            fixture.componentRef.setInput("sessionId", "");
             fixture.detectChanges();
 
             expect(component.error()).toBe("Invalid session ID");
@@ -159,7 +154,7 @@ describe("SessionDetailComponent", (): void => {
         });
 
         it("should still show toolbar when error is displayed", (): void => {
-            paramMapSubject.next(convertToParamMap({ id: "abc" }));
+            fixture.componentRef.setInput("sessionId", "abc");
             fixture.detectChanges();
 
             expect(fixture.nativeElement.querySelector("mat-toolbar")).toBeTruthy();
@@ -222,7 +217,7 @@ describe("SessionDetailComponent", (): void => {
         });
 
         it("should navigate to root when Back to Dashboard button is clicked in error state", (): void => {
-            paramMapSubject.next(convertToParamMap({ id: "abc" }));
+            fixture.componentRef.setInput("sessionId", "abc");
             fixture.detectChanges();
 
             const backButton = fixture.nativeElement.querySelector(".error-container button");
@@ -430,7 +425,7 @@ describe("SessionDetailComponent", (): void => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(
                 createMockAnalysis({ sessionId: 1700100000000 }),
             );
-            paramMapSubject.next(convertToParamMap({ id: "1700100000000" }));
+            fixture.componentRef.setInput("sessionId", "1700100000000");
             await fixture.whenStable();
 
             expect(mockSessionAnalysis.loadSession).toHaveBeenCalledTimes(2);
@@ -586,7 +581,7 @@ describe("SessionDetailComponent", (): void => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(
                 createMockAnalysis({ sessionId: 1700100000000, deviceName: "OtherDevice" }),
             );
-            paramMapSubject.next(convertToParamMap({ id: "1700100000000" }));
+            fixture.componentRef.setInput("sessionId", "1700100000000");
             await fixture.whenStable();
 
             expect(mockSessionAnalysis.loadSession).toHaveBeenLastCalledWith(1700100000000);
@@ -730,7 +725,8 @@ describe("SessionDetailComponent", (): void => {
 
             fixture.detectChanges();
 
-            paramMapSubject.next(convertToParamMap({ id: "1700100000000" }));
+            fixture.componentRef.setInput("sessionId", "1700100000000");
+            fixture.detectChanges();
 
             resolveSecond(createMockAnalysis({ sessionId: 1700100000000 }));
             await fixture.whenStable();
