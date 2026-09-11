@@ -1,4 +1,4 @@
-import { provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
+import { provideHttpClient } from "@angular/common/http";
 import { HttpTestingController, provideHttpClientTesting } from "@angular/common/http/testing";
 import { TestBed } from "@angular/core/testing";
 import { MatSnackBar } from "@angular/material/snack-bar";
@@ -52,7 +52,7 @@ describe("IntervalsService", (): void => {
         TestBed.configureTestingModule({
             providers: [
                 IntervalsIcuService,
-                provideHttpClient(withInterceptorsFromDi()),
+                provideHttpClient(),
                 provideHttpClientTesting(),
                 { provide: DataRecorderService, useValue: mockDataRecorder },
                 { provide: ConfigManagerService, useValue: mockConfigManager },

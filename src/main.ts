@@ -1,15 +1,15 @@
 import { MediaMatcher } from "@angular/cdk/layout";
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from "@angular/common/http";
-import { importProvidersFrom, inject, isDevMode, provideAppInitializer } from "@angular/core";
+import { provideHttpClient, withInterceptors } from "@angular/common/http";
+import { inject, isDevMode, provideAppInitializer } from "@angular/core";
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from "@angular/material/snack-bar";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { provideRouter } from "@angular/router";
-import { ServiceWorkerModule } from "@angular/service-worker";
+import { provideServiceWorker } from "@angular/service-worker";
 
 import { AppComponent } from "./app/app.component";
 import { SpinnerOverlay } from "./common/overlay/spinner-overlay.service";
 import { DatabaseMigrationService } from "./common/services/database-migration.service";
-import { ErrorInterceptor } from "./common/services/error.interceptor.service";
+import { errorInterceptor } from "./common/services/error.interceptor";
 import { AntHeartRateService } from "./common/services/heart-rate/ant-heart-rate.service";
 import { CustomMediaMatcher } from "./common/utils/media-matcher-override";
 
@@ -34,16 +34,11 @@ bootstrapApplication(AppComponent, {
         provideAppInitializer((): Promise<void> => inject(DatabaseMigrationService).initialize()),
         // workaround to override Angular Material's no animation in case of reduced motion preference
         { provide: MediaMatcher, useClass: CustomMediaMatcher },
-        importProvidersFrom(
-            ServiceWorkerModule.register("ngsw-worker.js", {
-                enabled: !isDevMode(),
-                // register the ServiceWorker as soon as the application is stable
-                // or after 10 seconds (whichever comes first).
-                registrationStrategy: "registerWhenStable:10000",
-            }),
-        ),
-        provideHttpClient(withInterceptorsFromDi()),
-        { provide: HTTP_INTERCEPTORS, useClass: ErrorInterceptor, multi: true },
+        provideServiceWorker("ngsw-worker.js", {
+            enabled: !isDevMode(),
+            registrationStrategy: "registerWhenStable:10000",
+        }),
+        provideHttpClient(withInterceptors([errorInterceptor])),
         {
             provide: AntHeartRateService,
             useFactory: (): AntHeartRateService => {
