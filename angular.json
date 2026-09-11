@@ -63,6 +63,14 @@
                             "sourceMap": true,
                             "namedChunks": true
                         },
+                        "dev-version": {
+                            "fileReplacements": [
+                                {
+                                    "replace": "src/common/data/version.ts",
+                                    "with": "src/common/data/version.dev.ts"
+                                }
+                            ]
+                        },
                         "remote": {
                             "baseHref": "/ESPRM/"
                         }
@@ -76,7 +84,7 @@
                             "buildTarget": "esp-rowing-monitor-client:build:production"
                         },
                         "development": {
-                            "buildTarget": "esp-rowing-monitor-client:build:development"
+                            "buildTarget": "esp-rowing-monitor-client:build:development,dev-version"
                         }
                     },
                     "defaultConfiguration": "development"

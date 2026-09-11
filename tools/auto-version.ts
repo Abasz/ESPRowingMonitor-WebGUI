@@ -15,6 +15,8 @@ interface MainDependencyOverrides {
     downloadAsset?: typeof downloadAsset;
     mkdir?: typeof promises.mkdir;
     writeFile?: typeof promises.writeFile;
+    readExistingVersion?: () => Promise<string>;
+    isDevBuild?: boolean;
 }
 
 export interface GitHubAsset {
@@ -101,29 +103,28 @@ export async function main({
     downloadAsset: download = downloadAsset,
     mkdir = promises.mkdir,
     writeFile = promises.writeFile,
+    readExistingVersion = (): Promise<string> => promises.readFile("./src/common/data/version.ts", "utf-8"),
+    isDevBuild = false,
 }: MainDependencyOverrides = {}): Promise<void> {
     try {
+        if (isDevBuild) {
+            const existingVersionContent = await readExistingVersion();
+            const timeStampPattern = /(timeStamp:\s*)(['"]).*?\2/;
+            const patchedVersionContent = existingVersionContent.replace(
+                timeStampPattern,
+                (_match: string, prefix: string, quote: string): string =>
+                    `${prefix}${quote}${new Date().toJSON()}${quote}`,
+            );
+
+            await writeFile("./src/common/data/version.dev.ts", patchedVersionContent, "utf-8");
+            console.log("✅ Development version file updated with a fresh timestamp");
+
+            return;
+        }
+
         const release = await fetchRelease();
 
-        await mkdir("./src/assets/firmware", { recursive: true });
-
         const firmwareAssets = extractFirmwareAssets(release);
-
-        console.log(`Found ${firmwareAssets.length} firmware assets to download`);
-
-        for (const asset of firmwareAssets) {
-            const outputPath = `./src/assets/firmware/${asset.fileName}`;
-            const downloadUrl = release.assets.find(
-                (remoteAsset: GitHubAsset): boolean => remoteAsset.name === asset.fileName,
-            )?.browser_download_url;
-
-            if (!downloadUrl) {
-                console.warn(`Download URL not found for asset: ${asset.fileName}`);
-                continue;
-            }
-
-            await download(downloadUrl, outputPath);
-        }
 
         const versionData = {
             timeStamp: new Date().toJSON(),
@@ -145,6 +146,23 @@ export async function main({
         const versionFileContent = `export const versionInfo = ${objectLiteral};
 `;
 
+        console.log(`Found ${firmwareAssets.length} firmware assets to download`);
+        await mkdir("./src/assets/firmware", { recursive: true });
+
+        for (const asset of firmwareAssets) {
+            const outputPath = `./src/assets/firmware/${asset.fileName}`;
+            const downloadUrl = release.assets.find(
+                (remoteAsset: GitHubAsset): boolean => remoteAsset.name === asset.fileName,
+            )?.browser_download_url;
+
+            if (!downloadUrl) {
+                console.warn(`Download URL not found for asset: ${asset.fileName}`);
+                continue;
+            }
+
+            await download(downloadUrl, outputPath);
+        }
+
         await writeFile("./src/common/data/version.ts", versionFileContent, "utf-8");
 
         console.log(`✅ Version file updated with firmware release ${release.tag_name}`);
@@ -155,4 +173,4 @@ export async function main({
     }
 }
 
-main();
+main({ isDevBuild: process.argv.includes("--dev") });

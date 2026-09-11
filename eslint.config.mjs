@@ -30,7 +30,7 @@ export default defineConfig([
                 project: [
                     "./tsconfig.app.json",
                     "./tsconfig.spec.json",
-                    "./tools/tsconfig.json",
+                    "./tools/tsconfig.build.json",
                     "./tools/tsconfig.spec.json",
                 ],
             },

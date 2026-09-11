@@ -15,12 +15,13 @@
         ],
         "skipLibCheck": true
     },
-    "include": [
-        "*.ts",
-        "../src/common/common.interfaces.ts"
-    ],
-    "exclude": [
-        "*.spec.ts",
-        "node_modules"
+    "files": [],
+    "references": [
+        {
+            "path": "./tsconfig.build.json"
+        },
+        {
+            "path": "./tsconfig.spec.json"
+        }
     ]
 }

@@ -6,6 +6,7 @@
 /out-tsc
 /bazel-out
 /src/assets/firmware
+/src/common/data/version.dev.ts
 
 # Node
 /node_modules

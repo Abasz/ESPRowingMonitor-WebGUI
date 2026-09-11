@@ -228,6 +228,45 @@ describe("auto-version", (): void => {
             expect(writeArgs[2]).toBe("utf-8");
         });
 
+        it("should patch the timestamp of the existing version file without fetching a release", async (): Promise<void> => {
+            const existingVersionContent = `export const versionInfo = {
+    timeStamp: "2025-01-01T00:00:00.000Z",
+    latestFirmwareRelease: {
+        version: "v1.0.0",
+        name: "Release v1.0.0",
+    },
+};
+`;
+            const fetchLatestReleaseSpy = vi.fn();
+            const downloadSpy = vi.fn();
+            const mkdirSpy = vi.fn();
+            const writeFileSpy = vi.fn().mockResolvedValue(undefined);
+            const readExistingVersionSpy = vi.fn().mockResolvedValue(existingVersionContent);
+
+            await autoVersion.main({
+                fetchLatestRelease: fetchLatestReleaseSpy,
+                downloadAsset: downloadSpy,
+                mkdir: mkdirSpy,
+                writeFile: writeFileSpy,
+                readExistingVersion: readExistingVersionSpy,
+                isDevBuild: true,
+            });
+
+            expect(fetchLatestReleaseSpy).not.toHaveBeenCalled();
+            expect(mkdirSpy).not.toHaveBeenCalled();
+            expect(downloadSpy).not.toHaveBeenCalled();
+            expect(readExistingVersionSpy).toHaveBeenCalled();
+            expect(writeFileSpy).toHaveBeenCalledWith(
+                "./src/common/data/version.dev.ts",
+                expect.stringMatching(/timeStamp: "\d{4}-\d{2}-\d{2}T/),
+                "utf-8",
+            );
+            const writeArgs = vi.mocked(writeFileSpy).mock.lastCall as [string, string, string];
+            expect(writeArgs[1]).not.toContain("2025-01-01T00:00:00.000Z");
+            expect(writeArgs[1]).toContain('version: "v1.0.0"');
+            expect(writeArgs[1]).toContain('name: "Release v1.0.0"');
+        });
+
         it("should log errors and exit the process on failure", async (): Promise<void> => {
             const failure = new Error("network down");
             const fetchLatestReleaseSpy = vi.fn().mockRejectedValue(failure);
