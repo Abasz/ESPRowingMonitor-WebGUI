@@ -1,17 +1,11 @@
-import { signal } from "@angular/core";
 import { ComponentFixture } from "@angular/core/testing";
 import { MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { firstValueFrom, of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-    DEFAULT_LANDSCAPE_LAYOUT,
-    DEFAULT_PORTRAIT_LAYOUT,
-} from "../../dashboard/dashboard-tile-definitions";
-
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
-    createMockDisplayForm,
+    createMockDisplayChild,
     createMockGeneralForm,
     createMockRowingForm,
     createSettingsDialogTestBed,
@@ -216,21 +210,13 @@ describe("SettingsDialogComponent", (): void => {
         it("should show confirmation when layout is dirty but all forms are clean", (): void => {
             const mockGeneralForm = createMockGeneralForm(false);
             const mockRowingForm = createMockRowingForm(false);
-            const mockDisplayForm = createMockDisplayForm(false);
 
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockDisplayForm),
-                isLayoutDirty: signal(true),
-                getLayoutConfig: vi.fn().mockReturnValue({
-                    landscape: DEFAULT_LANDSCAPE_LAYOUT,
-                    portrait: DEFAULT_PORTRAIT_LAYOUT,
-                    orientationLock: "auto",
-                }),
-                getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
-            } as unknown as ReturnType<typeof component.displaySettings>);
+            vi.spyOn(component, "displaySettings").mockReturnValue(
+                createMockDisplayChild({ isLayoutDirty: true }),
+            );
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
@@ -366,23 +352,13 @@ describe("SettingsDialogComponent", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(createMockDisplayForm(false)),
-                isLayoutDirty: signal(false),
-                getLayoutConfig: vi.fn().mockReturnValue({
-                    landscape: DEFAULT_LANDSCAPE_LAYOUT,
-                    portrait: DEFAULT_PORTRAIT_LAYOUT,
-                    orientationLock: "auto",
-                }),
-                getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
-            } as unknown as ReturnType<typeof component.displaySettings>);
+            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
                 isProfileLoaded: false,
             } as unknown as ReturnType<typeof component.rowingSettings>);
             component.onGeneralFormValidityChange(true);
-            component.onDisplayFormValidityChange(true);
             component.onRowingFormValidityChange(false);
             component.currentTabIndex.set(2);
             expect(component.isSaveButtonEnabled()).toBe(false);
@@ -407,7 +383,6 @@ describe("SettingsDialogComponent", (): void => {
             setupMockChildComponents(component, false, false, true);
             component.currentTabIndex.set(2);
             component.onGeneralFormValidityChange(true);
-            component.onDisplayFormValidityChange(true);
             component.onRowingFormValidityChange(true);
 
             expect(component.isSaveButtonEnabled()).toBe(true);
@@ -417,7 +392,6 @@ describe("SettingsDialogComponent", (): void => {
             setupMockChildComponents(component, false, false, true);
             component.currentTabIndex.set(2);
             component.onGeneralFormValidityChange(false);
-            component.onDisplayFormValidityChange(false);
             component.onRowingFormValidityChange(true);
 
             expect(component.isSaveButtonEnabled()).toBe(true);
@@ -427,7 +401,6 @@ describe("SettingsDialogComponent", (): void => {
             setupMockChildComponents(component, false, false, true);
             component.currentTabIndex.set(0);
             component.onGeneralFormValidityChange(true);
-            component.onDisplayFormValidityChange(true);
             component.onRowingFormValidityChange(true);
 
             expect(component.isSaveButtonEnabled()).toBe(false);
@@ -436,21 +409,13 @@ describe("SettingsDialogComponent", (): void => {
         it("should enable save button on display tab when layout is dirty but form is clean", (): void => {
             const mockGeneralForm = createMockGeneralForm(false);
             const mockRowingForm = createMockRowingForm(false);
-            const mockDisplayForm = createMockDisplayForm(false);
 
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockDisplayForm),
-                isLayoutDirty: signal(true),
-                getLayoutConfig: vi.fn().mockReturnValue({
-                    landscape: DEFAULT_LANDSCAPE_LAYOUT,
-                    portrait: DEFAULT_PORTRAIT_LAYOUT,
-                    orientationLock: "auto",
-                }),
-                getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
-            } as unknown as ReturnType<typeof component.displaySettings>);
+            vi.spyOn(component, "displaySettings").mockReturnValue(
+                createMockDisplayChild({ isLayoutDirty: true }),
+            );
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
@@ -458,7 +423,6 @@ describe("SettingsDialogComponent", (): void => {
             } as unknown as ReturnType<typeof component.rowingSettings>);
 
             component.onGeneralFormValidityChange(true);
-            component.onDisplayFormValidityChange(true);
             component.onRowingFormValidityChange(true);
 
             component.currentTabIndex.set(1);
@@ -475,16 +439,7 @@ describe("SettingsDialogComponent", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(createMockDisplayForm(false)),
-                isLayoutDirty: signal(false),
-                getLayoutConfig: vi.fn().mockReturnValue({
-                    landscape: DEFAULT_LANDSCAPE_LAYOUT,
-                    portrait: DEFAULT_PORTRAIT_LAYOUT,
-                    orientationLock: "auto",
-                }),
-                getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
-            } as unknown as ReturnType<typeof component.displaySettings>);
+            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
@@ -492,7 +447,6 @@ describe("SettingsDialogComponent", (): void => {
             } as unknown as ReturnType<typeof component.rowingSettings>);
 
             component.onGeneralFormValidityChange(false);
-            component.onDisplayFormValidityChange(false);
             component.onRowingFormValidityChange(true);
 
             component.currentTabIndex.set(2);

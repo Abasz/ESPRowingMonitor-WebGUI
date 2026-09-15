@@ -189,7 +189,7 @@ describe("SessionDetailComponent", (): void => {
             await fixture.whenStable();
 
             expect(component.error()).toBe("Session not found or contains no data");
-            expect(component.filterControl.value).toBe("");
+            expect(component.filter()).toBe("");
         });
 
         it("should show error when load fails", async (): Promise<void> => {
@@ -197,7 +197,7 @@ describe("SessionDetailComponent", (): void => {
             await fixture.whenStable();
 
             expect(component.error()).toBe("Database error");
-            expect(component.filterControl.value).toBe("");
+            expect(component.filter()).toBe("");
         });
 
         it("should show generic error when load fails with non-Error value", async (): Promise<void> => {
@@ -291,10 +291,23 @@ describe("SessionDetailComponent", (): void => {
     });
 
     describe("as part of session switcher", (): void => {
-        it("should populate sessions from DataRecorderService", async (): Promise<void> => {
+        it("should narrow the list to the loaded session while its date is in the filter", async (): Promise<void> => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(createMockAnalysis());
             await fixture.whenStable();
 
+            expect(component.filter()).toMatch(/\d{4}-\d{2}-\d{2}/);
+            expect(component.filteredSessions().length).toBe(1);
+        });
+
+        it("should list every session when the panel opens, without needing a focus event", async (): Promise<void> => {
+            vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(createMockAnalysis());
+            await fixture.whenStable();
+            fixture.detectChanges();
+
+            component.onAutocompleteOpened();
+            await fixture.whenStable();
+
+            expect(component.filter()).toBe("");
             expect(component.filteredSessions()).toEqual(mockSessions);
         });
 
@@ -307,7 +320,7 @@ describe("SessionDetailComponent", (): void => {
             );
 
             expect(input).toBeTruthy();
-            expect(component.filterControl.value).toMatch(/\d{4}-\d{2}-\d{2}/);
+            expect(component.filter()).toMatch(/\d{4}-\d{2}-\d{2}/);
         });
 
         it("should navigate to selected session", async (): Promise<void> => {
@@ -332,7 +345,7 @@ describe("SessionDetailComponent", (): void => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(createMockAnalysis());
             await fixture.whenStable();
 
-            component.filterControl.setValue(1700100000000 as unknown as string);
+            component.filter.set(1700100000000);
 
             expect((): void => {
                 component.filteredSessions();
@@ -344,7 +357,7 @@ describe("SessionDetailComponent", (): void => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(createMockAnalysis());
             await fixture.whenStable();
 
-            component.filterControl.setValue("OtherDevice");
+            component.filter.set("OtherDevice");
 
             expect(component.filteredSessions().length).toBe(1);
             expect(component.filteredSessions()[0].sessionId).toBe(1700100000000);
@@ -354,7 +367,7 @@ describe("SessionDetailComponent", (): void => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(createMockAnalysis());
             await fixture.whenStable();
 
-            component.filterControl.setValue("");
+            component.filter.set("");
 
             expect(component.filteredSessions().length).toBe(2);
         });
@@ -367,29 +380,29 @@ describe("SessionDetailComponent", (): void => {
             );
             fixture.detectChanges();
 
-            expect(component.filterControl.value).toBe("");
+            expect(component.filter()).toBe("");
         });
 
         it("should restore current session date when input loses focus with empty filter", async (): Promise<void> => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(createMockAnalysis());
             await fixture.whenStable();
 
-            component.filterControl.setValue("");
+            component.filter.set("");
 
             component.onAutocompleteClosed();
 
-            expect(component.filterControl.value).toMatch(/\d{4}-\d{2}-\d{2}/);
+            expect(component.filter()).toMatch(/\d{4}-\d{2}-\d{2}/);
         });
 
         it("should not restore session date when filter has text", async (): Promise<void> => {
             vi.mocked(mockSessionAnalysis.loadSession).mockResolvedValue(createMockAnalysis());
             await fixture.whenStable();
 
-            component.filterControl.setValue("some search text");
+            component.filter.set("some search text");
 
             component.onAutocompleteClosed();
 
-            expect(component.filterControl.value).toBe("some search text");
+            expect(component.filter()).toBe("some search text");
         });
 
         it("should select active option when autocomplete opens", async (): Promise<void> => {
@@ -601,7 +614,7 @@ describe("SessionDetailComponent", (): void => {
             const event = createFileEvent(validExportJson);
             await component.onFileSelected(event);
 
-            component.filterControl.setValue("");
+            component.filter.set("");
 
             expect(component.filteredSessions().length).toBe(3);
             expect(
@@ -624,7 +637,7 @@ describe("SessionDetailComponent", (): void => {
             await component.onFileSelected(createFileEvent(validExportJson));
             await component.onFileSelected(createFileEvent(validExportJson));
 
-            component.filterControl.setValue("");
+            component.filter.set("");
 
             const importedCount = component
                 .filteredSessions()
@@ -691,7 +704,7 @@ describe("SessionDetailComponent", (): void => {
             const dateStr = component.formatSessionDate(mockSessions[0].sessionId);
             const datePrefix = dateStr.substring(0, 10);
 
-            component.filterControl.setValue(datePrefix);
+            component.filter.set(datePrefix);
 
             const filtered = component.filteredSessions();
 

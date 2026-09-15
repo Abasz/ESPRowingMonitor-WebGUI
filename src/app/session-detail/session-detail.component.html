@@ -4,16 +4,11 @@
     </button>
 
     <mat-form-field subscriptSizing="dynamic">
-        <input
-            matInput
-            [formControl]="filterControl"
-            [matAutocomplete]="sessionAuto"
-            (focus)="filterControl.setValue('')"
-        />
+        <input matInput [formField]="filterField" [matAutocomplete]="sessionAuto" />
         <mat-autocomplete
             #sessionAuto="matAutocomplete"
             (optionSelected)="onSessionSelected($event.option.value)"
-            (opened)="selectActiveOption()"
+            (opened)="onAutocompleteOpened()"
             (closed)="onAutocompleteClosed()"
         >
             @for (session of filteredSessions(); track session.sessionId) {

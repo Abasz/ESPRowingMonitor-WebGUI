@@ -9,6 +9,14 @@ describe("ExportProfileDialogComponent", (): void => {
     let fixture: ComponentFixture<ExportProfileDialogComponent>;
     let mockDialogRef: Pick<MatDialogRef<ExportProfileDialogComponent>, "close">;
 
+    const setDeviceName = (value: string): void => {
+        component.exportForm.deviceName().value.set(value);
+    };
+
+    const setModelNumber = (value: string): void => {
+        component.exportForm.modelNumber().value.set(value);
+    };
+
     beforeEach(async (): Promise<void> => {
         mockDialogRef = {
             close: vi.fn(),
@@ -30,12 +38,12 @@ describe("ExportProfileDialogComponent", (): void => {
         });
 
         it("should initialize form with default values", (): void => {
-            expect(component.exportForm.controls.deviceName.value).toBe("Custom Rower");
-            expect(component.exportForm.controls.modelNumber.value).toBe("Generic");
+            expect(component.exportForm.deviceName().value()).toBe("Custom Rower");
+            expect(component.exportForm.modelNumber().value()).toBe("Generic");
         });
 
         it("should have a valid form with default values", (): void => {
-            expect(component.exportForm.valid).toBe(true);
+            expect(component.exportForm().valid()).toBe(true);
         });
     });
 
@@ -52,6 +60,17 @@ describe("ExportProfileDialogComponent", (): void => {
             expect(inputs.length).toBe(2);
         });
 
+        it("should bind the device name field to its input", async (): Promise<void> => {
+            const deviceNameInput: HTMLInputElement = fixture.nativeElement.querySelectorAll("input")[0];
+
+            deviceNameInput.value = "TypedName";
+            deviceNameInput.dispatchEvent(new Event("input"));
+            await fixture.whenStable();
+
+            expect(component.exportForm.deviceName().value()).toBe("TypedName");
+            expect(component.exportForm.deviceName().dirty()).toBe(true);
+        });
+
         it("should enable the Export button when form is valid", (): void => {
             const exportButton: HTMLButtonElement =
                 fixture.nativeElement.querySelector("button[color='primary']");
@@ -59,8 +78,9 @@ describe("ExportProfileDialogComponent", (): void => {
             expect(exportButton.disabled).toBe(false);
         });
 
-        it("should disable the Export button when form is invalid", (): void => {
-            component.exportForm.controls.deviceName.setValue("");
+        it("should disable the Export button when form is invalid", async (): Promise<void> => {
+            setDeviceName("");
+            await fixture.whenStable();
             fixture.detectChanges();
 
             const exportButton: HTMLButtonElement =
@@ -72,41 +92,42 @@ describe("ExportProfileDialogComponent", (): void => {
 
     describe("as part of form validation", (): void => {
         it("should require device name", (): void => {
-            component.exportForm.controls.deviceName.setValue("");
+            setDeviceName("");
 
-            expect(component.exportForm.controls.deviceName.valid).toBe(false);
-            expect(component.exportForm.controls.deviceName.errors?.required).toBeTruthy();
+            expect(component.exportForm.deviceName().valid()).toBe(false);
+            expect(component.exportForm.deviceName().errors()[0].kind).toBe("required");
         });
 
         it("should require model number", (): void => {
-            component.exportForm.controls.modelNumber.setValue("");
+            setModelNumber("");
 
-            expect(component.exportForm.controls.modelNumber.valid).toBe(false);
-            expect(component.exportForm.controls.modelNumber.errors?.required).toBeTruthy();
+            expect(component.exportForm.modelNumber().valid()).toBe(false);
+            expect(component.exportForm.modelNumber().errors()[0].kind).toBe("required");
         });
 
         it("should accept device name with spaces within max length", (): void => {
-            component.exportForm.controls.deviceName.setValue("My Rower");
+            setDeviceName("My Rower");
 
-            expect(component.exportForm.controls.deviceName.valid).toBe(true);
+            expect(component.exportForm.deviceName().valid()).toBe(true);
         });
 
         it("should accept device name with dashes", (): void => {
-            component.exportForm.controls.deviceName.setValue("My-Rower");
+            setDeviceName("My-Rower");
 
-            expect(component.exportForm.controls.deviceName.valid).toBe(true);
+            expect(component.exportForm.deviceName().valid()).toBe(true);
         });
 
         it("should reject device name with special characters", (): void => {
-            component.exportForm.controls.deviceName.setValue("Rower@Home");
+            setDeviceName("Rower@Home");
 
-            expect(component.exportForm.controls.deviceName.valid).toBe(false);
-            expect(component.exportForm.controls.deviceName.errors?.pattern).toBeTruthy();
+            expect(component.exportForm.deviceName().valid()).toBe(false);
+            expect(component.exportForm.deviceName().errors()[0].kind).toBe("pattern");
         });
 
-        it("should show pattern error message when device name contains special characters", (): void => {
-            component.exportForm.controls.deviceName.setValue("Rower@Home");
-            component.exportForm.controls.deviceName.markAsTouched();
+        it("should show pattern error message when device name contains special characters", async (): Promise<void> => {
+            setDeviceName("Rower@Home");
+            component.exportForm.deviceName().markAsTouched();
+            await fixture.whenStable();
             fixture.detectChanges();
 
             const errorElement = fixture.nativeElement.querySelector("mat-error");
@@ -115,21 +136,22 @@ describe("ExportProfileDialogComponent", (): void => {
         });
 
         it("should accept device name of exactly 18 characters", (): void => {
-            component.exportForm.controls.deviceName.setValue("A".repeat(18));
+            setDeviceName("A".repeat(18));
 
-            expect(component.exportForm.controls.deviceName.valid).toBe(true);
+            expect(component.exportForm.deviceName().valid()).toBe(true);
         });
 
         it("should reject device name longer than 18 characters", (): void => {
-            component.exportForm.controls.deviceName.setValue("A".repeat(19));
+            setDeviceName("A".repeat(19));
 
-            expect(component.exportForm.controls.deviceName.valid).toBe(false);
-            expect(component.exportForm.controls.deviceName.errors?.maxlength).toBeTruthy();
+            expect(component.exportForm.deviceName().valid()).toBe(false);
+            expect(component.exportForm.deviceName().errors()[0].kind).toBe("maxLength");
         });
 
-        it("should show maxlength error message when device name is too long", (): void => {
-            component.exportForm.controls.deviceName.setValue("A".repeat(19));
-            component.exportForm.controls.deviceName.markAsTouched();
+        it("should show maxlength error message when device name is too long", async (): Promise<void> => {
+            setDeviceName("A".repeat(19));
+            component.exportForm.deviceName().markAsTouched();
+            await fixture.whenStable();
             fixture.detectChanges();
 
             const errorElement = fixture.nativeElement.querySelector("mat-error");
@@ -140,8 +162,8 @@ describe("ExportProfileDialogComponent", (): void => {
 
     describe("onExport method", (): void => {
         it("should close dialog with form values when form is valid", (): void => {
-            component.exportForm.controls.deviceName.setValue("TestDevice");
-            component.exportForm.controls.modelNumber.setValue("V2");
+            setDeviceName("TestDevice");
+            setModelNumber("V2");
 
             component.onExport();
 
@@ -152,7 +174,7 @@ describe("ExportProfileDialogComponent", (): void => {
         });
 
         it("should not close dialog when form is invalid", (): void => {
-            component.exportForm.controls.deviceName.setValue("");
+            setDeviceName("");
 
             component.onExport();
 

@@ -1,15 +1,4 @@
-import {
-    AbstractControl,
-    FormArray,
-    FormControl,
-    FormGroup,
-    FormRecord,
-    NgForm,
-    ValidationErrors,
-    ValidatorFn,
-} from "@angular/forms";
-
-import { IValidationError, IValidationErrors } from "../common.interfaces";
+import { FormArray, FormControl, FormGroup, FormRecord, ValidationErrors } from "@angular/forms";
 
 export async function downloadFiles(files: Array<{ blob: Blob; name: string }>): Promise<void> {
     const shareData: ShareData = {
@@ -67,53 +56,6 @@ export function getValidationErrors<
     });
 
     return validationErrors;
-}
-
-export function parseErrors<TControl extends { [K in keyof TControl]: AbstractControl<unknown, unknown> }>(
-    form: FormGroup<TControl> | NgForm,
-    errors: IValidationErrors,
-): void {
-    Object.keys(errors).forEach((key: string): void => {
-        errors[key].forEach((error: IValidationError): void => {
-            if ("get" in form) {
-                form.get(key)?.setErrors({
-                    [error.validatorKey]: true,
-                });
-                form.get(key)?.markAsTouched();
-
-                return;
-            }
-
-            form.form.get(key)?.setErrors({
-                [error.validatorKey]: true,
-            });
-            form.form.get(key)?.markAsTouched();
-        });
-    });
-}
-
-export class CustomValidators {
-    static greaterThanCrossFieldValidator(field1: string, field2: string): ValidatorFn {
-        return (control: AbstractControl): ValidationErrors | null => {
-            const controlFieldControl1 = control.get(field1);
-            const controlFieldControl2 = control.get(field2);
-            if (controlFieldControl1 && controlFieldControl2) {
-                if (controlFieldControl1.value - controlFieldControl2.value <= 0) {
-                    controlFieldControl1.markAsTouched();
-                    controlFieldControl2.markAsTouched();
-                    controlFieldControl1.setErrors({ invalidRecoveryDelta: true });
-                    controlFieldControl2.setErrors({ invalidRecoveryDelta: true });
-
-                    return { invalidRecoveryDelta: true };
-                }
-
-                controlFieldControl1.setErrors(null);
-                controlFieldControl2.setErrors(null);
-            }
-
-            return null;
-        };
-    }
 }
 
 export function withDelay<T>(ms: number, value?: Promise<T>): Promise<T> {

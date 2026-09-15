@@ -1,7 +1,7 @@
 import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { MatButtonToggleGroupHarness } from "@angular/material/button-toggle/testing";
+import { MatButtonToggleGroupHarness, MatButtonToggleHarness } from "@angular/material/button-toggle/testing";
 import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,6 +24,22 @@ describe("DisplaySettingsComponent", (): void => {
     let fixture: ComponentFixture<DisplaySettingsComponent>;
     let loader: HarnessLoader;
     let mockConfigManager: Pick<ConfigManagerService, "getConfig">;
+
+    const getToggleGroupByLabel = async (label: string): Promise<MatButtonToggleGroupHarness> => {
+        const groups = await loader.getAllHarnesses(MatButtonToggleGroupHarness);
+
+        for (const group of groups) {
+            const toggles = await group.getToggles();
+            const labels = await Promise.all(
+                toggles.map((toggle: MatButtonToggleHarness): Promise<string> => toggle.getText()),
+            );
+            if (labels.includes(label)) {
+                return group;
+            }
+        }
+
+        throw new Error(`no toggle group contains a "${label}" toggle`);
+    };
 
     beforeEach(async (): Promise<void> => {
         mockConfigManager = {
@@ -52,17 +68,17 @@ describe("DisplaySettingsComponent", (): void => {
 
     describe("as part of form initialization", (): void => {
         it("should initialize showPeakForceInTitle from config", (): void => {
-            expect(component.settingsForm.controls.showPeakForceInTitle.value).toBe(true);
+            expect(component.settingsForm.showPeakForceInTitle().value()).toBe(true);
             expect(mockConfigManager.getConfig).toHaveBeenCalled();
         });
 
         it("should initialize unitSystem from config", (): void => {
-            expect(component.settingsForm.controls.unitSystem.value).toBe("metric");
+            expect(component.settingsForm.unitSystem().value()).toBe("metric");
             expect(mockConfigManager.getConfig).toHaveBeenCalled();
         });
 
         it("should initialize clockFormat to auto by default", (): void => {
-            expect(component.settingsForm.controls.clockFormat.value).toBe("auto");
+            expect(component.settingsForm.clockFormat().value()).toBe("auto");
         });
 
         it.each(["24h", "12h"] as const)(
@@ -78,19 +94,17 @@ describe("DisplaySettingsComponent", (): void => {
 
                 const localFixture = TestBed.createComponent(DisplaySettingsComponent);
 
-                expect(localFixture.componentInstance.settingsForm.controls.clockFormat.value).toBe(
-                    clockFormat,
-                );
+                expect(localFixture.componentInstance.settingsForm.clockFormat().value()).toBe(clockFormat);
             },
         );
 
         it("should initialize showGridLines from config", (): void => {
-            expect(component.settingsForm.controls.showGridLines.value).toBe(true);
+            expect(component.settingsForm.showGridLines().value()).toBe(true);
             expect(mockConfigManager.getConfig).toHaveBeenCalled();
         });
 
         it("should initialize showAxisLabels from config", (): void => {
-            expect(component.settingsForm.controls.showAxisLabels.value).toBe(true);
+            expect(component.settingsForm.showAxisLabels().value()).toBe(true);
             expect(mockConfigManager.getConfig).toHaveBeenCalled();
         });
 
@@ -108,7 +122,7 @@ describe("DisplaySettingsComponent", (): void => {
             const localFixture = TestBed.createComponent(DisplaySettingsComponent);
             const localComponent = localFixture.componentInstance;
 
-            expect(localComponent.settingsForm.controls.showPeakForceInTitle.value).toBe(false);
+            expect(localComponent.settingsForm.showPeakForceInTitle().value()).toBe(false);
         });
 
         it("should initialize unitSystem to imperial when config is imperial", (): void => {
@@ -125,7 +139,7 @@ describe("DisplaySettingsComponent", (): void => {
             const localFixture = TestBed.createComponent(DisplaySettingsComponent);
             const localComponent = localFixture.componentInstance;
 
-            expect(localComponent.settingsForm.controls.unitSystem.value).toBe("imperial");
+            expect(localComponent.settingsForm.unitSystem().value()).toBe("imperial");
         });
     });
 
@@ -137,17 +151,13 @@ describe("DisplaySettingsComponent", (): void => {
         });
 
         it("should render the unit system toggle group", async (): Promise<void> => {
-            const toggleGroup = await loader.getHarness(
-                MatButtonToggleGroupHarness.with({ selector: '[formControlName="unitSystem"]' }),
-            );
+            const toggleGroup = await getToggleGroupByLabel("Metric");
 
             expect(await toggleGroup.getToggles()).toHaveLength(2);
         });
 
         it("should render three clock format options with Auto selected by default", async (): Promise<void> => {
-            const toggleGroup = await loader.getHarness(
-                MatButtonToggleGroupHarness.with({ selector: '[formControlName="clockFormat"]' }),
-            );
+            const toggleGroup = await getToggleGroupByLabel("24-hour");
             const toggles = await toggleGroup.getToggles();
 
             expect(toggles).toHaveLength(3);
@@ -158,19 +168,17 @@ describe("DisplaySettingsComponent", (): void => {
         });
 
         it("should update the clock format control when each option is selected", async (): Promise<void> => {
-            const toggleGroup = await loader.getHarness(
-                MatButtonToggleGroupHarness.with({ selector: '[formControlName="clockFormat"]' }),
-            );
+            const toggleGroup = await getToggleGroupByLabel("24-hour");
             const toggles = await toggleGroup.getToggles();
 
             await toggles[1].check();
-            expect(component.settingsForm.controls.clockFormat.value).toBe("24h");
+            expect(component.settingsForm.clockFormat().value()).toBe("24h");
 
             await toggles[2].check();
-            expect(component.settingsForm.controls.clockFormat.value).toBe("12h");
+            expect(component.settingsForm.clockFormat().value()).toBe("12h");
 
             await toggles[0].check();
-            expect(component.settingsForm.controls.clockFormat.value).toBe("auto");
+            expect(component.settingsForm.clockFormat().value()).toBe("auto");
         });
 
         it("should render the tile layout editor section", (): void => {
@@ -195,98 +203,115 @@ describe("DisplaySettingsComponent", (): void => {
         it("should mark the form as dirty when checkbox is toggled", async (): Promise<void> => {
             const checkbox = await loader.getHarness(MatCheckboxHarness);
 
-            expect(component.settingsForm.dirty).toBe(false);
+            expect(component.settingsForm().dirty()).toBe(false);
 
             await checkbox.toggle();
 
-            expect(component.settingsForm.dirty).toBe(true);
+            expect(component.settingsForm().dirty()).toBe(true);
         });
 
         it("should mark the form as dirty when unit system is changed", async (): Promise<void> => {
-            const toggleGroup = await loader.getHarness(
-                MatButtonToggleGroupHarness.with({ selector: '[formControlName="unitSystem"]' }),
-            );
+            const toggleGroup = await getToggleGroupByLabel("Metric");
 
-            expect(component.settingsForm.dirty).toBe(false);
+            expect(component.settingsForm().dirty()).toBe(false);
 
             const toggles = await toggleGroup.getToggles();
             await toggles[1].check();
             fixture.detectChanges();
 
-            expect(component.settingsForm.dirty).toBe(true);
+            expect(component.settingsForm().dirty()).toBe(true);
         });
 
         it("should mark the form as dirty when clock format is changed", async (): Promise<void> => {
-            const toggleGroup = await loader.getHarness(
-                MatButtonToggleGroupHarness.with({ selector: '[formControlName="clockFormat"]' }),
-            );
+            const toggleGroup = await getToggleGroupByLabel("24-hour");
 
-            expect(component.settingsForm.dirty).toBe(false);
+            expect(component.settingsForm().dirty()).toBe(false);
 
             const toggles = await toggleGroup.getToggles();
             await toggles[1].check();
 
-            expect(component.settingsForm.dirty).toBe(true);
+            expect(component.settingsForm().dirty()).toBe(true);
         });
 
         it("should mark the form as dirty when averaging mode is changed", async (): Promise<void> => {
-            const toggleGroup = await loader.getHarness(
-                MatButtonToggleGroupHarness.with({ selector: '[formControlName="averagingMode"]' }),
-            );
+            const toggleGroup = await getToggleGroupByLabel("Performance");
 
-            expect(component.settingsForm.dirty).toBe(false);
+            expect(component.settingsForm().dirty()).toBe(false);
 
             const toggles = await toggleGroup.getToggles();
             await toggles[1].check();
             fixture.detectChanges();
 
-            expect(component.settingsForm.dirty).toBe(true);
+            expect(component.settingsForm().dirty()).toBe(true);
         });
 
-        it("should emit validity on changes", async (): Promise<void> => {
-            const emitSpy = vi.spyOn(component.isFormValidChange, "emit");
+        it("should become saveable once a control is edited", async (): Promise<void> => {
             const checkbox = await loader.getHarness(MatCheckboxHarness);
+
+            expect(component.isSaveable()).toBe(false);
 
             await checkbox.toggle();
 
-            expect(emitSpy).toHaveBeenCalledWith(true);
+            expect(component.isSaveable()).toBe(true);
         });
-    });
 
-    describe("getForm method", (): void => {
-        it("should return the settings form", (): void => {
-            expect(component.getForm()).toBe(component.settingsForm);
+        it("should be saveable when only the layout changed", (): void => {
+            expect(component.isSaveable()).toBe(false);
+
+            component.onClearLayout();
+
+            expect(component.settingsForm().dirty()).toBe(false);
+            expect(component.isSaveable()).toBe(true);
         });
     });
 
     describe("averaging configuration", (): void => {
         it("should initialize averagingMode from config", (): void => {
-            expect(component.settingsForm.controls.averagingMode.value).toBe("off");
+            expect(component.settingsForm.averagingMode().value()).toBe("off");
         });
 
         it("should initialize averagingWindowSize from config", (): void => {
-            expect(component.settingsForm.controls.averagingWindowSize.value).toBe(3);
+            expect(component.settingsForm.averagingWindowSize().value()).toBe(3);
         });
 
-        it("should disable the slider when averagingMode is off", (): void => {
-            expect(component.isAveragingSliderDisabled()).toBe(true);
+        it("should disable the window size field when averagingMode is off", (): void => {
+            expect(component.settingsForm.averagingWindowSize().disabled()).toBe(true);
         });
 
-        it("should enable the slider when averagingMode is set to performance", (): void => {
-            component.settingsForm.controls.averagingMode.setValue("performance");
+        it("should render the slider as disabled when averagingMode is off", async (): Promise<void> => {
+            fixture.detectChanges();
+            await fixture.whenStable();
 
-            expect(component.isAveragingSliderDisabled()).toBe(false);
+            const slider: HTMLElement = fixture.nativeElement.querySelector("mat-slider");
+
+            expect(slider.classList.contains("mdc-slider--disabled")).toBe(true);
         });
 
-        it("should enable the slider when averagingMode is set to all", (): void => {
-            component.settingsForm.controls.averagingMode.setValue("all");
+        it("should render the slider as enabled once averagingMode is set", async (): Promise<void> => {
+            component.settingsForm.averagingMode().value.set("performance");
+            fixture.detectChanges();
+            await fixture.whenStable();
 
-            expect(component.isAveragingSliderDisabled()).toBe(false);
+            const slider: HTMLElement = fixture.nativeElement.querySelector("mat-slider");
+
+            expect(slider.classList.contains("mdc-slider--disabled")).toBe(false);
+        });
+
+        it("should enable the window size field when averagingMode is set to performance", (): void => {
+            component.settingsForm.averagingMode().value.set("performance");
+
+            expect(component.settingsForm.averagingWindowSize().disabled()).toBe(false);
+        });
+
+        it("should enable the window size field when averagingMode is set to all", (): void => {
+            component.settingsForm.averagingMode().value.set("all");
+
+            expect(component.settingsForm.averagingWindowSize().disabled()).toBe(false);
         });
 
         it("should return the correct averaging config via getAveragingConfig", (): void => {
-            component.settingsForm.controls.averagingMode.setValue("performance");
-            component.settingsForm.controls.averagingWindowSize.setValue(5);
+            component.settingsForm.averagingMode().value.set("performance");
+            component.settingsForm.averagingWindowSize().value.set(5);
 
             expect(component.getAveragingConfig()).toEqual({ mode: "performance", windowSize: 5 });
         });
@@ -306,8 +331,8 @@ describe("DisplaySettingsComponent", (): void => {
             const localFixture = TestBed.createComponent(DisplaySettingsComponent);
             const localComponent = localFixture.componentInstance;
 
-            expect(localComponent.settingsForm.controls.averagingMode.value).toBe("all");
-            expect(localComponent.settingsForm.controls.averagingWindowSize.value).toBe(4);
+            expect(localComponent.settingsForm.averagingMode().value()).toBe("all");
+            expect(localComponent.settingsForm.averagingWindowSize().value()).toBe(4);
         });
     });
 
@@ -385,13 +410,12 @@ describe("DisplaySettingsComponent", (): void => {
             expect(component.isLayoutDirty()).toBe(true);
         });
 
-        it("should emit form validity on onLayoutChange", (): void => {
-            const emitSpy = vi.spyOn(component.isFormValidChange, "emit");
+        it("should become saveable on onLayoutChange", (): void => {
             const newLayout: IDashboardLayoutConfig = { tiles: [] };
 
             component.onLayoutChange(newLayout);
 
-            expect(emitSpy).toHaveBeenCalledWith(true);
+            expect(component.isSaveable()).toBe(true);
         });
 
         it("should mark layout as dirty on onOrientationLockChange", (): void => {
@@ -414,12 +438,10 @@ describe("DisplaySettingsComponent", (): void => {
             expect(component.editorOrientationSelection()).toBe("portrait");
         });
 
-        it("should emit form validity on onOrientationLockChange", (): void => {
-            const emitSpy = vi.spyOn(component.isFormValidChange, "emit");
-
+        it("should become saveable on onOrientationLockChange", (): void => {
             component.onOrientationLockChange("landscape");
 
-            expect(emitSpy).toHaveBeenCalledWith(true);
+            expect(component.isSaveable()).toBe(true);
         });
 
         it("should default editorTabSelection to landscape", (): void => {
@@ -533,12 +555,10 @@ describe("DisplaySettingsComponent", (): void => {
                 expect(component.isLayoutDirty()).toBe(true);
             });
 
-            it("should emit form validity after reset", (): void => {
-                const emitSpy = vi.spyOn(component.isFormValidChange, "emit");
-
+            it("should become saveable after reset", (): void => {
                 component.onResetLayout();
 
-                expect(emitSpy).toHaveBeenCalledWith(true);
+                expect(component.isSaveable()).toBe(true);
             });
         });
 
@@ -569,12 +589,10 @@ describe("DisplaySettingsComponent", (): void => {
                 expect(component.isLayoutDirty()).toBe(true);
             });
 
-            it("should emit form validity after clear", (): void => {
-                const emitSpy = vi.spyOn(component.isFormValidChange, "emit");
-
+            it("should become saveable after clear", (): void => {
                 component.onClearLayout();
 
-                expect(emitSpy).toHaveBeenCalledWith(true);
+                expect(component.isSaveable()).toBe(true);
             });
         });
     });

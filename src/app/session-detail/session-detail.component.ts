@@ -2,6 +2,7 @@ import { DatePipe, DecimalPipe } from "@angular/common";
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     effect,
     inject,
     input,
@@ -12,8 +13,8 @@ import {
     viewChild,
     WritableSignal,
 } from "@angular/core";
-import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
-import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { FieldTree, form, FormField } from "@angular/forms/signals";
 import { MatAutocomplete, MatAutocompleteTrigger } from "@angular/material/autocomplete";
 import { MatButton, MatIconButton } from "@angular/material/button";
 import { MatFormField } from "@angular/material/form-field";
@@ -24,7 +25,6 @@ import { MatOption } from "@angular/material/select";
 import { MatTab, MatTabGroup } from "@angular/material/tabs";
 import { MatToolbar } from "@angular/material/toolbar";
 import { Router } from "@angular/router";
-import { BehaviorSubject, combineLatest, map, startWith } from "rxjs";
 
 import { ISessionSummary } from "../../common/common.interfaces";
 import { IExportSession } from "../../common/database.interfaces";
@@ -47,7 +47,7 @@ const datePipe: DatePipe = new DatePipe("en-US");
         DatePipe,
         DecimalPipe,
         SecondsToTimePipe,
-        ReactiveFormsModule,
+        FormField,
         MatProgressSpinner,
         MatTabGroup,
         MatTab,
@@ -75,12 +75,31 @@ export class SessionDetailComponent {
     readonly error: WritableSignal<string | undefined> = signal(undefined);
     readonly loading: WritableSignal<boolean> = signal(true);
 
-    readonly filterControl: FormControl<string> = new FormControl("", { nonNullable: true });
-    readonly filteredSessions: Signal<Array<ISessionSummary>>;
+    readonly filter: WritableSignal<string | number> = signal("");
+    readonly filterField: FieldTree<string | number> = form(this.filter);
 
-    private readonly importedSessions: BehaviorSubject<Array<ISessionSummary>> = new BehaviorSubject<
-        Array<ISessionSummary>
-    >([]);
+    readonly filteredSessions: Signal<Array<ISessionSummary>> = computed((): Array<ISessionSummary> => {
+        const allSessions = [...this.storedSessions(), ...this.importedSessions()];
+        const filterValue = this.filter();
+        const lowerFilter = typeof filterValue === "string" ? filterValue.toLowerCase() : "";
+        if (lowerFilter.length === 0) {
+            return allSessions;
+        }
+
+        return allSessions.filter((session: ISessionSummary): boolean => {
+            const sessionDate = this.formatSessionDate(session.sessionId).toLowerCase();
+            const deviceName = (session.deviceName ?? "").toLowerCase();
+
+            return sessionDate.includes(lowerFilter) || deviceName.includes(lowerFilter);
+        });
+    });
+
+    private readonly importedSessions: WritableSignal<Array<ISessionSummary>> = signal([]);
+
+    private readonly storedSessions: Signal<Array<ISessionSummary>> = toSignal(
+        this.dataRecorder.getSessionSummaries$(),
+        { initialValue: [] },
+    );
 
     private readonly autocomplete: Signal<MatAutocomplete | undefined> =
         viewChild<MatAutocomplete>("sessionAuto");
@@ -88,37 +107,6 @@ export class SessionDetailComponent {
     private loadSequence: number = 0;
 
     constructor() {
-        this.filteredSessions = toSignal(
-            combineLatest([
-                this.filterControl.valueChanges.pipe(startWith("")),
-                this.dataRecorder.getSessionSummaries$(),
-                this.importedSessions,
-            ]).pipe(
-                map(
-                    ([filter, sessions, imported]: [
-                        string | number,
-                        Array<ISessionSummary>,
-                        Array<ISessionSummary>,
-                    ]): Array<ISessionSummary> => {
-                        const allSessions = [...sessions, ...imported];
-                        const lowerFilter = typeof filter === "string" ? filter.toLowerCase() : "";
-                        if (lowerFilter.length === 0) {
-                            return allSessions;
-                        }
-
-                        return allSessions.filter((session: ISessionSummary): boolean => {
-                            const dateStr = this.formatSessionDate(session.sessionId).toLowerCase();
-                            const device = (session.deviceName ?? "").toLowerCase();
-
-                            return dateStr.includes(lowerFilter) || device.includes(lowerFilter);
-                        });
-                    },
-                ),
-                takeUntilDestroyed(),
-            ),
-            { initialValue: [] },
-        );
-
         effect((): void => {
             const requestedSessionId = Number(this.sessionId());
             // read untracked because onFileSelected writes analysis too, which would otherwise retrigger this effect
@@ -155,13 +143,19 @@ export class SessionDetailComponent {
         await this.router.navigate(["/session", sessionId]);
     }
 
+    onAutocompleteOpened(): void {
+        this.filter.set("");
+        this.selectActiveOption();
+    }
+
     onAutocompleteClosed(): void {
         const currentSessionId = this.analysis()?.sessionId;
-        if (currentSessionId === undefined || this.filterControl.value.length > 0) {
+        const filterValue = this.filter();
+        if (currentSessionId === undefined || (typeof filterValue === "string" && filterValue.length > 0)) {
             return;
         }
 
-        this.filterControl.setValue(this.formatSessionDate(currentSessionId), { emitEvent: false });
+        this.filter.set(this.formatSessionDate(currentSessionId));
     }
 
     selectActiveOption(): void {
@@ -208,12 +202,12 @@ export class SessionDetailComponent {
             this.loading.set(false);
 
             const lastStroke = result.strokes[result.strokes.length - 1];
-            const isAlreadyImported = this.importedSessions.value.some(
+            const isAlreadyImported = this.importedSessions().some(
                 (session: ISessionSummary): boolean => session.sessionId === result.sessionId,
             );
             if (!isAlreadyImported) {
-                this.importedSessions.next([
-                    ...this.importedSessions.value,
+                this.importedSessions.update((sessions: Array<ISessionSummary>): Array<ISessionSummary> => [
+                    ...sessions,
                     {
                         sessionId: result.sessionId,
                         deviceName: result.deviceName,
@@ -225,7 +219,7 @@ export class SessionDetailComponent {
                     },
                 ]);
             }
-            this.filterControl.setValue(this.formatSessionDate(result.sessionId), { emitEvent: false });
+            this.filter.set(this.formatSessionDate(result.sessionId));
             await this.router.navigate(["/session", result.sessionId], { replaceUrl: true });
         } catch {
             this.error.set("Failed to parse JSON file");
@@ -248,7 +242,7 @@ export class SessionDetailComponent {
                 return;
             }
             this.analysis.set(result);
-            this.filterControl.setValue(this.formatSessionDate(sessionId), { emitEvent: false });
+            this.filter.set(this.formatSessionDate(sessionId));
         } catch (e) {
             if (currentSequence !== this.loadSequence) {
                 return;

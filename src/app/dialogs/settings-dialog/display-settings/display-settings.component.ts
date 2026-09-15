@@ -2,16 +2,20 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    effect,
     inject,
-    output,
-    OutputEmitterRef,
     signal,
     Signal,
     WritableSignal,
 } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from "@angular/forms";
+import {
+    ChildFieldContext,
+    disabled,
+    FieldTree,
+    form,
+    FormField,
+    FormRoot,
+    SchemaPathTree,
+} from "@angular/forms/signals";
 import { MatButton } from "@angular/material/button";
 import { MatButtonToggle, MatButtonToggleGroup } from "@angular/material/button-toggle";
 import { MatCheckbox } from "@angular/material/checkbox";
@@ -19,11 +23,11 @@ import { MatDivider } from "@angular/material/divider";
 import { MatIcon } from "@angular/material/icon";
 import { MatSliderModule } from "@angular/material/slider";
 import { MatTooltip } from "@angular/material/tooltip";
-import { startWith } from "rxjs";
 
 import {
     AveragingMode,
     ClockFormat,
+    Config,
     IDashboardLayoutConfig,
     IDisplayAveragingConfig,
     IDisplayLayoutConfig,
@@ -41,15 +45,34 @@ import { TileLayoutEditorComponent } from "../tile-layout-editor/tile-layout-edi
 
 type EditOrientation = Exclude<OrientationLock, "auto">;
 
-type DisplaySettingsFormGroup = FormGroup<{
-    showPeakForceInTitle: FormControl<boolean>;
-    showGridLines: FormControl<boolean>;
-    showAxisLabels: FormControl<boolean>;
-    unitSystem: FormControl<UnitSystem>;
-    clockFormat: FormControl<ClockFormat>;
-    averagingMode: FormControl<AveragingMode>;
-    averagingWindowSize: FormControl<number>;
-}>;
+export interface IDisplaySettingsFormModel {
+    showPeakForceInTitle: boolean;
+    showGridLines: boolean;
+    showAxisLabels: boolean;
+    unitSystem: UnitSystem;
+    clockFormat: ClockFormat;
+    averagingMode: AveragingMode;
+    averagingWindowSize: number;
+}
+
+export type DisplaySettingsForm = FieldTree<IDisplaySettingsFormModel>;
+
+const toDisplayFormModel = (config: Config): IDisplaySettingsFormModel => ({
+    showPeakForceInTitle: config.display.forceCurve.showPeakForceInTitle,
+    showGridLines: config.display.forceCurve.showGridLines,
+    showAxisLabels: config.display.forceCurve.showAxisLabels,
+    unitSystem: config.display.general.unitSystem,
+    clockFormat: config.display.general.clockFormat,
+    averagingMode: config.display.averaging.mode,
+    averagingWindowSize: config.display.averaging.windowSize,
+});
+
+const displaySettingsSchema = (schemaPath: SchemaPathTree<IDisplaySettingsFormModel>): void => {
+    disabled(schemaPath.averagingWindowSize, {
+        when: (context: ChildFieldContext<number>): boolean =>
+            context.valueOf(schemaPath.averagingMode) === "off",
+    });
+};
 
 interface IEditorLayout {
     tileLayout: IDashboardLayoutConfig;
@@ -63,7 +86,8 @@ interface IEditorLayout {
     styleUrls: ["./display-settings.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        ReactiveFormsModule,
+        FormField,
+        FormRoot,
         MatButton,
         MatButtonToggle,
         MatButtonToggleGroup,
@@ -76,13 +100,16 @@ interface IEditorLayout {
     ],
 })
 export class DisplaySettingsComponent {
-    private readonly formBuilder: NonNullableFormBuilder = inject(NonNullableFormBuilder);
     private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
 
-    readonly isFormValidChange: OutputEmitterRef<boolean> = output<boolean>();
-    readonly settingsForm: DisplaySettingsFormGroup;
+    readonly model: WritableSignal<IDisplaySettingsFormModel> = signal(
+        toDisplayFormModel(this.configManager.getConfig()),
+    );
+    readonly settingsForm: DisplaySettingsForm = form(this.model, displaySettingsSchema);
     readonly isLayoutDirty: WritableSignal<boolean> = signal<boolean>(false);
-    readonly isAveragingSliderDisabled: Signal<boolean>;
+    readonly isSaveable: Signal<boolean> = computed(
+        (): boolean => this.settingsForm().valid() && (this.settingsForm().dirty() || this.isLayoutDirty()),
+    );
 
     readonly landscapeLayout: WritableSignal<IDashboardLayoutConfig>;
     readonly portraitLayout: WritableSignal<IDashboardLayoutConfig>;
@@ -110,34 +137,8 @@ export class DisplaySettingsComponent {
     private initialLandscapeLayout: IDashboardLayoutConfig;
     private initialPortraitLayout: IDashboardLayoutConfig;
 
-    private readonly formValueChanged: Signal<
-        Partial<{
-            showPeakForceInTitle: boolean;
-            showGridLines: boolean;
-            showAxisLabels: boolean;
-            unitSystem: UnitSystem;
-            clockFormat: ClockFormat;
-            averagingMode: AveragingMode;
-            averagingWindowSize: number;
-        }>
-    >;
-
-    private readonly averagingMode: Signal<AveragingMode>;
-
     constructor() {
         const config = this.configManager.getConfig();
-
-        this.settingsForm = this.formBuilder.group({
-            showPeakForceInTitle: [config.display.forceCurve.showPeakForceInTitle],
-            showGridLines: [config.display.forceCurve.showGridLines],
-            showAxisLabels: [config.display.forceCurve.showAxisLabels],
-            unitSystem: [config.display.general.unitSystem],
-            clockFormat: [config.display.general.clockFormat],
-            averagingMode: [config.display.averaging.mode],
-            averagingWindowSize: [config.display.averaging.windowSize],
-        });
-
-        this.isAveragingSliderDisabled = computed((): boolean => this.averagingMode() === "off");
 
         this.landscapeLayout = signal<IDashboardLayoutConfig>(config.display.layout.landscape);
         this.portraitLayout = signal<IDashboardLayoutConfig>(config.display.layout.portrait);
@@ -145,27 +146,6 @@ export class DisplaySettingsComponent {
 
         this.initialLandscapeLayout = structuredClone(config.display.layout.landscape);
         this.initialPortraitLayout = structuredClone(config.display.layout.portrait);
-
-        this.formValueChanged = toSignal(
-            this.settingsForm.valueChanges.pipe(startWith(this.settingsForm.value)),
-            { requireSync: true },
-        );
-
-        this.averagingMode = toSignal(
-            this.settingsForm.controls.averagingMode.valueChanges.pipe(
-                startWith(this.settingsForm.controls.averagingMode.value),
-            ),
-            { requireSync: true },
-        );
-
-        effect((): void => {
-            this.formValueChanged();
-            this.isFormValidChange.emit(this.settingsForm.valid);
-        });
-    }
-
-    getForm(): DisplaySettingsFormGroup {
-        return this.settingsForm;
     }
 
     getLayoutConfig(): IDisplayLayoutConfig {
@@ -178,8 +158,8 @@ export class DisplaySettingsComponent {
 
     getAveragingConfig(): IDisplayAveragingConfig {
         return {
-            mode: this.settingsForm.controls.averagingMode.value,
-            windowSize: this.settingsForm.controls.averagingWindowSize.value,
+            mode: this.model().averagingMode,
+            windowSize: this.model().averagingWindowSize,
         };
     }
 
@@ -189,7 +169,6 @@ export class DisplaySettingsComponent {
             this.editorOrientationSelection.set(lock);
         }
         this.isLayoutDirty.set(true);
-        this.isFormValidChange.emit(this.settingsForm.valid);
     }
 
     onEditOrientationChange(showPortrait: EditOrientation): void {
@@ -215,6 +194,5 @@ export class DisplaySettingsComponent {
         this.isEditorPortraitMode() ? this.portraitLayout.set(layout) : this.landscapeLayout.set(layout);
 
         this.isLayoutDirty.set(true);
-        this.isFormValidChange.emit(this.settingsForm.valid);
     }
 }

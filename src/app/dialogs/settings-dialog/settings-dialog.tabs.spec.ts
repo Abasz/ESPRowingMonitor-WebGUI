@@ -1,4 +1,3 @@
-import { signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
@@ -11,16 +10,12 @@ import { ConfigManagerService } from "../../../common/services/config-manager.se
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
 import { ErgSettingsService } from "../../../common/services/ergometer/erg-settings.service";
 import { UtilsService } from "../../../common/services/utils.service";
-import {
-    DEFAULT_LANDSCAPE_LAYOUT,
-    DEFAULT_PORTRAIT_LAYOUT,
-} from "../../dashboard/dashboard-tile-definitions";
 
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
     createMockConfigManagerService,
     createMockDialogData,
-    createMockDisplayForm,
+    createMockDisplayChild,
     createMockGeneralForm,
     createMockRowingForm,
     setupMockChildComponents,
@@ -155,10 +150,9 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should update save button state when switching", (): void => {
-        setupMockChildComponents(component, true, true, false, true);
+        const displayChild = setupMockChildComponents(component, true, true, false, true);
 
         component.onGeneralFormValidityChange(true);
-        component.onDisplayFormValidityChange(true);
         component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(0);
@@ -167,7 +161,8 @@ describe("SettingsDialogComponent tabs", (): void => {
         component.onTabChange(1);
         expect(component.isSaveButtonEnabled()).toBe(true);
 
-        component.onDisplayFormValidityChange(false);
+        displayChild.isFormDirty.set(false);
+
         expect(component.isSaveButtonEnabled()).toBe(false);
 
         component.onTabChange(2);
@@ -181,7 +176,6 @@ describe("SettingsDialogComponent tabs", (): void => {
         setupMockChildComponents(component, false, false, false, true);
 
         component.onGeneralFormValidityChange(false);
-        component.onDisplayFormValidityChange(true);
         component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(1);
@@ -189,21 +183,12 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should save display settings when form is dirty", async (): Promise<void> => {
-        const mockDisplayForm = createMockDisplayForm(true, false);
-
         vi.spyOn(component, "generalSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
         } as unknown as ReturnType<typeof component.generalSettings>);
-        vi.spyOn(component, "displaySettings").mockReturnValue({
-            getForm: vi.fn().mockReturnValue(mockDisplayForm),
-            isLayoutDirty: signal(false),
-            getLayoutConfig: vi.fn().mockReturnValue({
-                landscape: DEFAULT_LANDSCAPE_LAYOUT,
-                portrait: DEFAULT_PORTRAIT_LAYOUT,
-                orientationLock: "auto",
-            }),
-            getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
-        } as unknown as ReturnType<typeof component.displaySettings>);
+        vi.spyOn(component, "displaySettings").mockReturnValue(
+            createMockDisplayChild({ isDirty: true, showPeakForceInTitle: false }),
+        );
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
             saveAsCustomProfile: vi.fn(),
@@ -211,7 +196,6 @@ describe("SettingsDialogComponent tabs", (): void => {
         } as unknown as ReturnType<typeof component.rowingSettings>);
 
         component.onGeneralFormValidityChange(false);
-        component.onDisplayFormValidityChange(true);
         component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(1);
@@ -285,7 +269,6 @@ describe("SettingsDialogComponent tabs", (): void => {
     it("should handle all three forms becoming dirty simultaneously", (): void => {
         setupMockChildComponents(component, true, true, false, true);
         component.onGeneralFormValidityChange(true);
-        component.onDisplayFormValidityChange(true);
         component.onRowingFormValidityChange(true);
 
         component.currentTabIndex.set(0);

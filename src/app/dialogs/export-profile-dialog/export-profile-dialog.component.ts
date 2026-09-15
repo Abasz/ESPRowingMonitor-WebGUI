@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
 import {
-    FormControl,
-    FormGroup,
-    NonNullableFormBuilder,
-    ReactiveFormsModule,
-    Validators,
-} from "@angular/forms";
+    FieldTree,
+    form,
+    FormField,
+    FormRoot,
+    maxLength,
+    pattern,
+    required,
+    SchemaPathTree,
+} from "@angular/forms/signals";
 import { MatButton } from "@angular/material/button";
 import { MatDialogActions, MatDialogContent, MatDialogRef, MatDialogTitle } from "@angular/material/dialog";
 import { MatError, MatFormField, MatLabel } from "@angular/material/form-field";
@@ -16,10 +19,12 @@ export interface ExportProfileDialogResult {
     modelNumber: string;
 }
 
-type ExportProfileForm = FormGroup<{
-    deviceName: FormControl<string>;
-    modelNumber: FormControl<string>;
-}>;
+const exportProfileSchema = (schemaPath: SchemaPathTree<ExportProfileDialogResult>): void => {
+    required(schemaPath.deviceName, { message: "Device name is required" });
+    maxLength(schemaPath.deviceName, 18, { message: "Device should be maximum 18 characters" });
+    pattern(schemaPath.deviceName, /^[A-Za-z0-9_ -]+$/, { message: "Invalid character(s) in name" });
+    required(schemaPath.modelNumber, { message: "Model number is required" });
+};
 
 @Component({
     selector: "app-export-profile-dialog",
@@ -27,7 +32,8 @@ type ExportProfileForm = FormGroup<{
     styleUrls: ["./export-profile-dialog.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        ReactiveFormsModule,
+        FormField,
+        FormRoot,
         MatDialogTitle,
         MatDialogContent,
         MatDialogActions,
@@ -39,24 +45,20 @@ type ExportProfileForm = FormGroup<{
     ],
 })
 export class ExportProfileDialogComponent {
-    private readonly fb: NonNullableFormBuilder = inject(NonNullableFormBuilder);
     private readonly dialogRef: MatDialogRef<ExportProfileDialogComponent, ExportProfileDialogResult> =
         inject<MatDialogRef<ExportProfileDialogComponent, ExportProfileDialogResult>>(MatDialogRef);
 
-    readonly exportForm: ExportProfileForm = this.fb.group({
-        deviceName: [
-            "Custom Rower",
-            [Validators.required, Validators.maxLength(18), Validators.pattern(/^[A-Za-z0-9_ -]+$/)],
-        ],
-        modelNumber: ["Generic", [Validators.required]],
-    });
+    readonly exportForm: FieldTree<ExportProfileDialogResult> = form(
+        signal<ExportProfileDialogResult>({ deviceName: "Custom Rower", modelNumber: "Generic" }),
+        exportProfileSchema,
+    );
 
     onExport(): void {
-        if (this.exportForm.invalid) {
+        if (this.exportForm().invalid()) {
             return;
         }
 
-        this.dialogRef.close(this.exportForm.getRawValue());
+        this.dialogRef.close(this.exportForm().value());
     }
 
     onCancel(): void {

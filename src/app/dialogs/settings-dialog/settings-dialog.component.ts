@@ -101,7 +101,7 @@ export class SettingsDialogComponent {
     readonly isSaveButtonEnabled: Signal<boolean> = computed((): boolean => {
         const currentTab = this.currentTabIndex();
         const isGeneralFormSaveable = this.isGeneralFormSaveable();
-        const isDisplayFormSaveable = this.isDisplayFormSaveable();
+        const isDisplayFormSaveable = this.displaySettings().isSaveable();
         const isRowingFormSaveable = this.isRowingFormSaveable();
 
         return (
@@ -118,7 +118,6 @@ export class SettingsDialogComponent {
     readonly currentTabIndex: WritableSignal<number> = signal<number>(0);
 
     private readonly isGeneralFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
-    private readonly isDisplayFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
     private readonly isRowingFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
 
     private isSaving: boolean = false;
@@ -151,11 +150,6 @@ export class SettingsDialogComponent {
 
     onGeneralFormValidityChange(isValid: boolean): void {
         this.isGeneralFormSaveable.set(isValid && this.generalSettings().getForm().dirty);
-    }
-
-    onDisplayFormValidityChange(isValid: boolean): void {
-        const display = this.displaySettings();
-        this.isDisplayFormSaveable.set(isValid && (display.getForm().dirty || display.isLayoutDirty()));
     }
 
     onRowingFormValidityChange(isValid: boolean): void {
@@ -229,7 +223,7 @@ export class SettingsDialogComponent {
         if (
             (!this.rowingSettings().getForm().dirty &&
                 !this.generalSettings().getForm().dirty &&
-                !this.displaySettings().getForm().dirty &&
+                !this.displaySettings().settingsForm().dirty() &&
                 !this.displaySettings().isLayoutDirty()) ||
             (await firstValueFrom(
                 this.snackBar
@@ -359,10 +353,9 @@ export class SettingsDialogComponent {
 
     private saveDisplaySettings(): void {
         const display = this.displaySettings();
-        const displaySettingsForm = display.getForm();
 
-        if (displaySettingsForm.dirty || display.isLayoutDirty()) {
-            const formValue = displaySettingsForm.getRawValue();
+        if (display.settingsForm().dirty() || display.isLayoutDirty()) {
+            const formValue = display.model();
 
             this.configManager.setGroup("display", {
                 general: {
@@ -481,7 +474,7 @@ export class SettingsDialogComponent {
             tabsWithChanges.push("General");
         }
 
-        if (currentTabIndex !== SettingsTab.Display && this.isDisplayFormSaveable()) {
+        if (currentTabIndex !== SettingsTab.Display && this.displaySettings().isSaveable()) {
             tabsWithChanges.push("Display");
         }
 

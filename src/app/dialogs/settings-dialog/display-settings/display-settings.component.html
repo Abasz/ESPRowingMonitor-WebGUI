@@ -1,14 +1,14 @@
 <div class="tab-content">
-    <form [formGroup]="settingsForm" novalidate class="flex-col">
+    <form [formRoot]="settingsForm" class="flex-col">
         <h4>General</h4>
         <div class="general-container">
             <label>Units:</label>
-            <mat-button-toggle-group formControlName="unitSystem" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="settingsForm.unitSystem" hideSingleSelectionIndicator>
                 <mat-button-toggle value="metric">Metric</mat-button-toggle>
                 <mat-button-toggle value="imperial">Imperial</mat-button-toggle>
             </mat-button-toggle-group>
             <label>Clock format:</label>
-            <mat-button-toggle-group formControlName="clockFormat" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="settingsForm.clockFormat" hideSingleSelectionIndicator>
                 <mat-button-toggle value="auto">Auto</mat-button-toggle>
                 <mat-button-toggle value="24h">24-hour</mat-button-toggle>
                 <mat-button-toggle value="12h">12-hour</mat-button-toggle>
@@ -28,7 +28,7 @@
         <h4>Metrics Averaging</h4>
         <div class="general-container">
             <label>Mode:</label>
-            <mat-button-toggle-group formControlName="averagingMode" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="settingsForm.averagingMode" hideSingleSelectionIndicator>
                 <mat-button-toggle value="off">Off</mat-button-toggle>
                 <mat-button-toggle value="performance" matTooltip="Speed, Power, Stroke Rate"
                     >Performance</mat-button-toggle
@@ -36,8 +36,8 @@
                 <mat-button-toggle value="all">All</mat-button-toggle>
             </mat-button-toggle-group>
             <label>Window size:</label>
-            <mat-slider min="2" max="6" step="1" discrete [disabled]="isAveragingSliderDisabled()">
-                <input matSliderThumb formControlName="averagingWindowSize" />
+            <mat-slider min="2" max="6" step="1" discrete>
+                <input matSliderThumb [formField]="settingsForm.averagingWindowSize" />
             </mat-slider>
         </div>
         <mat-divider></mat-divider>
@@ -70,8 +70,8 @@
         </div>
         <mat-divider></mat-divider>
         <h4>Force Curve</h4>
-        <mat-checkbox formControlName="showPeakForceInTitle">Show peak force in title</mat-checkbox>
-        <mat-checkbox formControlName="showGridLines">Show grid lines</mat-checkbox>
-        <mat-checkbox formControlName="showAxisLabels">Show axis labels</mat-checkbox>
+        <mat-checkbox [formField]="settingsForm.showPeakForceInTitle">Show peak force in title</mat-checkbox>
+        <mat-checkbox [formField]="settingsForm.showGridLines">Show grid lines</mat-checkbox>
+        <mat-checkbox [formField]="settingsForm.showAxisLabels">Show axis labels</mat-checkbox>
     </form>
 </div>
