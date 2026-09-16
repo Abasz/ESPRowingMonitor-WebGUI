@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
-    createMockDisplayChild,
     createMockGeneralForm,
     createMockRowingForm,
     createSettingsDialogTestBed,
     ISettingsDialogTestBedResult,
+    markFieldDirty,
 } from "./settings-dialog.test.helpers";
 
 describe("SettingsDialogComponent error handling", (): void => {
@@ -38,7 +38,6 @@ describe("SettingsDialogComponent error handling", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(
                     createMockRowingForm(false, {
@@ -94,15 +93,12 @@ describe("SettingsDialogComponent error handling", (): void => {
                     getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
                 } as unknown as ReturnType<typeof component.generalSettings>);
 
-                const displaySettingsSpy = vi.fn().mockReturnValue(createMockDisplayChild());
-
                 const rowingSettingsSpy = vi.fn().mockReturnValue({
                     getForm: vi.fn().mockReturnValue(mockRowingForm),
                     saveAsCustomProfile: vi.fn(),
                 } as unknown as ReturnType<typeof component.rowingSettings>);
 
                 (component as unknown as Record<string, unknown>).generalSettings = generalSettingsSpy;
-                (component as unknown as Record<string, unknown>).displaySettings = displaySettingsSpy;
                 (component as unknown as Record<string, unknown>).rowingSettings = rowingSettingsSpy;
 
                 component.onGeneralFormValidityChange(false);
@@ -122,7 +118,7 @@ describe("SettingsDialogComponent error handling", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild({ isDirty: true }));
+            markFieldDirty(component.settingsForm.display.general.unitSystem, "imperial");
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
                 saveAsCustomProfile: vi.fn(),
@@ -152,7 +148,6 @@ describe("SettingsDialogComponent error handling", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
@@ -186,7 +181,6 @@ describe("SettingsDialogComponent error handling", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
                 saveAsCustomProfile: vi.fn(),

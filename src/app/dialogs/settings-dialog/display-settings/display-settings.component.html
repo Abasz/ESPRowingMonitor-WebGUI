@@ -1,21 +1,21 @@
 <div class="tab-content">
-    <form [formRoot]="settingsForm" class="flex-col">
+    <form [formRoot]="fields()" class="flex-col">
         <h4>General</h4>
         <div class="general-container">
             <label>Units:</label>
-            <mat-button-toggle-group [formField]="settingsForm.unitSystem" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="fields().general.unitSystem" hideSingleSelectionIndicator>
                 <mat-button-toggle value="metric">Metric</mat-button-toggle>
                 <mat-button-toggle value="imperial">Imperial</mat-button-toggle>
             </mat-button-toggle-group>
             <label>Clock format:</label>
-            <mat-button-toggle-group [formField]="settingsForm.clockFormat" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="fields().general.clockFormat" hideSingleSelectionIndicator>
                 <mat-button-toggle value="auto">Auto</mat-button-toggle>
                 <mat-button-toggle value="24h">24-hour</mat-button-toggle>
                 <mat-button-toggle value="12h">12-hour</mat-button-toggle>
             </mat-button-toggle-group>
             <label>Orientation:</label>
             <mat-button-toggle-group
-                [value]="orientationLock()"
+                [formField]="fields().layout.orientationLock"
                 (change)="onOrientationLockChange($event.value)"
                 hideSingleSelectionIndicator
             >
@@ -28,7 +28,7 @@
         <h4>Metrics Averaging</h4>
         <div class="general-container">
             <label>Mode:</label>
-            <mat-button-toggle-group [formField]="settingsForm.averagingMode" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="fields().averaging.mode" hideSingleSelectionIndicator>
                 <mat-button-toggle value="off">Off</mat-button-toggle>
                 <mat-button-toggle value="performance" matTooltip="Speed, Power, Stroke Rate"
                     >Performance</mat-button-toggle
@@ -37,7 +37,7 @@
             </mat-button-toggle-group>
             <label>Window size:</label>
             <mat-slider min="2" max="6" step="1" discrete>
-                <input matSliderThumb [formField]="settingsForm.averagingWindowSize" />
+                <input matSliderThumb [formField]="fields().averaging.windowSize" />
             </mat-slider>
         </div>
         <mat-divider></mat-divider>
@@ -49,11 +49,11 @@
             (layoutChange)="onLayoutChange($event)"
         ></app-tile-layout-editor>
         <div class="layout-actions">
-            <button mat-stroked-button (click)="onResetLayout()">
+            <button type="button" mat-stroked-button (click)="onResetLayout()">
                 <mat-icon>restart_alt</mat-icon>
                 Reset
             </button>
-            <button mat-stroked-button (click)="onClearLayout()">
+            <button type="button" mat-stroked-button (click)="onClearLayout()">
                 <mat-icon>delete_sweep</mat-icon>
                 Clear
             </button>
@@ -70,8 +70,8 @@
         </div>
         <mat-divider></mat-divider>
         <h4>Force Curve</h4>
-        <mat-checkbox [formField]="settingsForm.showPeakForceInTitle">Show peak force in title</mat-checkbox>
-        <mat-checkbox [formField]="settingsForm.showGridLines">Show grid lines</mat-checkbox>
-        <mat-checkbox [formField]="settingsForm.showAxisLabels">Show axis labels</mat-checkbox>
+        <mat-checkbox [formField]="fields().forceCurve.showPeakForceInTitle">Show peak force in title</mat-checkbox>
+        <mat-checkbox [formField]="fields().forceCurve.showGridLines">Show grid lines</mat-checkbox>
+        <mat-checkbox [formField]="fields().forceCurve.showAxisLabels">Show axis labels</mat-checkbox>
     </form>
 </div>

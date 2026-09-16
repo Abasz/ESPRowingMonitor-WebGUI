@@ -3,8 +3,9 @@
  * Provides mock form creation utilities and mock data shared across test files
  */
 
-import { computed, Provider, signal, Signal, WritableSignal } from "@angular/core";
+import { Provider } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { FieldState } from "@angular/forms/signals";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { SwUpdate } from "@angular/service-worker";
@@ -12,13 +13,7 @@ import { BehaviorSubject, EMPTY, of } from "rxjs";
 import { vi } from "vitest";
 
 import { IDeviceInformation } from "../../../common/ble.interfaces";
-import {
-    ClockFormat,
-    Config,
-    IDisplayLayoutConfig,
-    IErgConnectionStatus,
-    IRowerSettings,
-} from "../../../common/common.interfaces";
+import { Config, IErgConnectionStatus, IRowerSettings } from "../../../common/common.interfaces";
 import { SpinnerOverlay } from "../../../common/overlay/spinner-overlay.service";
 import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
@@ -26,75 +21,15 @@ import { ErgConnectionService } from "../../../common/services/ergometer/erg-con
 import { ErgSettingsService } from "../../../common/services/ergometer/erg-settings.service";
 import { UtilsService } from "../../../common/services/utils.service";
 import { deepMerge, DeepPartial } from "../../../common/utils/utility.functions";
-import {
-    DEFAULT_LANDSCAPE_LAYOUT,
-    DEFAULT_PORTRAIT_LAYOUT,
-} from "../../dashboard/dashboard-tile-definitions";
 
-import {
-    DisplaySettingsComponent,
-    IDisplaySettingsFormModel,
-} from "./display-settings/display-settings.component";
 import { SettingsDialogComponent } from "./settings-dialog.component";
 
-export interface IMockDisplayChildOptions {
-    isDirty?: boolean;
-    showPeakForceInTitle?: boolean;
-    clockFormat?: ClockFormat;
-    isLayoutDirty?: boolean;
-    layoutConfig?: IDisplayLayoutConfig;
-}
-
-type MockDisplayChildShape = Record<
-    keyof Pick<
-        DisplaySettingsComponent,
-        "settingsForm" | "model" | "isSaveable" | "isLayoutDirty" | "getLayoutConfig" | "getAveragingConfig"
-    >,
-    unknown
-> & {
-    isFormDirty: WritableSignal<boolean>;
-    isLayoutDirty: WritableSignal<boolean>;
-    isSaveable: Signal<boolean>;
-};
-
-export type MockDisplayChild = DisplaySettingsComponent & MockDisplayChildShape;
-
-export const createMockDisplayChild = (options: IMockDisplayChildOptions = {}): MockDisplayChild => {
-    // mutable state must be signals, otherwise flipping it mid-test leaves the dialog's computed reading a stale value
-    const isFormDirty = signal(options.isDirty ?? false);
-    const isLayoutDirty = signal(options.isLayoutDirty ?? false);
-
-    const mock: MockDisplayChildShape = {
-        isFormDirty,
-        isLayoutDirty,
-        settingsForm: (): { dirty: Signal<boolean>; valid: Signal<boolean> } => ({
-            dirty: isFormDirty,
-            valid: signal(true),
-        }),
-        model: (): IDisplaySettingsFormModel => ({
-            showPeakForceInTitle: options.showPeakForceInTitle ?? true,
-            showGridLines: true,
-            showAxisLabels: true,
-            unitSystem: "metric",
-            clockFormat: options.clockFormat ?? "auto",
-            averagingMode: "off",
-            averagingWindowSize: 3,
-        }),
-        isSaveable: computed((): boolean => isFormDirty() || isLayoutDirty()),
-        getLayoutConfig: vi.fn().mockReturnValue(
-            options.layoutConfig ?? {
-                landscape: DEFAULT_LANDSCAPE_LAYOUT,
-                portrait: DEFAULT_PORTRAIT_LAYOUT,
-                orientationLock: "auto",
-            },
-        ),
-        getAveragingConfig: vi.fn().mockReturnValue({
-            mode: "off",
-            windowSize: 3,
-        }),
-    };
-
-    return mock as unknown as MockDisplayChild;
+/**
+ * Sets a field's value and marks it dirty, mimicking a user edit (a programmatic set alone never dirties a signal form).
+ */
+export const markFieldDirty = <TValue>(field: () => FieldState<TValue>, value: TValue): void => {
+    field().value.set(value);
+    field().markAsDirty();
 };
 
 export interface IMockGeneralForm {
@@ -362,7 +297,7 @@ export const createMockDialogData = (): {
 });
 
 /**
- * Sets up mock child components (generalSettings, displaySettings, rowingSettings) for the SettingsDialogComponent
+ * Sets up mock child components (generalSettings, rowingSettings) and the display slice of the dialog's own form
  */
 export const setupMockChildComponents: (
     component: SettingsDialogComponent,
@@ -372,7 +307,7 @@ export const setupMockChildComponents: (
     displayFormDirty?: boolean,
     hasApiKeyChanged?: boolean,
     isFirstTimeSetup?: boolean,
-) => MockDisplayChild = (
+) => void = (
     component: SettingsDialogComponent,
     generalFormDirty: boolean = false,
     rowingFormDirty: boolean = false,
@@ -380,7 +315,7 @@ export const setupMockChildComponents: (
     displayFormDirty: boolean = false,
     hasApiKeyChanged: boolean = false,
     isFirstTimeSetup: boolean = true,
-): MockDisplayChild => {
+): void => {
     const mockGeneralForm = createMockGeneralForm(generalFormDirty);
     const mockRowingForm = createMockRowingForm(rowingFormDirty);
 
@@ -392,8 +327,9 @@ export const setupMockChildComponents: (
 
     component.onGeneralFormValidityChange(true);
 
-    const displayChild = createMockDisplayChild({ isDirty: displayFormDirty });
-    vi.spyOn(component, "displaySettings").mockReturnValue(displayChild);
+    if (displayFormDirty) {
+        markFieldDirty(component.settingsForm.display.forceCurve.showGridLines, false);
+    }
 
     vi.spyOn(component, "rowingSettings").mockReturnValue({
         getForm: vi.fn().mockReturnValue(mockRowingForm),
@@ -402,14 +338,12 @@ export const setupMockChildComponents: (
     } as unknown as ReturnType<typeof component.rowingSettings>);
 
     component.onRowingFormValidityChange(true);
-
-    return displayChild;
 };
 
 /**
- * Sets up clean (non-dirty, invalid) general and display forms and sets currentTabIndex to rowing tab (2)
+ * Sets up a clean (non-dirty, invalid) general form and sets currentTabIndex to rowing tab (2)
  */
-export const setupCleanGeneralAndDisplayForms: (component: SettingsDialogComponent) => void = (
+export const setupCleanGeneralForm: (component: SettingsDialogComponent) => void = (
     component: SettingsDialogComponent,
 ): void => {
     vi.spyOn(component, "generalSettings").mockReturnValue({
@@ -417,8 +351,6 @@ export const setupCleanGeneralAndDisplayForms: (component: SettingsDialogCompone
         hasApiKeyChanged: vi.fn().mockReturnValue(false),
         isFirstTimeSetup: vi.fn().mockReturnValue(true),
     } as unknown as ReturnType<typeof component.generalSettings>);
-
-    vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
 
     component.onGeneralFormValidityChange(false);
     component.currentTabIndex.set(2);

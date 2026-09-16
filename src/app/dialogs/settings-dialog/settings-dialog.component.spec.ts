@@ -5,11 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
-    createMockDisplayChild,
     createMockGeneralForm,
     createMockRowingForm,
     createSettingsDialogTestBed,
     ISettingsDialogTestBedResult,
+    markFieldDirty,
     setupMockChildComponents,
 } from "./settings-dialog.test.helpers";
 
@@ -207,16 +207,14 @@ describe("SettingsDialogComponent", (): void => {
             expect(mockMatDialogRef.close).not.toHaveBeenCalled();
         });
 
-        it("should show confirmation when layout is dirty but all forms are clean", (): void => {
+        it("should show confirmation when only the layout slice is dirty", (): void => {
             const mockGeneralForm = createMockGeneralForm(false);
             const mockRowingForm = createMockRowingForm(false);
 
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(
-                createMockDisplayChild({ isLayoutDirty: true }),
-            );
+            markFieldDirty(component.settingsForm.display.layout.landscape, { tiles: [] });
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
@@ -352,7 +350,6 @@ describe("SettingsDialogComponent", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
@@ -406,16 +403,14 @@ describe("SettingsDialogComponent", (): void => {
             expect(component.isSaveButtonEnabled()).toBe(false);
         });
 
-        it("should enable save button on display tab when layout is dirty but form is clean", (): void => {
+        it("should enable save button on display tab when only the layout slice is dirty", (): void => {
             const mockGeneralForm = createMockGeneralForm(false);
             const mockRowingForm = createMockRowingForm(false);
 
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(
-                createMockDisplayChild({ isLayoutDirty: true }),
-            );
+            markFieldDirty(component.settingsForm.display.layout.landscape, { tiles: [] });
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
@@ -439,7 +434,6 @@ describe("SettingsDialogComponent", (): void => {
             vi.spyOn(component, "generalSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockGeneralForm),
             } as unknown as ReturnType<typeof component.generalSettings>);
-            vi.spyOn(component, "displaySettings").mockReturnValue(createMockDisplayChild());
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),

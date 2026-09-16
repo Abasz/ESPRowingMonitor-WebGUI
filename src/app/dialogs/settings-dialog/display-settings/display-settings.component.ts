@@ -2,7 +2,9 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    inject,
+    input,
+    InputSignal,
+    OnInit,
     signal,
     Signal,
     WritableSignal,
@@ -11,7 +13,6 @@ import {
     ChildFieldContext,
     disabled,
     FieldTree,
-    form,
     FormField,
     FormRoot,
     SchemaPathTree,
@@ -25,16 +26,11 @@ import { MatSliderModule } from "@angular/material/slider";
 import { MatTooltip } from "@angular/material/tooltip";
 
 import {
-    AveragingMode,
-    ClockFormat,
-    Config,
     IDashboardLayoutConfig,
-    IDisplayAveragingConfig,
+    IDisplayConfig,
     IDisplayLayoutConfig,
     OrientationLock,
-    UnitSystem,
 } from "../../../../common/common.interfaces";
-import { ConfigManagerService } from "../../../../common/services/config-manager.service";
 import {
     LANDSCAPE_GRID_COLUMNS,
     LANDSCAPE_GRID_ROWS,
@@ -45,32 +41,15 @@ import { TileLayoutEditorComponent } from "../tile-layout-editor/tile-layout-edi
 
 type EditOrientation = Exclude<OrientationLock, "auto">;
 
-export interface IDisplaySettingsFormModel {
-    showPeakForceInTitle: boolean;
-    showGridLines: boolean;
-    showAxisLabels: boolean;
-    unitSystem: UnitSystem;
-    clockFormat: ClockFormat;
-    averagingMode: AveragingMode;
-    averagingWindowSize: number;
-}
+export type DisplaySettingsFields = FieldTree<IDisplayConfig>;
 
-export type DisplaySettingsForm = FieldTree<IDisplaySettingsFormModel>;
+export const createDisplaySettingsModel = (display: IDisplayConfig): IDisplayConfig =>
+    structuredClone(display);
 
-const toDisplayFormModel = (config: Config): IDisplaySettingsFormModel => ({
-    showPeakForceInTitle: config.display.forceCurve.showPeakForceInTitle,
-    showGridLines: config.display.forceCurve.showGridLines,
-    showAxisLabels: config.display.forceCurve.showAxisLabels,
-    unitSystem: config.display.general.unitSystem,
-    clockFormat: config.display.general.clockFormat,
-    averagingMode: config.display.averaging.mode,
-    averagingWindowSize: config.display.averaging.windowSize,
-});
-
-const displaySettingsSchema = (schemaPath: SchemaPathTree<IDisplaySettingsFormModel>): void => {
-    disabled(schemaPath.averagingWindowSize, {
+export const displaySettingsSchema = (schemaPath: SchemaPathTree<IDisplayConfig>): void => {
+    disabled(schemaPath.averaging.windowSize, {
         when: (context: ChildFieldContext<number>): boolean =>
-            context.valueOf(schemaPath.averagingMode) === "off",
+            context.valueOf(schemaPath.averaging.mode) === "off",
     });
 };
 
@@ -99,32 +78,13 @@ interface IEditorLayout {
         TileLayoutEditorComponent,
     ],
 })
-export class DisplaySettingsComponent {
-    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
+export class DisplaySettingsComponent implements OnInit {
+    readonly fields: InputSignal<DisplaySettingsFields> = input.required<DisplaySettingsFields>();
 
-    readonly model: WritableSignal<IDisplaySettingsFormModel> = signal(
-        toDisplayFormModel(this.configManager.getConfig()),
-    );
-    readonly settingsForm: DisplaySettingsForm = form(this.model, displaySettingsSchema);
-    readonly isLayoutDirty: WritableSignal<boolean> = signal<boolean>(false);
-    readonly isSaveable: Signal<boolean> = computed(
-        (): boolean => this.settingsForm().valid() && (this.settingsForm().dirty() || this.isLayoutDirty()),
+    readonly orientationLock: Signal<OrientationLock> = computed((): OrientationLock =>
+        this.fields().layout.orientationLock().value(),
     );
 
-    readonly landscapeLayout: WritableSignal<IDashboardLayoutConfig>;
-    readonly portraitLayout: WritableSignal<IDashboardLayoutConfig>;
-    readonly currentEditorLayout: Signal<IEditorLayout> = computed((): IEditorLayout => {
-        const isEditorPortrait = this.isEditorPortraitMode();
-        const currentLayout = this.isEditorPortraitMode() ? this.portraitLayout() : this.landscapeLayout();
-
-        return {
-            tileLayout: currentLayout,
-            rows: isEditorPortrait ? PORTRAIT_GRID_ROWS : LANDSCAPE_GRID_ROWS,
-            columns: isEditorPortrait ? PORTRAIT_GRID_COLUMNS : LANDSCAPE_GRID_COLUMNS,
-        };
-    });
-
-    readonly orientationLock: WritableSignal<OrientationLock>;
     readonly editorOrientationSelection: WritableSignal<EditOrientation> =
         signal<EditOrientation>("landscape");
     readonly isEditorPortraitMode: Signal<boolean> = computed((): boolean => {
@@ -134,41 +94,30 @@ export class DisplaySettingsComponent {
         return lock !== "auto" ? lock === "portrait" : editorSelection === "portrait";
     });
 
-    private initialLandscapeLayout: IDashboardLayoutConfig;
-    private initialPortraitLayout: IDashboardLayoutConfig;
+    readonly currentEditorLayout: Signal<IEditorLayout> = computed((): IEditorLayout => {
+        const isEditorPortrait = this.isEditorPortraitMode();
+        const layout = this.fields().layout;
 
-    constructor() {
-        const config = this.configManager.getConfig();
-
-        this.landscapeLayout = signal<IDashboardLayoutConfig>(config.display.layout.landscape);
-        this.portraitLayout = signal<IDashboardLayoutConfig>(config.display.layout.portrait);
-        this.orientationLock = signal<OrientationLock>(config.display.layout.orientationLock);
-
-        this.initialLandscapeLayout = structuredClone(config.display.layout.landscape);
-        this.initialPortraitLayout = structuredClone(config.display.layout.portrait);
-    }
-
-    getLayoutConfig(): IDisplayLayoutConfig {
         return {
-            landscape: this.landscapeLayout(),
-            portrait: this.portraitLayout(),
-            orientationLock: this.orientationLock(),
+            tileLayout: isEditorPortrait ? layout.portrait().value() : layout.landscape().value(),
+            rows: isEditorPortrait ? PORTRAIT_GRID_ROWS : LANDSCAPE_GRID_ROWS,
+            columns: isEditorPortrait ? PORTRAIT_GRID_COLUMNS : LANDSCAPE_GRID_COLUMNS,
         };
-    }
+    });
 
-    getAveragingConfig(): IDisplayAveragingConfig {
-        return {
-            mode: this.model().averagingMode,
-            windowSize: this.model().averagingWindowSize,
-        };
+    // snapshotted in ngOnInit rather than derived, because a computed would re-read the model after the user has already edited it
+    private initialLayout!: IDisplayLayoutConfig;
+
+    ngOnInit(): void {
+        this.initialLayout = structuredClone(this.fields().layout().value());
     }
 
     onOrientationLockChange(lock: OrientationLock): void {
-        this.orientationLock.set(lock);
-        if (lock !== "auto") {
-            this.editorOrientationSelection.set(lock);
+        if (lock === "auto") {
+            return;
         }
-        this.isLayoutDirty.set(true);
+
+        this.editorOrientationSelection.set(lock);
     }
 
     onEditOrientationChange(showPortrait: EditOrientation): void {
@@ -176,10 +125,9 @@ export class DisplaySettingsComponent {
     }
 
     onResetLayout(): void {
-        const initial = this.isEditorPortraitMode()
-            ? this.initialPortraitLayout
-            : this.initialLandscapeLayout;
-        this.setCurrentLayout(initial);
+        this.setCurrentLayout(
+            this.isEditorPortraitMode() ? this.initialLayout.portrait : this.initialLayout.landscape,
+        );
     }
 
     onClearLayout(): void {
@@ -191,8 +139,11 @@ export class DisplaySettingsComponent {
     }
 
     private setCurrentLayout(layout: IDashboardLayoutConfig): void {
-        this.isEditorPortraitMode() ? this.portraitLayout.set(layout) : this.landscapeLayout.set(layout);
+        const layoutField = this.isEditorPortraitMode()
+            ? this.fields().layout.portrait
+            : this.fields().layout.landscape;
 
-        this.isLayoutDirty.set(true);
+        layoutField().value.set(structuredClone(layout));
+        layoutField().markAsDirty();
     }
 }

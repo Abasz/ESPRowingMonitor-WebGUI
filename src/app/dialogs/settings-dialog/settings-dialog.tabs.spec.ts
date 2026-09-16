@@ -1,6 +1,8 @@
+import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
+import { MatTabGroupHarness, MatTabHarness } from "@angular/material/tabs/testing";
 import { SwUpdate } from "@angular/service-worker";
 import { BehaviorSubject, EMPTY, of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,13 +13,15 @@ import { ErgConnectionService } from "../../../common/services/ergometer/erg-con
 import { ErgSettingsService } from "../../../common/services/ergometer/erg-settings.service";
 import { UtilsService } from "../../../common/services/utils.service";
 
+import { GeneralSettingsComponent } from "./general-settings/general-settings.component";
+import { RowingSettingsComponent } from "./rower-settings/rowing-settings.component";
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
     createMockConfigManagerService,
     createMockDialogData,
-    createMockDisplayChild,
     createMockGeneralForm,
     createMockRowingForm,
+    markFieldDirty,
     setupMockChildComponents,
 } from "./settings-dialog.test.helpers";
 
@@ -113,14 +117,16 @@ describe("SettingsDialogComponent tabs", (): void => {
         component = fixture.componentInstance;
     });
 
-    it("should render tabs and child components", (): void => {
-        const tabGroup = fixture.debugElement.nativeElement.querySelector("mat-tab-group");
+    it("should render tabs and child components", async (): Promise<void> => {
+        fixture.detectChanges();
 
-        expect(tabGroup).toBeTruthy();
-        expect(tabGroup.getAttribute("ng-reflect-selected-index")).toBeDefined();
-        expect(component.generalSettings).toBeDefined();
-        expect(component.displaySettings).toBeDefined();
-        expect(component.rowingSettings).toBeDefined();
+        const loader = TestbedHarnessEnvironment.loader(fixture);
+        const tabs = await (await loader.getHarness(MatTabGroupHarness)).getTabs();
+        const labels = await Promise.all(tabs.map((tab: MatTabHarness): Promise<string> => tab.getLabel()));
+
+        expect(labels).toEqual(["General", "Display", "Rowing"]);
+        expect(component.generalSettings()).toBeInstanceOf(GeneralSettingsComponent);
+        expect(component.rowingSettings()).toBeInstanceOf(RowingSettingsComponent);
     });
 
     it("should update currentTabIndex when onTabChange is called", (): void => {
@@ -150,7 +156,7 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should update save button state when switching", (): void => {
-        const displayChild = setupMockChildComponents(component, true, true, false, true);
+        setupMockChildComponents(component, true, true, false, true);
 
         component.onGeneralFormValidityChange(true);
         component.onRowingFormValidityChange(false);
@@ -161,7 +167,7 @@ describe("SettingsDialogComponent tabs", (): void => {
         component.onTabChange(1);
         expect(component.isSaveButtonEnabled()).toBe(true);
 
-        displayChild.isFormDirty.set(false);
+        component.settingsForm.display().reset();
 
         expect(component.isSaveButtonEnabled()).toBe(false);
 
@@ -186,9 +192,7 @@ describe("SettingsDialogComponent tabs", (): void => {
         vi.spyOn(component, "generalSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
         } as unknown as ReturnType<typeof component.generalSettings>);
-        vi.spyOn(component, "displaySettings").mockReturnValue(
-            createMockDisplayChild({ isDirty: true, showPeakForceInTitle: false }),
-        );
+        markFieldDirty(component.settingsForm.display.forceCurve.showPeakForceInTitle, false);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
             saveAsCustomProfile: vi.fn(),

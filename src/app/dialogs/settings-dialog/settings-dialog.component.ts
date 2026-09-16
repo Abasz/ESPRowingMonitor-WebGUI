@@ -11,6 +11,7 @@ import {
     WritableSignal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { apply, FieldTree, form, SchemaPathTree } from "@angular/forms/signals";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -25,7 +26,7 @@ import { MatTab, MatTabGroup } from "@angular/material/tabs";
 import { firstValueFrom, map, Observable, take } from "rxjs";
 
 import { IDeviceInformation } from "../../../common/ble.interfaces";
-import { IErgConnectionStatus, IRowerSettings } from "../../../common/common.interfaces";
+import { IDisplayConfig, IErgConnectionStatus, IRowerSettings } from "../../../common/common.interfaces";
 import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
@@ -42,7 +43,11 @@ import {
     ExportProfileDialogResult,
 } from "../export-profile-dialog/export-profile-dialog.component";
 
-import { DisplaySettingsComponent } from "./display-settings/display-settings.component";
+import {
+    createDisplaySettingsModel,
+    DisplaySettingsComponent,
+    displaySettingsSchema,
+} from "./display-settings/display-settings.component";
 import { GeneralSettingsComponent } from "./general-settings/general-settings.component";
 import { RowingSettingsComponent, RowingSettingsFormGroup } from "./rower-settings/rowing-settings.component";
 import { SettingsExportService } from "./settings-export.service";
@@ -58,6 +63,14 @@ enum SettingsTab {
     Display = 1,
     Rowing = 2,
 }
+
+interface ISettingsModel {
+    display: IDisplayConfig;
+}
+
+const settingsSchema = (schemaPath: SchemaPathTree<ISettingsModel>): void => {
+    apply(schemaPath.display, displaySettingsSchema);
+};
 
 @Component({
     selector: "app-settings-dialog",
@@ -96,12 +109,16 @@ export class SettingsDialogComponent {
 
     readonly rowingSettings: Signal<RowingSettingsComponent> = viewChild.required(RowingSettingsComponent);
     readonly generalSettings: Signal<GeneralSettingsComponent> = viewChild.required(GeneralSettingsComponent);
-    readonly displaySettings: Signal<DisplaySettingsComponent> = viewChild.required(DisplaySettingsComponent);
+
+    readonly settingsModel: WritableSignal<ISettingsModel> = signal<ISettingsModel>({
+        display: createDisplaySettingsModel(this.configManager.getGroup("display")),
+    });
+    readonly settingsForm: FieldTree<ISettingsModel> = form(this.settingsModel, settingsSchema);
 
     readonly isSaveButtonEnabled: Signal<boolean> = computed((): boolean => {
         const currentTab = this.currentTabIndex();
         const isGeneralFormSaveable = this.isGeneralFormSaveable();
-        const isDisplayFormSaveable = this.displaySettings().isSaveable();
+        const isDisplayFormSaveable = this.isDisplayFormSaveable();
         const isRowingFormSaveable = this.isRowingFormSaveable();
 
         return (
@@ -119,6 +136,9 @@ export class SettingsDialogComponent {
 
     private readonly isGeneralFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
     private readonly isRowingFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
+    private readonly isDisplayFormSaveable: Signal<boolean> = computed(
+        (): boolean => this.settingsForm.display().valid() && this.settingsForm.display().dirty(),
+    );
 
     private isSaving: boolean = false;
 
@@ -223,8 +243,7 @@ export class SettingsDialogComponent {
         if (
             (!this.rowingSettings().getForm().dirty &&
                 !this.generalSettings().getForm().dirty &&
-                !this.displaySettings().settingsForm().dirty() &&
-                !this.displaySettings().isLayoutDirty()) ||
+                !this.settingsForm.display().dirty()) ||
             (await firstValueFrom(
                 this.snackBar
                     .openFromComponent(SnackBarConfirmComponent, {
@@ -352,25 +371,13 @@ export class SettingsDialogComponent {
     }
 
     private saveDisplaySettings(): void {
-        const display = this.displaySettings();
+        const display = this.settingsForm.display;
 
-        if (display.settingsForm().dirty() || display.isLayoutDirty()) {
-            const formValue = display.model();
-
-            this.configManager.setGroup("display", {
-                general: {
-                    unitSystem: formValue.unitSystem,
-                    clockFormat: formValue.clockFormat,
-                },
-                forceCurve: {
-                    showPeakForceInTitle: formValue.showPeakForceInTitle,
-                    showGridLines: formValue.showGridLines,
-                    showAxisLabels: formValue.showAxisLabels,
-                },
-                layout: display.getLayoutConfig(),
-                averaging: display.getAveragingConfig(),
-            });
+        if (!display().dirty()) {
+            return;
         }
+
+        this.configManager.setGroup("display", display().value());
     }
 
     private async saveCurrentTabSettings(currentTabIndex: number): Promise<void> {
@@ -474,7 +481,7 @@ export class SettingsDialogComponent {
             tabsWithChanges.push("General");
         }
 
-        if (currentTabIndex !== SettingsTab.Display && this.displaySettings().isSaveable()) {
+        if (currentTabIndex !== SettingsTab.Display && this.isDisplayFormSaveable()) {
             tabsWithChanges.push("Display");
         }
 
