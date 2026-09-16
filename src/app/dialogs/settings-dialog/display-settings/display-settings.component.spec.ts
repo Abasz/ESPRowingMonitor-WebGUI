@@ -2,12 +2,13 @@ import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { FieldState, form } from "@angular/forms/signals";
+import { disabled, FieldState, form, readonly, SchemaPathTree } from "@angular/forms/signals";
 import { MatButtonToggleGroupHarness, MatButtonToggleHarness } from "@angular/material/button-toggle/testing";
 import { MatCheckboxHarness } from "@angular/material/checkbox/testing";
+import { By } from "@angular/platform-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Config, IDashboardLayoutConfig } from "../../../../common/common.interfaces";
+import { Config, IDisplayConfig } from "../../../../common/common.interfaces";
 import {
     DEFAULT_LANDSCAPE_LAYOUT,
     DEFAULT_PORTRAIT_LAYOUT,
@@ -17,6 +18,7 @@ import {
     PORTRAIT_GRID_ROWS,
 } from "../../../dashboard/dashboard-tile-definitions";
 import { createMockConfig } from "../settings-dialog.test.helpers";
+import { TileLayoutEditorComponent } from "../tile-layout-editor/tile-layout-editor.component";
 
 import {
     createDisplaySettingsModel,
@@ -36,6 +38,19 @@ describe("DisplaySettingsComponent", (): void => {
             form(signal(createDisplaySettingsModel(config.display)), displaySettingsSchema),
         );
 
+    const createFieldsWithLayoutRule = (
+        rule: (schemaPath: SchemaPathTree<IDisplayConfig>) => void,
+    ): DisplaySettingsFields =>
+        TestBed.runInInjectionContext((): DisplaySettingsFields =>
+            form(
+                signal(createDisplaySettingsModel(createMockConfig().display)),
+                (schemaPath: SchemaPathTree<IDisplayConfig>): void => {
+                    displaySettingsSchema(schemaPath);
+                    rule(schemaPath);
+                },
+            ),
+        );
+
     const createComponent = (displayFields: DisplaySettingsFields): DisplaySettingsComponent => {
         fixture = TestBed.createComponent(DisplaySettingsComponent);
         fixture.componentRef.setInput("fields", displayFields);
@@ -47,6 +62,32 @@ describe("DisplaySettingsComponent", (): void => {
 
     // signal forms tags each array item object with an internal identity symbol, which toEqual reports as a difference against the plain layout constants
     const layoutValue = <TValue>(field: () => FieldState<TValue>): TValue => structuredClone(field().value());
+
+    const layoutEditor = (): TileLayoutEditorComponent =>
+        fixture.debugElement.query(By.directive(TileLayoutEditorComponent)).componentInstance;
+
+    const switchEditorOrientation = async (orientation: "landscape" | "portrait"): Promise<void> => {
+        component.onEditOrientationChange(orientation);
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
+
+    const clickLayoutAction = async (label: string): Promise<void> => {
+        const buttons: Array<HTMLButtonElement> = Array.from(
+            fixture.nativeElement.querySelectorAll(".layout-actions button"),
+        );
+        const button = buttons.find((candidate: HTMLButtonElement): boolean =>
+            (candidate.textContent ?? "").includes(label),
+        );
+
+        if (button === undefined) {
+            throw new Error(`no "${label}" layout action button`);
+        }
+
+        button.click();
+        fixture.detectChanges();
+        await fixture.whenStable();
+    };
 
     const getToggleGroupByLabel = async (label: string): Promise<MatButtonToggleGroupHarness> => {
         const groups = await loader.getAllHarnesses(MatButtonToggleGroupHarness);
@@ -294,41 +335,107 @@ describe("DisplaySettingsComponent", (): void => {
             expect(component.orientationLock()).toBe("auto");
         });
 
-        it("should update landscape layout on onLayoutChange when editing landscape", (): void => {
-            const newLayout: IDashboardLayoutConfig = {
-                tiles: [
-                    {
-                        id: "distance",
-                        position: { rowStart: 1, columnStart: 1, rowSpan: 1, columnSpan: 2 },
-                    },
-                ],
-            };
-
-            component.onLayoutChange(newLayout);
-
-            expect(layoutValue(fields.layout.landscape)).toEqual(newLayout);
+        it("should bind the tile editor to the landscape field", (): void => {
+            expect(layoutEditor().value()).toEqual(fields.layout.landscape().value());
         });
 
-        it("should update portrait layout on onLayoutChange when editing portrait", (): void => {
+        it("should rebind the tile editor to the portrait field in portrait mode", async (): Promise<void> => {
             component.onEditOrientationChange("portrait");
+            fixture.detectChanges();
+            await fixture.whenStable();
 
-            const newLayout: IDashboardLayoutConfig = { tiles: [] };
-            component.onLayoutChange(newLayout);
-
-            expect(layoutValue(fields.layout.portrait)).toEqual(newLayout);
+            expect(layoutEditor().value()).toEqual(fields.layout.portrait().value());
         });
 
-        it("should not affect portrait layout when changing landscape layout", (): void => {
-            component.onLayoutChange({ tiles: [] });
+        it("should dirty the bound field when the tile editor writes its value", async (): Promise<void> => {
+            expect(fields().dirty()).toBe(false);
 
-            expect(layoutValue(fields.layout.portrait)).toEqual(DEFAULT_PORTRAIT_LAYOUT);
-        });
+            layoutEditor().setLayout({ tiles: [] });
+            fixture.detectChanges();
+            await fixture.whenStable();
 
-        it("should mark the whole form as dirty on onLayoutChange", (): void => {
-            component.onLayoutChange({ tiles: [] });
-
+            expect(layoutValue(fields.layout.landscape)).toEqual({ tiles: [] });
             expect(fields.layout.landscape().dirty()).toBe(true);
             expect(fields().dirty()).toBe(true);
+        });
+
+        it("should disable the tile editor when a rule disables the layout field", async (): Promise<void> => {
+            const disabledFields = createFieldsWithLayoutRule(
+                (schemaPath: SchemaPathTree<IDisplayConfig>): void => {
+                    disabled(schemaPath.layout, { when: (): boolean => true });
+                },
+            );
+
+            component = createComponent(disabledFields);
+            await fixture.whenStable();
+
+            expect(layoutEditor().disabled()).toBe(true);
+            expect(layoutEditor().isEditingBlocked()).toBe(true);
+        });
+
+        it("should make the tile editor readonly when a rule marks the layout field readonly", async (): Promise<void> => {
+            const readonlyFields = createFieldsWithLayoutRule(
+                (schemaPath: SchemaPathTree<IDisplayConfig>): void => {
+                    readonly(schemaPath.layout, { when: (): boolean => true });
+                },
+            );
+
+            component = createComponent(readonlyFields);
+            await fixture.whenStable();
+
+            expect(layoutEditor().readonly()).toBe(true);
+            expect(layoutEditor().isEditingBlocked()).toBe(true);
+        });
+
+        it("should refuse layout edits while the layout field is disabled", async (): Promise<void> => {
+            const disabledFields = createFieldsWithLayoutRule(
+                (schemaPath: SchemaPathTree<IDisplayConfig>): void => {
+                    disabled(schemaPath.layout, { when: (): boolean => true });
+                },
+            );
+
+            component = createComponent(disabledFields);
+            await fixture.whenStable();
+
+            layoutEditor().setLayout({ tiles: [] });
+
+            expect(layoutValue(disabledFields.layout.landscape)).toEqual(DEFAULT_LANDSCAPE_LAYOUT);
+        });
+
+        it("should not dirty either orientation when only the preview is switched", async (): Promise<void> => {
+            await switchEditorOrientation("portrait");
+            await switchEditorOrientation("landscape");
+
+            expect(fields.layout.landscape().dirty()).toBe(false);
+            expect(fields.layout.portrait().dirty()).toBe(false);
+            expect(fields().dirty()).toBe(false);
+        });
+
+        it("should dirty only the portrait field when editing after a switch to portrait", async (): Promise<void> => {
+            await switchEditorOrientation("portrait");
+
+            layoutEditor().setLayout({ tiles: [] });
+
+            expect(fields.layout.portrait().dirty()).toBe(true);
+            expect(fields.layout.landscape().dirty()).toBe(false);
+            expect(layoutValue(fields.layout.landscape)).toEqual(DEFAULT_LANDSCAPE_LAYOUT);
+        });
+
+        it("should keep a landscape edit across a round trip through portrait", async (): Promise<void> => {
+            layoutEditor().setLayout({ tiles: [] });
+
+            await switchEditorOrientation("portrait");
+            await switchEditorOrientation("landscape");
+
+            expect(layoutValue(fields.layout.landscape)).toEqual({ tiles: [] });
+            expect(layoutEditor().value().tiles).toHaveLength(0);
+            expect(fields.layout.portrait().dirty()).toBe(false);
+        });
+
+        it("should leave the other orientation alone when the editor writes", (): void => {
+            layoutEditor().setLayout({ tiles: [] });
+
+            expect(layoutValue(fields.layout.portrait)).toEqual(DEFAULT_PORTRAIT_LAYOUT);
         });
 
         it("should mark the whole form as dirty when the orientation lock is changed", async (): Promise<void> => {
@@ -396,84 +503,72 @@ describe("DisplaySettingsComponent", (): void => {
             });
         });
 
-        describe("currentEditorLayout computed signal", (): void => {
-            it("should return landscape layout and grid dimensions when isEditorPortraitMode is false", (): void => {
-                expect(component.currentEditorLayout()).toEqual({
-                    tileLayout: fields.layout.landscape().value(),
-                    rows: LANDSCAPE_GRID_ROWS,
-                    columns: LANDSCAPE_GRID_COLUMNS,
-                });
+        describe("editor grid dimensions", (): void => {
+            it("should return landscape grid dimensions when isEditorPortraitMode is false", (): void => {
+                expect(component.editorGridRows()).toBe(LANDSCAPE_GRID_ROWS);
+                expect(component.editorGridColumns()).toBe(LANDSCAPE_GRID_COLUMNS);
             });
 
-            it("should return portrait layout and grid dimensions when isEditorPortraitMode is true", (): void => {
+            it("should return portrait grid dimensions when isEditorPortraitMode is true", (): void => {
                 component.onEditOrientationChange("portrait");
 
-                expect(component.currentEditorLayout()).toEqual({
-                    tileLayout: fields.layout.portrait().value(),
-                    rows: PORTRAIT_GRID_ROWS,
-                    columns: PORTRAIT_GRID_COLUMNS,
-                });
+                expect(component.editorGridRows()).toBe(PORTRAIT_GRID_ROWS);
+                expect(component.editorGridColumns()).toBe(PORTRAIT_GRID_COLUMNS);
             });
         });
 
-        describe("onResetLayout method", (): void => {
-            it("should reset landscape layout to the layout the dialog opened with", (): void => {
-                component.onLayoutChange({ tiles: [] });
+        describe("Reset button", (): void => {
+            it("should restore the landscape layout the dialog opened with", async (): Promise<void> => {
+                layoutEditor().setLayout({ tiles: [] });
 
-                component.onResetLayout();
+                await clickLayoutAction("Reset");
 
                 expect(layoutValue(fields.layout.landscape)).toEqual(DEFAULT_LANDSCAPE_LAYOUT);
             });
 
-            it("should reset portrait layout to the layout the dialog opened with when in portrait mode", (): void => {
+            it("should restore the portrait layout when in portrait mode", async (): Promise<void> => {
                 component.onEditOrientationChange("portrait");
-                component.onLayoutChange({ tiles: [] });
+                fixture.detectChanges();
+                await fixture.whenStable();
+                layoutEditor().setLayout({ tiles: [] });
 
-                component.onResetLayout();
+                await clickLayoutAction("Reset");
 
                 expect(layoutValue(fields.layout.portrait)).toEqual(DEFAULT_PORTRAIT_LAYOUT);
             });
 
-            it("should return a new reference when resetting (not the original object)", (): void => {
-                const originalRef = fields.layout.landscape().value();
-
-                component.onLayoutChange({ tiles: [] });
-                component.onResetLayout();
-
-                expect(fields.layout.landscape().value()).not.toBe(originalRef);
-                expect(layoutValue(fields.layout.landscape)).toEqual(DEFAULT_LANDSCAPE_LAYOUT);
-            });
-
-            it("should keep the form dirty after reset", (): void => {
-                component.onResetLayout();
+            it("should keep the form dirty after reset", async (): Promise<void> => {
+                await clickLayoutAction("Reset");
 
                 expect(fields().dirty()).toBe(true);
             });
         });
 
-        describe("onClearLayout method", (): void => {
-            it("should clear the landscape layout to empty tiles", (): void => {
-                component.onClearLayout();
+        describe("Clear button", (): void => {
+            it("should empty the landscape layout", async (): Promise<void> => {
+                await clickLayoutAction("Clear");
 
                 expect(layoutValue(fields.layout.landscape)).toEqual({ tiles: [] });
             });
 
-            it("should clear the portrait layout when in portrait mode", (): void => {
+            it("should empty the portrait layout when in portrait mode", async (): Promise<void> => {
                 component.onEditOrientationChange("portrait");
+                fixture.detectChanges();
+                await fixture.whenStable();
 
-                component.onClearLayout();
+                await clickLayoutAction("Clear");
 
                 expect(layoutValue(fields.layout.portrait)).toEqual({ tiles: [] });
             });
 
-            it("should not affect the other orientation layout when clearing landscape", (): void => {
-                component.onClearLayout();
+            it("should not affect the other orientation layout when clearing landscape", async (): Promise<void> => {
+                await clickLayoutAction("Clear");
 
                 expect(layoutValue(fields.layout.portrait)).toEqual(DEFAULT_PORTRAIT_LAYOUT);
             });
 
-            it("should mark the form dirty after clear", (): void => {
-                component.onClearLayout();
+            it("should mark the form dirty after clear", async (): Promise<void> => {
+                await clickLayoutAction("Clear");
 
                 expect(fields().dirty()).toBe(true);
             });

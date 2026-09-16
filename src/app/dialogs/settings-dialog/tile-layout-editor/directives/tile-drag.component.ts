@@ -65,12 +65,15 @@ import {
         "[style.grid-column-end]": "gridColumnEnd()",
         "(mousedown)": "onMouseDown($event)",
         "(touchstart)": "onTouchStart($event)",
+        "[class.interaction-disabled]": "isInteractionDisabled()",
     },
 })
 export class TileDragComponent {
     private readonly sessionManager: DragSessionManager = inject(DragSessionManager);
     private readonly coordinator: DragCoordinator = inject(DragCoordinator);
     private readonly dndState: DndStateService = inject(DndStateService);
+
+    readonly isInteractionDisabled: Signal<boolean> = this.dndState.isInteractionDisabled;
 
     readonly tile: InputSignal<PlacedTile> = input.required<PlacedTile>();
 

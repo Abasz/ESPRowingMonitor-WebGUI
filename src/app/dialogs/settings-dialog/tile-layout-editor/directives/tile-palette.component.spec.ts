@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DndStateService } from "../services/dnd-state.service";
 import { DragCoordinator } from "../services/drag-coordinator.service";
 import { DragSessionManager } from "../services/drag-session-manager.service";
 import { TileDefinition } from "../utils/tile-layout.interfaces";
@@ -56,6 +57,7 @@ describe("TilePaletteComponent", (): void => {
         await TestBed.configureTestingModule({
             imports: [TestHostComponent],
             providers: [
+                DndStateService,
                 { provide: DragCoordinator, useValue: mockCoordinator },
                 { provide: DragSessionManager, useValue: { dragSession: signal(undefined) } },
             ],

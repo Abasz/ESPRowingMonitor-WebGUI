@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { By } from "@angular/platform-browser";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DndStateService } from "../services/dnd-state.service";
 import { DragCoordinator } from "../services/drag-coordinator.service";
 import { DragSessionManager } from "../services/drag-session-manager.service";
 import { createTouchEvent } from "../utils/tile-layout-editor.test.helpers";
@@ -44,7 +45,11 @@ describe("PaletteDragComponent", (): void => {
 
         await TestBed.configureTestingModule({
             imports: [TestHostComponent],
-            providers: [DragSessionManager, { provide: DragCoordinator, useValue: mockCoordinator }],
+            providers: [
+                DndStateService,
+                DragSessionManager,
+                { provide: DragCoordinator, useValue: mockCoordinator },
+            ],
         }).compileComponents();
 
         fixture = TestBed.createComponent(TestHostComponent);

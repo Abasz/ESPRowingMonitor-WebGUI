@@ -29,6 +29,9 @@
     --dnd-tile-drag-outline: color-mix(in srgb, var(--dnd-tile-color) 50%, transparent);
     --dnd-palette-drag-outline: color-mix(in srgb, var(--dnd-palette-tile-color) 50%, transparent);
 
+    // ── Disabled state ─────────────────────────────────────────────
+    --dnd-disabled-color: color-mix(in srgb, var(--mat-sys-on-surface, #1b1b1f) 38%, transparent);
+
     // ── Invalid drop state ─────────────────────────────────────────
     --dnd-invalid-border: var(--mat-sys-error, #b3261e);
     --dnd-invalid-bg: color-mix(in srgb, var(--mat-sys-error, #b3261e) 4%, transparent);

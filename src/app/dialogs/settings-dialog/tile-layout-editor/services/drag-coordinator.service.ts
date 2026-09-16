@@ -85,6 +85,10 @@ export class DragCoordinator implements OnDestroy {
     }
 
     startTileDrag(pointer: PointerEventData, placedTile: PlacedTile): void {
+        if (this.dndState.isInteractionDisabled()) {
+            return;
+        }
+
         let grabOffsetRow: number | undefined;
         let grabOffsetCol: number | undefined;
         let centerX: number | undefined;
@@ -117,6 +121,10 @@ export class DragCoordinator implements OnDestroy {
     }
 
     startPaletteDrag(pointer: PointerEventData, tileDefinition: TileDefinition): void {
+        if (this.dndState.isInteractionDisabled()) {
+            return;
+        }
+
         let centerX: number | undefined;
         let centerY: number | undefined;
 
@@ -144,6 +152,10 @@ export class DragCoordinator implements OnDestroy {
         handleElement: HTMLElement,
         inputType: "mouse" | "touch",
     ): void {
+        if (this.dndState.isInteractionDisabled()) {
+            return;
+        }
+
         const def = this.dndState.getDefinition(placedTile.id);
         const minRowSpan = def?.minRowSpan ?? 1;
         const minColumnSpan = def?.minColumnSpan ?? 1;

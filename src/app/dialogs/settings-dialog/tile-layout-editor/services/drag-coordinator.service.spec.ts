@@ -36,6 +36,7 @@ describe("DragCoordinator", (): void => {
         | "committedTiles"
         | "displayTiles"
         | "tileDefinitions"
+        | "isInteractionDisabled"
         | "setPreviewOverride"
         | "notifyDrop"
         | "getDefinition"
@@ -109,6 +110,7 @@ describe("DragCoordinator", (): void => {
             committedTiles: mockCommittedTiles,
             displayTiles: computed((): Array<PlacedTile> => mockPreviewOverride() ?? mockCommittedTiles()),
             tileDefinitions: signal<ReadonlyArray<TileDefinition>>([]),
+            isInteractionDisabled: signal<boolean>(false),
             setPreviewOverride: vi.fn().mockImplementation((tiles: Array<PlacedTile> | undefined): void => {
                 mockPreviewOverride.set(tiles);
             }),

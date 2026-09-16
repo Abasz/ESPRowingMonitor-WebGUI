@@ -53,12 +53,6 @@ export const displaySettingsSchema = (schemaPath: SchemaPathTree<IDisplayConfig>
     });
 };
 
-interface IEditorLayout {
-    tileLayout: IDashboardLayoutConfig;
-    rows: number;
-    columns: number;
-}
-
 @Component({
     selector: "app-display-settings",
     templateUrl: "./display-settings.component.html",
@@ -94,18 +88,19 @@ export class DisplaySettingsComponent implements OnInit {
         return lock !== "auto" ? lock === "portrait" : editorSelection === "portrait";
     });
 
-    readonly currentEditorLayout: Signal<IEditorLayout> = computed((): IEditorLayout => {
-        const isEditorPortrait = this.isEditorPortraitMode();
-        const layout = this.fields().layout;
+    readonly currentLayoutField: Signal<FieldTree<IDashboardLayoutConfig>> = computed(
+        (): FieldTree<IDashboardLayoutConfig> =>
+            this.isEditorPortraitMode() ? this.fields().layout.portrait : this.fields().layout.landscape,
+    );
 
-        return {
-            tileLayout: isEditorPortrait ? layout.portrait().value() : layout.landscape().value(),
-            rows: isEditorPortrait ? PORTRAIT_GRID_ROWS : LANDSCAPE_GRID_ROWS,
-            columns: isEditorPortrait ? PORTRAIT_GRID_COLUMNS : LANDSCAPE_GRID_COLUMNS,
-        };
-    });
+    readonly editorGridRows: Signal<number> = computed((): number =>
+        this.isEditorPortraitMode() ? PORTRAIT_GRID_ROWS : LANDSCAPE_GRID_ROWS,
+    );
+    readonly editorGridColumns: Signal<number> = computed((): number =>
+        this.isEditorPortraitMode() ? PORTRAIT_GRID_COLUMNS : LANDSCAPE_GRID_COLUMNS,
+    );
 
-    // snapshotted in ngOnInit rather than derived, because a computed would re-read the model after the user has already edited it
+    // snapshotted eagerly in ngOnInit, because deriving it lazily would read the model only once the user clicks Reset, by which point it holds their edits
     private initialLayout!: IDisplayLayoutConfig;
 
     ngOnInit(): void {
@@ -124,26 +119,7 @@ export class DisplaySettingsComponent implements OnInit {
         this.editorOrientationSelection.set(showPortrait);
     }
 
-    onResetLayout(): void {
-        this.setCurrentLayout(
-            this.isEditorPortraitMode() ? this.initialLayout.portrait : this.initialLayout.landscape,
-        );
-    }
-
-    onClearLayout(): void {
-        this.setCurrentLayout({ tiles: [] });
-    }
-
-    onLayoutChange(layout: IDashboardLayoutConfig): void {
-        this.setCurrentLayout(layout);
-    }
-
-    private setCurrentLayout(layout: IDashboardLayoutConfig): void {
-        const layoutField = this.isEditorPortraitMode()
-            ? this.fields().layout.portrait
-            : this.fields().layout.landscape;
-
-        layoutField().value.set(structuredClone(layout));
-        layoutField().markAsDirty();
+    getInitialEditorLayout(): IDashboardLayoutConfig {
+        return this.isEditorPortraitMode() ? this.initialLayout.portrait : this.initialLayout.landscape;
     }
 }

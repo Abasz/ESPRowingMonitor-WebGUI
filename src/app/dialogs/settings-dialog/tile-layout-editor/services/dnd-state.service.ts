@@ -53,6 +53,12 @@ export class DndStateService {
         ReadonlyArray<TileDefinition>
     >([]);
 
+    /**
+     * Blocks every drag entry point. Kept in sync with the grid's `dndDisabled`
+     * input by an effect in `TileGridComponent`.
+     */
+    readonly isInteractionDisabled: WritableSignal<boolean> = signal<boolean>(false);
+
     readonly displayTiles: Signal<Array<PlacedTile>> = computed(
         (): Array<PlacedTile> => this.previewOverride() ?? this.committedTiles(),
     );

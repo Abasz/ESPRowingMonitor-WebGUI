@@ -1,13 +1,20 @@
 import {
+    booleanAttribute,
     ChangeDetectionStrategy,
     Component,
+    computed,
     input,
     InputSignal,
+    InputSignalWithTransform,
     linkedSignal,
+    model,
+    ModelSignal,
     output,
     OutputEmitterRef,
+    Signal,
     WritableSignal,
 } from "@angular/core";
+import { FormValueControl } from "@angular/forms/signals";
 import { MatIcon } from "@angular/material/icon";
 
 import { IDashboardLayoutConfig } from "../../../../common/common.interfaces";
@@ -33,24 +40,32 @@ import { provideDndServices } from "./services/provide-dnd-services";
     ],
     providers: [...provideDndServices()],
 })
-export class TileLayoutEditorComponent {
+export class TileLayoutEditorComponent implements FormValueControl<IDashboardLayoutConfig> {
     readonly TILE_DEFINITIONS: ReadonlyArray<DashboardTileDefinition> = DASHBOARD_TILE_DEFINITIONS;
 
     readonly dndRows: InputSignal<number> = input<number>(3);
     readonly dndColumns: InputSignal<number> = input<number>(4);
 
-    readonly layout: InputSignal<IDashboardLayoutConfig> = input.required<IDashboardLayoutConfig>();
-    readonly layoutChange: OutputEmitterRef<IDashboardLayoutConfig> = output<IDashboardLayoutConfig>();
+    readonly value: ModelSignal<IDashboardLayoutConfig> = model.required<IDashboardLayoutConfig>();
+    readonly disabled: InputSignalWithTransform<boolean, unknown> = input(false, {
+        transform: booleanAttribute,
+    });
+    readonly readonly: InputSignalWithTransform<boolean, unknown> = input(false, {
+        transform: booleanAttribute,
+    });
+    readonly touch: OutputEmitterRef<void> = output<void>();
 
-    readonly placedTiles: WritableSignal<Array<PlacedDashboardTile>> = linkedSignal(
-        (): Array<PlacedDashboardTile> => this.layout().tiles,
+    readonly isEditingBlocked: Signal<boolean> = computed((): boolean => this.disabled() || this.readonly());
+
+    readonly placedTiles: Signal<Array<PlacedDashboardTile>> = computed(
+        (): Array<PlacedDashboardTile> => this.value().tiles,
     );
 
     readonly availableTiles: WritableSignal<Array<DashboardTileDefinition>> = linkedSignal<
         Array<PlacedDashboardTile>,
         Array<DashboardTileDefinition>
     >({
-        source: (): Array<PlacedDashboardTile> => this.layout().tiles,
+        source: (): Array<PlacedDashboardTile> => this.value().tiles,
         computation: (
             newTiles: Array<PlacedDashboardTile>,
             previous: { value: Array<DashboardTileDefinition> } | undefined,
@@ -81,12 +96,29 @@ export class TileLayoutEditorComponent {
         },
     });
 
+    // clones so that a caller passing long-lived state, such as the layout the dialog opened with, does not alias it into the form model
+    setLayout(layout: IDashboardLayoutConfig): void {
+        if (this.isEditingBlocked()) {
+            return;
+        }
+
+        this.value.set(structuredClone(layout));
+    }
+
     onTileDrop(result: TileDragDropResult): void {
+        if (this.isEditingBlocked()) {
+            return;
+        }
+
         const droppedTiles = result.placedTiles as Array<PlacedDashboardTile>;
 
-        this.placedTiles.set(droppedTiles);
-        this.layoutChange.emit({ tiles: [...droppedTiles] });
+        // value.set invalidates availableTiles synchronously, unlike the old output round-trip, so the palette bookkeeping has to land first
+        this.updateAvailableTiles(result);
+        this.value.set({ tiles: [...droppedTiles] });
+        this.touch.emit();
+    }
 
+    private updateAvailableTiles(result: TileDragDropResult): void {
         if (result.placedFromPalette) {
             const placedId = result.placedFromPalette as DashboardTileId;
             this.availableTiles.update(

@@ -21,12 +21,58 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
 
         fixture = TestBed.createComponent(TileLayoutEditorComponent);
         component = fixture.componentInstance;
-        fixture.componentRef.setInput("layout", { tiles: multiSpanTwoTileLayout } as IDashboardLayoutConfig);
+        fixture.componentRef.setInput("value", { tiles: multiSpanTwoTileLayout } as IDashboardLayoutConfig);
     });
 
     afterEach((): void => {
         vi.restoreAllMocks();
         fixture.destroy();
+    });
+
+    describe("disabled and readonly", (): void => {
+        const mouseDownOnFirstTile = (): void => {
+            const tile: HTMLElement = fixture.nativeElement.querySelector("dnd-tile-grid dnd-tile-drag");
+            tile.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX: 20, clientY: 20 }));
+            fixture.detectChanges();
+        };
+
+        it("should start a drag session on mousedown when editable", (): void => {
+            fixture.detectChanges();
+
+            mouseDownOnFirstTile();
+
+            expect(fixture.debugElement.injector.get(DragSessionManager).dragSession()).toBeDefined();
+        });
+
+        it("should not start a drag session on mousedown while disabled", (): void => {
+            fixture.detectChanges();
+            fixture.componentRef.setInput("disabled", true);
+            fixture.detectChanges();
+
+            mouseDownOnFirstTile();
+
+            expect(fixture.debugElement.injector.get(DragSessionManager).dragSession()).toBeUndefined();
+        });
+
+        it("should not start a drag session on mousedown while readonly", (): void => {
+            fixture.detectChanges();
+            fixture.componentRef.setInput("readonly", true);
+            fixture.detectChanges();
+
+            mouseDownOnFirstTile();
+
+            expect(fixture.debugElement.injector.get(DragSessionManager).dragSession()).toBeUndefined();
+        });
+
+        it("should mark the tiles as non-interactive while disabled", (): void => {
+            fixture.detectChanges();
+            fixture.componentRef.setInput("disabled", true);
+            fixture.detectChanges();
+
+            const tile: HTMLElement = fixture.nativeElement.querySelector("dnd-tile-grid dnd-tile-drag");
+
+            expect(tile.classList.contains("interaction-disabled")).toBe(true);
+        });
     });
 
     describe("grid tile positioning via CSS grid", (): void => {
@@ -77,12 +123,14 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
         it("should update grid styles when tile positions change", (): void => {
             fixture.detectChanges();
 
-            component.placedTiles.set([
-                {
-                    id: "distance",
-                    position: { rowStart: 3, columnStart: 4, rowSpan: 1, columnSpan: 1 },
-                },
-            ]);
+            fixture.componentRef.setInput("value", {
+                tiles: [
+                    {
+                        id: "distance",
+                        position: { rowStart: 3, columnStart: 4, rowSpan: 1, columnSpan: 1 },
+                    },
+                ],
+            });
             fixture.detectChanges();
 
             const tile: HTMLElement = fixture.nativeElement.querySelector("dnd-tile-grid dnd-tile-drag");
@@ -91,7 +139,7 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
         });
 
         it("should render multi-span tile with correct grid-end spans", (): void => {
-            fixture.componentRef.setInput("layout", {
+            fixture.componentRef.setInput("value", {
                 tiles: [
                     {
                         id: "forceCurve",
@@ -130,7 +178,7 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
         });
 
         it("should not contain mat-icon when definition has empty icon", (): void => {
-            fixture.componentRef.setInput("layout", {
+            fixture.componentRef.setInput("value", {
                 tiles: [
                     {
                         label: "Some Label",
@@ -284,7 +332,7 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
                     }),
                 ),
             };
-            fixture.componentRef.setInput("layout", allPlacedLayout);
+            fixture.componentRef.setInput("value", allPlacedLayout);
             fixture.detectChanges();
 
             const spacer = fixture.nativeElement.querySelector("dnd-tile-palette .spacer");
@@ -305,7 +353,7 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
                     }),
                 ),
             };
-            fixture.componentRef.setInput("layout", allPlacedLayout);
+            fixture.componentRef.setInput("value", allPlacedLayout);
             fixture.detectChanges();
 
             const empty = fixture.nativeElement.querySelector("dnd-tile-palette .empty");
@@ -548,13 +596,15 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
         it("should render new tile at correct grid position when placed", (): void => {
             fixture.detectChanges();
 
-            component.placedTiles.set([
-                ...component.placedTiles(),
-                {
-                    id: "power",
-                    position: { rowStart: 3, columnStart: 2, rowSpan: 1, columnSpan: 1 },
-                },
-            ]);
+            fixture.componentRef.setInput("value", {
+                tiles: [
+                    ...component.placedTiles(),
+                    {
+                        id: "power",
+                        position: { rowStart: 3, columnStart: 2, rowSpan: 1, columnSpan: 1 },
+                    },
+                ],
+            });
             fixture.detectChanges();
 
             const tiles: Array<HTMLElement> = Array.from(
@@ -568,13 +618,15 @@ describe("TileLayoutEditorComponent DOM contract", (): void => {
         it("should update grid styles when tile is moved to new position", (): void => {
             fixture.detectChanges();
 
-            component.placedTiles.set([
-                {
-                    id: "distance",
-                    position: { rowStart: 2, columnStart: 4, rowSpan: 1, columnSpan: 1 },
-                },
-                component.placedTiles()[1],
-            ]);
+            fixture.componentRef.setInput("value", {
+                tiles: [
+                    {
+                        id: "distance",
+                        position: { rowStart: 2, columnStart: 4, rowSpan: 1, columnSpan: 1 },
+                    },
+                    component.placedTiles()[1],
+                ],
+            });
             fixture.detectChanges();
 
             const tile: HTMLElement = fixture.nativeElement.querySelector("dnd-tile-grid dnd-tile-drag");

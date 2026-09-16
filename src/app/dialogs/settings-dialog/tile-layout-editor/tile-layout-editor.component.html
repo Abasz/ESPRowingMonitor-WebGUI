@@ -3,6 +3,7 @@
     [tileDefinitions]="TILE_DEFINITIONS"
     [dndRows]="dndRows()"
     [dndColumns]="dndColumns()"
+    [dndDisabled]="isEditingBlocked()"
     (tileDrop)="onTileDrop($event)"
 >
     <ng-template dndTileDef let-tile let-definition="definition">

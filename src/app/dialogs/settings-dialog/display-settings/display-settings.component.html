@@ -43,17 +43,27 @@
         <mat-divider></mat-divider>
         <h4>Dashboard Layout</h4>
         <app-tile-layout-editor
-            [layout]="currentEditorLayout().tileLayout"
-            [dndColumns]="currentEditorLayout().columns"
-            [dndRows]="currentEditorLayout().rows"
-            (layoutChange)="onLayoutChange($event)"
+            #layoutEditor
+            [formField]="currentLayoutField()"
+            [dndColumns]="editorGridColumns()"
+            [dndRows]="editorGridRows()"
         ></app-tile-layout-editor>
         <div class="layout-actions">
-            <button type="button" mat-stroked-button (click)="onResetLayout()">
+            <button
+                type="button"
+                mat-stroked-button
+                [disabled]="layoutEditor.isEditingBlocked()"
+                (click)="layoutEditor.setLayout(getInitialEditorLayout())"
+            >
                 <mat-icon>restart_alt</mat-icon>
                 Reset
             </button>
-            <button type="button" mat-stroked-button (click)="onClearLayout()">
+            <button
+                type="button"
+                mat-stroked-button
+                [disabled]="layoutEditor.isEditingBlocked()"
+                (click)="layoutEditor.setLayout({ tiles: [] })"
+            >
                 <mat-icon>delete_sweep</mat-icon>
                 Clear
             </button>
@@ -70,7 +80,9 @@
         </div>
         <mat-divider></mat-divider>
         <h4>Force Curve</h4>
-        <mat-checkbox [formField]="fields().forceCurve.showPeakForceInTitle">Show peak force in title</mat-checkbox>
+        <mat-checkbox [formField]="fields().forceCurve.showPeakForceInTitle"
+            >Show peak force in title</mat-checkbox
+        >
         <mat-checkbox [formField]="fields().forceCurve.showGridLines">Show grid lines</mat-checkbox>
         <mat-checkbox [formField]="fields().forceCurve.showAxisLabels">Show axis labels</mat-checkbox>
     </form>

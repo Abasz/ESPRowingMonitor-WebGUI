@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import {
+    booleanAttribute,
     ChangeDetectionStrategy,
     Component,
     computed,
@@ -9,6 +10,7 @@ import {
     inject,
     input,
     InputSignal,
+    InputSignalWithTransform,
     OnInit,
     output,
     OutputEmitterRef,
@@ -70,6 +72,9 @@ export class TileGridComponent implements OnInit {
 
     readonly dndRows: InputSignal<number> = input<number>(3);
     readonly dndColumns: InputSignal<number> = input<number>(4);
+    readonly dndDisabled: InputSignalWithTransform<boolean, unknown> = input(false, {
+        transform: booleanAttribute,
+    });
 
     /** Committed (non-preview) tiles to render. */
     readonly tiles: InputSignal<Array<PlacedTile>> = input.required<Array<PlacedTile>>();
@@ -93,6 +98,7 @@ export class TileGridComponent implements OnInit {
         // sync the grid's committed tiles and definitions into the DnD state service. It has been verified that this does not create circular dependencies and it is safe and appropriate for this purpose.
         effect((): void => this.dndState.committedTiles.set(this.tiles()));
         effect((): void => this.dndState.tileDefinitions.set(this.tileDefinitions()));
+        effect((): void => this.dndState.isInteractionDisabled.set(this.dndDisabled()));
 
         this.dndState.drop$.pipe(takeUntilDestroyed()).subscribe((result: TileDragDropResult): void => {
             this.tileDrop.emit(result);

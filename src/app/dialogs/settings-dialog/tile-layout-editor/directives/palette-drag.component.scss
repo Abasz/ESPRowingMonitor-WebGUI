@@ -23,3 +23,9 @@
 :host(:active) {
     cursor: grabbing;
 }
+
+:host(.interaction-disabled) {
+    background-color: color-mix(in srgb, var(--mat-sys-on-surface, #1b1b1f) 12%, var(--mat-sys-surface, #fdfcff));
+    color: var(--dnd-disabled-color);
+    cursor: default;
+}

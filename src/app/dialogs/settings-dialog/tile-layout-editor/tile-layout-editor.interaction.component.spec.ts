@@ -49,7 +49,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
 
         fixture = TestBed.createComponent(TileLayoutEditorComponent);
         component = fixture.componentInstance;
-        fixture.componentRef.setInput("layout", { tiles: simpleTwoTileLayout } as IDashboardLayoutConfig);
+        fixture.componentRef.setInput("value", { tiles: simpleTwoTileLayout } as IDashboardLayoutConfig);
 
         sessionManager = fixture.debugElement.injector.get(DragSessionManager);
         highlightManager = fixture.debugElement.injector.get(TileHighlightManager);
@@ -194,7 +194,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 const tileDefinition = DASHBOARD_TILE_DEFINITIONS.find(
                     (definition: DashboardTileDefinition): boolean => definition.id === "power",
                 ) as DashboardTileDefinition;
-                const emitSpy = vi.spyOn(component.layoutChange, "emit");
+                const valueSetSpy = vi.spyOn(component.value, "set");
 
                 registerMouseListeners();
                 sessionManager.dragSession.set({
@@ -211,12 +211,12 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 expect(
                     component.placedTiles().some((tile: PlacedDashboardTile): boolean => tile.id === "power"),
                 ).toBe(true);
-                expect(emitSpy).toHaveBeenCalledTimes(1);
+                expect(valueSetSpy).toHaveBeenCalledTimes(1);
             });
 
             it("should not add tile when placement is invalid (overlap)", async (): Promise<void> => {
                 const initialCount = component.placedTiles().length;
-                const emitSpy = vi.spyOn(component.layoutChange, "emit");
+                const valueSetSpy = vi.spyOn(component.value, "set");
 
                 registerMouseListeners();
                 sessionManager.dragSession.set({
@@ -230,7 +230,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 await fixture.whenStable();
 
                 expect(component.placedTiles()).toHaveLength(initialCount);
-                expect(emitSpy).not.toHaveBeenCalled();
+                expect(valueSetSpy).not.toHaveBeenCalled();
             });
 
             it("should clear highlights and session after drop", async (): Promise<void> => {
@@ -256,7 +256,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
         describe("when moving existing tile within grid", (): void => {
             it("should update tile position when new position is valid", async (): Promise<void> => {
                 const tileToMove = component.placedTiles()[0];
-                const emitSpy = vi.spyOn(component.layoutChange, "emit");
+                const valueSetSpy = vi.spyOn(component.value, "set");
 
                 registerMouseListeners();
                 sessionManager.dragSession.set({
@@ -274,13 +274,13 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     .placedTiles()
                     .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
                 expect(movedTile?.position.rowStart).not.toBe(1);
-                expect(emitSpy).toHaveBeenCalledTimes(1);
+                expect(valueSetSpy).toHaveBeenCalledTimes(1);
             });
 
             it("should swap tiles when moving one tile over another of same size", async (): Promise<void> => {
                 const tileToMove = component.placedTiles()[0]; // distance at (1,1)
                 const targetTile = component.placedTiles()[1]; // pace at (1,2)
-                const emitSpy = vi.spyOn(component.layoutChange, "emit");
+                const valueSetSpy = vi.spyOn(component.value, "set");
 
                 registerMouseListeners();
                 sessionManager.dragSession.set({
@@ -303,7 +303,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
 
                 expect(distance?.position.columnStart).toBe(targetTile.position.columnStart);
                 expect(pace?.position.columnStart).toBe(tileToMove.position.columnStart);
-                expect(emitSpy).toHaveBeenCalledTimes(1);
+                expect(valueSetSpy).toHaveBeenCalledTimes(1);
             });
 
             it("should use grab offset for tile positioning when provided", async (): Promise<void> => {
@@ -315,9 +315,9 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                         },
                     ],
                 };
-                component.placedTiles.set([...wideLayout.tiles]);
+                fixture.componentRef.setInput("value", { tiles: [...wideLayout.tiles] });
                 fixture.detectChanges();
-                const emitSpy = vi.spyOn(component.layoutChange, "emit");
+                const valueSetSpy = vi.spyOn(component.value, "set");
 
                 registerMouseListeners();
                 sessionManager.dragSession.set({
@@ -333,7 +333,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 dispatchMouseUp(380, 30);
                 await fixture.whenStable();
 
-                expect(emitSpy).toHaveBeenCalledTimes(1);
+                expect(valueSetSpy).toHaveBeenCalledTimes(1);
                 const movedTile = component
                     .placedTiles()
                     .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
@@ -343,14 +343,16 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
 
         describe("when mouse up occurs with no session", (): void => {
             it("should not modify tiles", (): void => {
-                const emitSpy = vi.spyOn(component.layoutChange, "emit");
+                const valueSetSpy = vi.spyOn(component.value, "set");
+                const layoutBefore = component.value();
 
                 registerMouseListeners();
                 sessionManager.dragSession.set(undefined);
 
                 dispatchMouseUp(250, 80);
 
-                expect(emitSpy).not.toHaveBeenCalled();
+                expect(valueSetSpy).not.toHaveBeenCalled();
+                expect(component.value()).toBe(layoutBefore);
             });
         });
     });
@@ -370,7 +372,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
         };
 
         beforeEach((): void => {
-            fixture.componentRef.setInput("layout", spacedLayout);
+            fixture.componentRef.setInput("value", spacedLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -380,7 +382,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
 
         it("should resize tile horizontally to the right when placement is valid", async (): Promise<void> => {
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -401,12 +403,12 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 .placedTiles()
                 .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
             expect(resizedTile?.position.columnSpan).toBeGreaterThan(1);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should resize tile vertically downward when placement is valid", async (): Promise<void> => {
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -427,12 +429,12 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 .placedTiles()
                 .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
             expect(resizedTile?.position.rowSpan).toBeGreaterThan(1);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should resize tile diagonally when placement is valid", async (): Promise<void> => {
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -454,12 +456,12 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
             expect(resizedTile?.position.rowSpan).toBeGreaterThan(1);
             expect(resizedTile?.position.columnSpan).toBeGreaterThan(1);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should not resize when placement would overlap another tile", async (): Promise<void> => {
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
             const originalColumnSpan = tileToResize.position.columnSpan;
 
             registerMouseListeners();
@@ -481,7 +483,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 .placedTiles()
                 .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
             expect(tile?.position.columnSpan).toBe(originalColumnSpan);
-            expect(emitSpy).not.toHaveBeenCalled();
+            expect(valueSetSpy).not.toHaveBeenCalled();
         });
 
         it("should not resize when placement goes outside the grid", async (): Promise<void> => {
@@ -493,10 +495,11 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            component.placedTiles.set([...farTile.tiles]);
+            fixture.componentRef.setInput("value", { tiles: [...farTile.tiles] });
             fixture.detectChanges();
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
+            const layoutBefore = component.value();
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -513,12 +516,14 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             dispatchMouseUp(500, 140);
             await fixture.whenStable();
 
-            expect(emitSpy).not.toHaveBeenCalled();
+            expect(valueSetSpy).not.toHaveBeenCalled();
+            expect(component.value()).toBe(layoutBefore);
         });
 
         it("should not resize when tile type definition is not found", async (): Promise<void> => {
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
+            const layoutBefore = component.value();
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -535,7 +540,8 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             dispatchMouseUp(200, 30);
             await fixture.whenStable();
 
-            expect(emitSpy).not.toHaveBeenCalled();
+            expect(valueSetSpy).not.toHaveBeenCalled();
+            expect(component.value()).toBe(layoutBefore);
         });
 
         it("should resize tile from the left direction", async (): Promise<void> => {
@@ -547,10 +553,10 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            component.placedTiles.set([...widerLayout.tiles]);
+            fixture.componentRef.setInput("value", { tiles: [...widerLayout.tiles] });
             fixture.detectChanges();
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -572,7 +578,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
             expect(resizedTile?.position.columnStart).toBe(1);
             expect(resizedTile?.position.columnSpan).toBe(3);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should resize tile from the top direction", async (): Promise<void> => {
@@ -584,10 +590,10 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            component.placedTiles.set([...tallerLayout.tiles]);
+            fixture.componentRef.setInput("value", { tiles: [...tallerLayout.tiles] });
             fixture.detectChanges();
             const tileToResize = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -609,7 +615,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                 .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
             expect(resizedTile?.position.rowStart).toBe(1);
             expect(resizedTile?.position.rowSpan).toBe(3);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -628,7 +634,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             ).mockReturnValue(mockPaletteRect as DOMRect);
 
             const tileToRemove = component.placedTiles()[0];
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -645,7 +651,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             expect(
                 component.placedTiles().some((tile: PlacedDashboardTile): boolean => tile.id === "distance"),
             ).toBe(false);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should not remove tile when session is place action", async (): Promise<void> => {
@@ -686,7 +692,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
 
             const tileToMove = component.placedTiles()[0]; // distance at (1,1)
             const targetTile = component.placedTiles()[1]; // pace at (1,2)
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -709,7 +715,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
 
             expect(distance?.position.columnStart).toBe(targetTile.position.columnStart);
             expect(pace?.position.columnStart).toBe(tileToMove.position.columnStart);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should swap displaced tiles to grid fallback when freed area overlaps target", async (): Promise<void> => {
@@ -725,7 +731,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            fixture.componentRef.setInput("layout", overlappingLayout);
+            fixture.componentRef.setInput("value", overlappingLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -733,7 +739,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             ).mockReturnValue(mockGridRect as DOMRect);
 
             const tileToMove = component.placedTiles()[0]; // distance 1x2 at (1,1)
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -747,7 +753,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             dispatchMouseUp(250, 30);
             await fixture.whenStable();
 
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
 
             const distance = component
                 .placedTiles()
@@ -777,7 +783,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            fixture.componentRef.setInput("layout", complexLayout);
+            fixture.componentRef.setInput("value", complexLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -785,7 +791,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             ).mockReturnValue(mockGridRect as DOMRect);
 
             const tileToMove = component.placedTiles()[0]; // distance 1x2 at (1,1)
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -799,7 +805,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             dispatchMouseUp(250, 30);
             await fixture.whenStable();
 
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
 
             const distance = component
                 .placedTiles()
@@ -833,7 +839,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            fixture.componentRef.setInput("layout", threeLayout);
+            fixture.componentRef.setInput("value", threeLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -878,7 +884,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            fixture.componentRef.setInput("layout", edgeLayout);
+            fixture.componentRef.setInput("value", edgeLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -886,7 +892,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             ).mockReturnValue(mockGridRect as DOMRect);
 
             const tileToMove = component.placedTiles()[0]; // distance 1x1 at (1,1)
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -900,7 +906,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             dispatchMouseUp(150, 30);
             await fixture.whenStable();
 
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should swap two same-size 2x2 tiles", async (): Promise<void> => {
@@ -916,7 +922,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            fixture.componentRef.setInput("layout", twoLargeTileLayout);
+            fixture.componentRef.setInput("value", twoLargeTileLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -924,7 +930,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             ).mockReturnValue(mockGridRect as DOMRect);
 
             const tileToMove = component.placedTiles()[0]; // distance 2x2 at (1,1)
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -938,7 +944,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             dispatchMouseUp(320, 30);
             await fixture.whenStable();
 
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
             const distance = component
                 .placedTiles()
                 .find((tile: PlacedDashboardTile): boolean => tile.id === "distance");
@@ -962,7 +968,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            fixture.componentRef.setInput("layout", twoLargeTileLayout);
+            fixture.componentRef.setInput("value", twoLargeTileLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -998,7 +1004,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
                     },
                 ],
             };
-            fixture.componentRef.setInput("layout", mixedSizeLayout);
+            fixture.componentRef.setInput("value", mixedSizeLayout);
             fixture.detectChanges();
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-grid")!,
@@ -1006,7 +1012,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             ).mockReturnValue(mockGridRect as DOMRect);
 
             const tileToMove = component.placedTiles()[0]; // distance 1x1 at (1,1)
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             registerMouseListeners();
             sessionManager.dragSession.set({
@@ -1020,7 +1026,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             dispatchMouseUp(150, 30);
             await fixture.whenStable();
 
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -1140,7 +1146,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
         it("should swap tiles when touch is released at another tile position", async (): Promise<void> => {
             const tileToMove = component.placedTiles()[0]; // distance at (1,1)
             const targetTile = component.placedTiles()[1]; // pace at (1,2)
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
 
             const firstTileDrag = fixture.nativeElement.querySelector(
                 "dnd-tile-grid dnd-tile-drag",
@@ -1159,12 +1165,12 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
 
             expect(distance?.position.columnStart).toBe(targetTile.position.columnStart);
             expect(pace?.position.columnStart).toBe(tileToMove.position.columnStart);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
 
         it("should place a tile via palette touchstart and drop on grid", async (): Promise<void> => {
             const initialCount = component.placedTiles().length;
-            const emitSpy = vi.spyOn(component.layoutChange, "emit");
+            const valueSetSpy = vi.spyOn(component.value, "set");
             vi.spyOn(
                 fixture.nativeElement.querySelector("dnd-tile-palette")!,
                 "getBoundingClientRect",
@@ -1180,7 +1186,7 @@ describe("TileLayoutEditorComponent interaction behavior", (): void => {
             await fixture.whenStable();
 
             expect(component.placedTiles()).toHaveLength(initialCount + 1);
-            expect(emitSpy).toHaveBeenCalledTimes(1);
+            expect(valueSetSpy).toHaveBeenCalledTimes(1);
         });
     });
 });

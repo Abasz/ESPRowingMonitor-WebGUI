@@ -78,11 +78,17 @@ describe("TileGridComponent", (): void => {
 
         const mockDndState: Pick<
             DndStateService,
-            "committedTiles" | "displayTiles" | "tileDefinitions" | "getDefinition" | "drop$"
+            | "committedTiles"
+            | "displayTiles"
+            | "tileDefinitions"
+            | "isInteractionDisabled"
+            | "getDefinition"
+            | "drop$"
         > = {
             committedTiles: mockCommittedTiles,
             displayTiles: computed<Array<PlacedTile>>((): Array<PlacedTile> => mockCommittedTiles()),
             tileDefinitions: mockTileDefinitions,
+            isInteractionDisabled: signal<boolean>(false),
             getDefinition: vi
                 .fn()
                 .mockImplementation((id: string): TileDefinition | undefined =>

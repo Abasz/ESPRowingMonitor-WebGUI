@@ -28,7 +28,7 @@
     pointer-events: none;
 }
 
-:host(:hover:not(.dragging):not(.resize-drag-active)) {
+:host(:hover:not(.dragging):not(.resize-drag-active):not(.interaction-disabled)) {
     box-shadow: 0 2px 6px var(--dnd-tile-shadow, rgba(0, 0, 0, 0.15));
 
     .resize-controls {
@@ -65,5 +65,15 @@
             opacity: 1;
             background-color: var(--dnd-resize-hover-bg, rgba(27, 27, 31, 0.08));
         }
+    }
+}
+
+:host(.interaction-disabled) {
+    background-color: color-mix(in srgb, var(--mat-sys-on-surface, #1b1b1f) 12%, var(--mat-sys-surface, #fdfcff));
+    color: var(--dnd-disabled-color);
+    cursor: default;
+
+    .resize-controls {
+        display: none;
     }
 }
