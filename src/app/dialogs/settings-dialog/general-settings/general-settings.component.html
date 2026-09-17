@@ -1,9 +1,9 @@
 <div class="tab-content">
-    <form [formGroup]="settingsForm" novalidate class="flex-col">
+    <form [formRoot]="fields()" class="flex-col">
         <div class="general-container">
             <label>BLE Mode:</label>
             <mat-button-toggle-group
-                formControlName="bleMode"
+                [formField]="fields().bleMode"
                 hideSingleSelectionIndicator
                 aria-label="BLE Mode"
             >
@@ -26,7 +26,7 @@
             </mat-button-toggle-group>
             <label>Heart Rate Monitor:</label>
             <mat-button-toggle-group
-                formControlName="heartRateMonitor"
+                [formField]="fields().heartRateMonitor"
                 hideSingleSelectionIndicator
                 aria-label="Heart Rate Monitor"
             >
@@ -38,7 +38,7 @@
             </mat-button-toggle-group>
             <label>Auto Session:</label>
             <mat-button-toggle-group
-                formControlName="autoSession"
+                [formField]="fields().autoSession"
                 hideSingleSelectionIndicator
                 aria-label="Auto Session"
             >
@@ -59,7 +59,7 @@
             <label>Auto Lap:</label>
             <div class="grid items-center gap-16 auto-lap-settings">
                 <mat-button-toggle-group
-                    formControlName="autoLap"
+                    [formField]="fields().autoLap"
                     hideSingleSelectionIndicator
                     aria-label="Auto Lap"
                     (change)="onAutoLapModeChange($event.value)"
@@ -68,10 +68,10 @@
                     <mat-button-toggle value="distance">Distance</mat-button-toggle>
                     <mat-button-toggle value="time">Time</mat-button-toggle>
                 </mat-button-toggle-group>
-                @if (settingsForm.controls.autoLap.value !== "off") {
+                @if (fields().autoLap().value() !== "off") {
                     <mat-form-field subscriptSizing="dynamic">
-                        <mat-select formControlName="autoLapValue" required>
-                            @if (settingsForm.controls.autoLap.value === "distance") {
+                        <mat-select id="autoLapValue" [formField]="fields().autoLapValue">
+                            @if (fields().autoLap().value() === "distance") {
                                 <mat-option [value]="200">200 m</mat-option>
                                 <mat-option [value]="500">500 m</mat-option>
                                 <mat-option [value]="1000">1000 m</mat-option>
@@ -96,7 +96,8 @@
             <mat-label>API Key</mat-label>
             <input
                 matInput
-                formControlName="intervalsApiKey"
+                id="intervalsApiKey"
+                [formField]="fields().intervalsApiKey"
                 [type]="showApiKey() ? 'text' : 'password'"
                 autocomplete="off"
             />
@@ -122,34 +123,32 @@
         @if (showAthleteId()) {
             <mat-form-field subscriptSizing="dynamic">
                 <mat-label>Athlete ID</mat-label>
-                <input matInput type="text" formControlName="intervalsAthleteId" />
+                <input
+                    matInput
+                    type="text"
+                    id="intervalsAthleteId"
+                    [formField]="fields().intervalsAthleteId"
+                />
             </mat-form-field>
         }
-        <mat-slide-toggle formControlName="intervalsAutoUpload"
+        <mat-slide-toggle [formField]="fields().intervalsAutoUpload"
             >Auto upload to Intervals.icu</mat-slide-toggle
         >
         <h4>Logging</h4>
         <mat-form-field subscriptSizing="dynamic">
             <mat-label>Log Level</mat-label>
-            <mat-select name="logLevel" placeholder="Select log level" formControlName="logLevel" required>
+            <mat-select id="logLevel" placeholder="Select log level" [formField]="fields().logLevel">
                 @for (logLevel of LogLevel | enumToArray; track logLevel.value) {
                     <mat-option [value]="logLevel.key">{{ logLevel.value }}</mat-option>
                 }
             </mat-select>
-            @if (settingsFormErrors()?.logLevel) {
-                <mat-error>
-                    @if (settingsFormErrors()?.logLevel?.required) {
-                        Log level is required
-                    }
-                    @if (settingsFormErrors()?.logLevel?.min || settingsFormErrors()?.logLevel?.max) {
-                        Invalid value
-                    }
-                </mat-error>
+            @if (fields().logLevel().invalid()) {
+                <mat-error>{{ fields().logLevel().errors()[0].message }}</mat-error>
             }
         </mat-form-field>
         <i>Delta Times:</i>
-        <mat-checkbox formControlName="deltaTimeLogging">Bluetooth</mat-checkbox>
-        <mat-checkbox formControlName="logToSdCard">SdCard</mat-checkbox>
+        <mat-checkbox [formField]="fields().deltaTimeLogging">Bluetooth</mat-checkbox>
+        <mat-checkbox [formField]="fields().logToSdCard">SdCard</mat-checkbox>
     </form>
     <div class="erg-info flex-col">
         <span>Manufacturer: {{ deviceInfo().manufacturerName ?? "unknown" }} </span>

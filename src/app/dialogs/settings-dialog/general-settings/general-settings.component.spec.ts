@@ -2,7 +2,7 @@ import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { ReactiveFormsModule } from "@angular/forms";
+import { form } from "@angular/forms/signals";
 import { MatButtonToggleGroupHarness, MatButtonToggleHarness } from "@angular/material/button-toggle/testing";
 import { MatOptionHarness } from "@angular/material/core/testing";
 import { MatDialog } from "@angular/material/dialog";
@@ -13,18 +13,22 @@ import { of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BleServiceFlag, IDeviceInformation, LogLevel } from "../../../../common/ble.interfaces";
-import { Config, IRowerSettings } from "../../../../common/common.interfaces";
-import { ConfigManagerService } from "../../../../common/services/config-manager.service";
+import { Config, IGeneralConfig, IGeneralSettings } from "../../../../common/common.interfaces";
 import { FirmwareUpdateManagerService } from "../../../../common/services/ergometer/firmware-update-manager.service";
 import { deepMerge } from "../../../../common/utils/utility.functions";
 import { OtaDialogComponent } from "../../ota-settings-dialog/ota-dialog.component";
 
-import { GeneralSettingsComponent } from "./general-settings.component";
+import {
+    createGeneralSettingsModel,
+    GeneralSettingsComponent,
+    GeneralSettingsFields,
+    generalSettingsSchema,
+} from "./general-settings.component";
 
 describe("GeneralSettingsComponent", (): void => {
     let component: GeneralSettingsComponent;
     let fixture: ComponentFixture<GeneralSettingsComponent>;
-    let mockConfigManagerService: Pick<ConfigManagerService, "getGroup">;
+    let fields: GeneralSettingsFields;
     let mockSwUpdate: Pick<SwUpdate, "checkForUpdate" | "isEnabled">;
     let mockMatDialog: Pick<MatDialog, "open">;
     let mockFirmwareUpdateManagerService: Pick<
@@ -34,45 +38,13 @@ describe("GeneralSettingsComponent", (): void => {
 
     let isUpdateAvailableSignal: WritableSignal<undefined | boolean>;
 
-    const mockRowerSettings: IRowerSettings = {
-        generalSettings: {
-            logDeltaTimes: false,
-            logToSdCard: true,
-            bleServiceFlag: BleServiceFlag.CpsService,
-            logLevel: LogLevel.Info,
-            isRuntimeSettingsEnabled: true,
-            isCompiledWithDouble: false,
-        },
-        rowingSettings: {
-            machineSettings: {
-                flywheelInertia: 0.05,
-                magicConstant: 2.8,
-                sprocketRadius: 1.5,
-                impulsePerRevolution: 11,
-            },
-            sensorSignalSettings: {
-                rotationDebounceTime: 25,
-                rowingStoppedThreshold: 3000,
-            },
-            dragFactorSettings: {
-                goodnessOfFitThreshold: 0.96,
-                maxDragFactorRecoveryPeriod: 8,
-                dragFactorLowerThreshold: 90,
-                dragFactorUpperThreshold: 220,
-                dragCoefficientsArrayLength: 4,
-            },
-            strokeDetectionSettings: {
-                strokeDetectionType: 0,
-                impulseDataArrayLength: 500,
-                minimumPoweredTorque: 10,
-                minimumDragTorque: 1,
-                minimumRecoverySlopeMargin: 0.05,
-                minimumRecoverySlope: 0,
-                minimumRecoveryTime: 200,
-                minimumDriveTime: 300,
-                driveHandleForcesMaxCapacity: 500,
-            },
-        },
+    const mockDeviceSettings: IGeneralSettings = {
+        logDeltaTimes: false,
+        logToSdCard: true,
+        bleServiceFlag: BleServiceFlag.CpsService,
+        logLevel: LogLevel.Info,
+        isRuntimeSettingsEnabled: true,
+        isCompiledWithDouble: false,
     };
 
     const mockDeviceInfo: IDeviceInformation = {
@@ -82,12 +54,35 @@ describe("GeneralSettingsComponent", (): void => {
         hardwareRevision: "Rev 1",
     };
 
-    beforeEach(async (): Promise<void> => {
-        mockConfigManagerService = {
-            getGroup: vi.fn(),
-        };
-        vi.mocked(mockConfigManagerService.getGroup).mockReturnValue(new Config().general);
+    const createFields = (
+        generalConfig: IGeneralConfig = new Config().general,
+        deviceSettings: IGeneralSettings = mockDeviceSettings,
+        isConnected: boolean = true,
+    ): GeneralSettingsFields =>
+        TestBed.runInInjectionContext((): GeneralSettingsFields =>
+            form(
+                signal(createGeneralSettingsModel(generalConfig, deviceSettings)),
+                generalSettingsSchema({
+                    isConnected,
+                    isDeltaTimeLoggingSupported: deviceSettings.logDeltaTimes !== undefined,
+                    isLogToSdCardSupported: deviceSettings.logToSdCard !== undefined,
+                }),
+            ),
+        );
 
+    const createComponent = (
+        generalFields: GeneralSettingsFields,
+        isConnected: boolean = true,
+    ): ComponentFixture<GeneralSettingsComponent> => {
+        const created = TestBed.createComponent(GeneralSettingsComponent);
+        created.componentRef.setInput("fields", generalFields);
+        created.componentRef.setInput("deviceInfo", mockDeviceInfo);
+        created.componentRef.setInput("isConnected", isConnected);
+
+        return created;
+    };
+
+    beforeEach(async (): Promise<void> => {
         mockSwUpdate = {
             checkForUpdate: vi.fn(),
             isEnabled: true,
@@ -108,22 +103,17 @@ describe("GeneralSettingsComponent", (): void => {
         };
 
         await TestBed.configureTestingModule({
-            imports: [GeneralSettingsComponent, ReactiveFormsModule],
+            imports: [GeneralSettingsComponent],
             providers: [
-                { provide: ConfigManagerService, useValue: mockConfigManagerService },
                 { provide: SwUpdate, useValue: mockSwUpdate },
                 { provide: MatDialog, useValue: mockMatDialog },
                 { provide: FirmwareUpdateManagerService, useValue: mockFirmwareUpdateManagerService },
             ],
         }).compileComponents();
 
-        fixture = TestBed.createComponent(GeneralSettingsComponent);
+        fields = createFields();
+        fixture = createComponent(fields);
         component = fixture.componentInstance;
-
-        fixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-        fixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-        fixture.componentRef.setInput("isConnected", true);
-        // do not call whenStable here because some tests rely on ngOnInit not having been called yet
     });
 
     describe("as part of component creation", (): void => {
@@ -131,12 +121,22 @@ describe("GeneralSettingsComponent", (): void => {
             expect(component).toBeTruthy();
         });
 
+        it("should block native form submission", async (): Promise<void> => {
+            await fixture.whenStable();
+            const formElement: HTMLFormElement = fixture.nativeElement.querySelector("form");
+            const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
+
+            formElement.dispatchEvent(submitEvent);
+
+            expect(submitEvent.defaultPrevented).toBe(true);
+        });
+
         it("should initialize isGuiUpdateInProgress signal to false", (): void => {
             expect(component.isGuiUpdateInProgress()).toBe(false);
         });
 
-        it("should have valid form by default", (): void => {
-            expect(component.settingsForm.valid).toBe(true);
+        it("should have valid fields by default", (): void => {
+            expect(fields().valid()).toBe(true);
         });
 
         it("should expose enum types for template use", (): void => {
@@ -189,10 +189,7 @@ describe("GeneralSettingsComponent", (): void => {
                         undefined as unknown as ServiceWorkerContainer,
                     );
 
-                    localFixture = TestBed.createComponent(GeneralSettingsComponent);
-                    localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                    localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                    localFixture.componentRef.setInput("isConnected", true);
+                    localFixture = createComponent(createFields());
                     await localFixture.whenStable();
                 });
 
@@ -233,11 +230,8 @@ describe("GeneralSettingsComponent", (): void => {
                         {} as unknown as ServiceWorkerContainer,
                     );
 
-                    localFixture = TestBed.createComponent(GeneralSettingsComponent);
+                    localFixture = createComponent(createFields());
                     localLoader = TestbedHarnessEnvironment.loader(localFixture);
-                    localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                    localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                    localFixture.componentRef.setInput("isConnected", true);
                     await localFixture.whenStable();
 
                     guiUpdateDiv = Array.from<HTMLSpanElement>(
@@ -601,11 +595,8 @@ describe("GeneralSettingsComponent", (): void => {
                 beforeEach(async (): Promise<void> => {
                     vi.spyOn(navigator, "usb", "get").mockReturnValue({} as USB);
 
-                    localFixture = TestBed.createComponent(GeneralSettingsComponent);
+                    localFixture = createComponent(createFields());
                     localLoader = TestbedHarnessEnvironment.loader(localFixture);
-                    localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                    localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                    localFixture.componentRef.setInput("isConnected", true);
                     await localFixture.whenStable();
                 });
 
@@ -620,7 +611,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should display ANT option in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[formControlName="heartRateMonitor"]',
+                            selector: '[aria-label="Heart Rate Monitor"]',
                         }),
                     );
 
@@ -637,7 +628,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should have three options in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[formControlName="heartRateMonitor"]',
+                            selector: '[aria-label="Heart Rate Monitor"]',
                         }),
                     );
 
@@ -660,11 +651,8 @@ describe("GeneralSettingsComponent", (): void => {
                 beforeEach(async (): Promise<void> => {
                     vi.spyOn(navigator, "usb", "get").mockReturnValue(undefined as unknown as USB);
 
-                    localFixture = TestBed.createComponent(GeneralSettingsComponent);
+                    localFixture = createComponent(createFields());
                     localLoader = TestbedHarnessEnvironment.loader(localFixture);
-                    localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                    localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                    localFixture.componentRef.setInput("isConnected", true);
                     await localFixture.whenStable();
                 });
 
@@ -679,7 +667,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should not display ANT option in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[formControlName="heartRateMonitor"]',
+                            selector: '[aria-label="Heart Rate Monitor"]',
                         }),
                     );
 
@@ -696,7 +684,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should have only two options in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[formControlName="heartRateMonitor"]',
+                            selector: '[aria-label="Heart Rate Monitor"]',
                         }),
                     );
 
@@ -719,7 +707,7 @@ describe("GeneralSettingsComponent", (): void => {
             const loader = TestbedHarnessEnvironment.loader(fixture);
             const toggleGroup = await loader.getHarness(
                 MatButtonToggleGroupHarness.with({
-                    selector: '[formControlName="autoSession"]',
+                    selector: '[aria-label="Auto Session"]',
                 }),
             );
             const toggles = await toggleGroup.getToggles();
@@ -737,7 +725,7 @@ describe("GeneralSettingsComponent", (): void => {
             const loader = TestbedHarnessEnvironment.loader(fixture);
             const toggleGroup = await loader.getHarness(
                 MatButtonToggleGroupHarness.with({
-                    selector: '[formControlName="autoLap"]',
+                    selector: '[aria-label="Auto Lap"]',
                 }),
             );
             const toggles = await toggleGroup.getToggles();
@@ -751,13 +739,11 @@ describe("GeneralSettingsComponent", (): void => {
 
         it("should show distance preset select when autoLap is distance", async (): Promise<void> => {
             await fixture.whenStable();
-            component.settingsForm.controls.autoLap.setValue("distance");
+            fields.autoLap().value.set("distance");
             fixture.detectChanges();
 
             const loader = TestbedHarnessEnvironment.loader(fixture);
-            const select = await loader.getHarness(
-                MatSelectHarness.with({ selector: '[formControlName="autoLapValue"]' }),
-            );
+            const select = await loader.getHarness(MatSelectHarness.with({ selector: "#autoLapValue" }));
             await select.open();
             const options = await select.getOptions();
             const texts = await Promise.all(
@@ -770,13 +756,11 @@ describe("GeneralSettingsComponent", (): void => {
 
         it("should show time preset select when autoLap is time", async (): Promise<void> => {
             await fixture.whenStable();
-            component.settingsForm.controls.autoLap.setValue("time");
+            fields.autoLap().value.set("time");
             fixture.detectChanges();
 
             const loader = TestbedHarnessEnvironment.loader(fixture);
-            const select = await loader.getHarness(
-                MatSelectHarness.with({ selector: '[formControlName="autoLapValue"]' }),
-            );
+            const select = await loader.getHarness(MatSelectHarness.with({ selector: "#autoLapValue" }));
             await select.open();
             const options = await select.getOptions();
             const texts = await Promise.all(
@@ -789,216 +773,169 @@ describe("GeneralSettingsComponent", (): void => {
 
         it("should not show autoLapValue select when autoLap is off", async (): Promise<void> => {
             await fixture.whenStable();
-            component.settingsForm.controls.autoLap.setValue("off");
+            fields.autoLap().value.set("off");
             fixture.detectChanges();
 
             const loader = TestbedHarnessEnvironment.loader(fixture);
             const selects = await loader.getAllHarnesses(
-                MatSelectHarness.with({ selector: '[formControlName="autoLapValue"]' }),
+                MatSelectHarness.with({ selector: "#autoLapValue" }),
             );
             expect(selects).toHaveLength(0);
         });
     });
 
-    describe("as part of form initialization", (): void => {
-        it("should initialize form with correct default values from rowerSettings", async (): Promise<void> => {
-            await fixture.whenStable();
+    describe("as part of model creation", (): void => {
+        it("should map device settings into the model", (): void => {
+            const model = createGeneralSettingsModel(new Config().general, mockDeviceSettings);
 
-            expect(component.settingsForm.value.bleMode).toBe(BleServiceFlag.CpsService);
-            expect(component.settingsForm.value.logLevel).toBe(LogLevel.Info);
-            expect(component.settingsForm.value.deltaTimeLogging).toBe(false);
-            expect(component.settingsForm.value.logToSdCard).toBe(true);
-            expect(component.settingsForm.value.heartRateMonitor).toBe("off");
-            expect(component.settingsForm.value.autoSession).toBe("autoStart");
-            expect(component.settingsForm.value.autoLap).toBe("off");
-            expect(component.settingsForm.value.autoLapValue).toBe(500);
+            expect(model.bleMode).toBe(BleServiceFlag.CpsService);
+            expect(model.logLevel).toBe(LogLevel.Info);
+            expect(model.deltaTimeLogging).toBe(false);
+            expect(model.logToSdCard).toBe(true);
         });
 
-        it("should emit form validity on initialization", async (): Promise<void> => {
-            vi.spyOn(component.isFormValidChange, "emit");
-            await fixture.whenStable();
-
-            expect(component.isFormValidChange.emit).toHaveBeenCalledWith(true);
-        });
-
-        it("should retrieve heart rate monitor setting from ConfigManager", (): void => {
-            vi.mocked(mockConfigManagerService.getGroup).mockReturnValue(
-                deepMerge(new Config().general, { device: { heartRateMonitor: "ble" } }),
+        it("should map config settings into the model", (): void => {
+            const model = createGeneralSettingsModel(
+                deepMerge(new Config().general, {
+                    device: { heartRateMonitor: "ble" },
+                    session: { autoSession: "off", autoLap: "time", autoLapValue: 5 },
+                    intervalsIcu: { apiKey: "key", athleteId: "athlete", autoUploadEnabled: true },
+                }),
+                mockDeviceSettings,
             );
 
-            component.ngOnInit();
-
-            expect(mockConfigManagerService.getGroup).toHaveBeenCalledWith("general");
-            expect(component.settingsForm.value.heartRateMonitor).toBe("ble");
+            expect(model.heartRateMonitor).toBe("ble");
+            expect(model.autoSession).toBe("off");
+            expect(model.autoLap).toBe("time");
+            expect(model.autoLapValue).toBe(5);
+            expect(model.intervalsApiKey).toBe("key");
+            expect(model.intervalsAthleteId).toBe("athlete");
+            expect(model.intervalsAutoUpload).toBe(true);
         });
 
-        it("should retrieve autoSession setting from ConfigManager", (): void => {
-            vi.mocked(mockConfigManagerService.getGroup).mockReturnValue(
-                deepMerge(new Config().general, { session: { autoSession: "off" } }),
-            );
+        it("should fall back to false for logging flags the firmware does not report", (): void => {
+            const model = createGeneralSettingsModel(new Config().general, {
+                ...mockDeviceSettings,
+                logDeltaTimes: undefined,
+                logToSdCard: undefined,
+            });
 
-            component.ngOnInit();
-
-            expect(component.settingsForm.value.autoSession).toBe("off");
+            expect(model.deltaTimeLogging).toBe(false);
+            expect(model.logToSdCard).toBe(false);
         });
     });
 
-    describe("as part of form validation", (): void => {
-        it("should validate bleMode field", async (): Promise<void> => {
-            await fixture.whenStable();
-            const bleModeControl = component.settingsForm.controls.bleMode;
+    describe("as part of schema validation", (): void => {
+        it("should accept every bleMode option", (): void => {
+            fields.bleMode().value.set(BleServiceFlag.FtmsService);
 
-            bleModeControl.setValue(BleServiceFlag.CpsService);
-
-            expect(bleModeControl.valid).toBe(true);
-
-            bleModeControl.setValue(BleServiceFlag.FtmsService);
-
-            expect(bleModeControl.valid).toBe(true);
+            expect(fields.bleMode().valid()).toBe(true);
         });
 
-        it("should validate logLevel field", async (): Promise<void> => {
-            await fixture.whenStable();
-            const logLevelControl = component.settingsForm.controls.logLevel;
+        it("should accept log levels within bounds", (): void => {
+            fields.logLevel().value.set(LogLevel.Silent);
 
-            logLevelControl.setValue(LogLevel.Silent);
+            expect(fields.logLevel().valid()).toBe(true);
 
-            expect(logLevelControl.valid).toBe(true);
+            fields.logLevel().value.set(LogLevel.Verbose);
 
-            logLevelControl.setValue(LogLevel.Verbose);
-
-            expect(logLevelControl.valid).toBe(true);
+            expect(fields.logLevel().valid()).toBe(true);
         });
 
-        it("should validate heartRateMonitor field", (): void => {
-            const heartRateControl = component.settingsForm.controls.heartRateMonitor;
+        it("should reject a log level above the maximum", (): void => {
+            fields.logLevel().value.set(10 as LogLevel);
 
-            heartRateControl.setValue("off");
-            expect(heartRateControl.valid).toBe(true);
-
-            heartRateControl.setValue("ble");
-            expect(heartRateControl.valid).toBe(true);
-
-            heartRateControl.setValue("ant");
-            expect(heartRateControl.valid).toBe(true);
+            expect(fields.logLevel().valid()).toBe(false);
+            expect(fields.logLevel().errors()[0].kind).toBe("max");
         });
 
-        it("should update form validity when form value changes", async (): Promise<void> => {
-            vi.spyOn(component.isFormValidChange, "emit");
-
-            component.settingsForm.controls.bleMode.setValue(BleServiceFlag.FtmsService);
+        // material only projects mat-error once the control reports an error state, which needs the field touched
+        it("should render the log level error", async (): Promise<void> => {
+            fields.logLevel().value.set(10 as LogLevel);
+            fields.logLevel().markAsTouched();
+            fixture.detectChanges();
             await fixture.whenStable();
+            fixture.detectChanges();
 
-            expect(component.isFormValidChange.emit).toHaveBeenCalledWith(true);
+            const error: HTMLElement = fixture.nativeElement.querySelector("mat-error");
+
+            expect(error.textContent?.trim()).toBe("Invalid value");
         });
 
-        it("should emit false when form becomes invalid", async (): Promise<void> => {
-            await fixture.whenStable();
-            vi.spyOn(component.isFormValidChange, "emit");
-            component.settingsForm.controls.logLevel.setValue(10 as unknown as LogLevel);
-            await fixture.whenStable();
+        it("should mark autoLapValue required only while auto lap is on", (): void => {
+            expect(fields.autoLapValue().required()).toBe(false);
 
-            expect(component.isFormValidChange.emit).toHaveBeenCalledWith(false);
+            fields.autoLap().value.set("distance");
+
+            expect(fields.autoLapValue().required()).toBe(true);
         });
     });
 
-    describe("as part of form state management", (): void => {
-        it("should handle form value changes correctly", async (): Promise<void> => {
-            const newSettings = {
-                ...mockRowerSettings,
-                generalSettings: {
-                    ...mockRowerSettings.generalSettings,
-                    bleServiceFlag: BleServiceFlag.FtmsService,
-                    logLevel: LogLevel.Verbose,
-                },
-            };
+    describe("as part of field availability", (): void => {
+        describe("when connected", (): void => {
+            it("should enable the fields the firmware reports", (): void => {
+                expect(fields.logToSdCard().disabled()).toBe(false);
+                expect(fields.deltaTimeLogging().disabled()).toBe(false);
+                expect(fields.bleMode().disabled()).toBe(false);
+                expect(fields.logLevel().disabled()).toBe(false);
+            });
 
-            fixture.componentRef.setInput("rowerSettings", newSettings);
-            await fixture.whenStable();
+            it("should disable logging fields the firmware does not report", (): void => {
+                const partialFirmwareFields = createFields(new Config().general, {
+                    ...mockDeviceSettings,
+                    logToSdCard: undefined,
+                    logDeltaTimes: undefined,
+                });
 
-            expect(component.settingsForm.value.bleMode).toBe(BleServiceFlag.FtmsService);
-            expect(component.settingsForm.value.logLevel).toBe(LogLevel.Verbose);
+                expect(partialFirmwareFields.logToSdCard().disabled()).toBe(true);
+                expect(partialFirmwareFields.deltaTimeLogging().disabled()).toBe(true);
+            });
         });
 
-        it("before ngOnInit should have all controls disabled apart from heartRateMonitor", (): void => {
-            const controls = component.settingsForm.controls;
-            const keys: Array<keyof typeof controls> = [
-                "bleMode",
-                "logLevel",
-                "deltaTimeLogging",
-                "logToSdCard",
-            ];
-            for (const key of keys) {
-                expect(controls[key].disabled, `${key} should be disabled`).toBe(true);
-            }
-            expect(controls.heartRateMonitor.disabled).toBe(false);
+        describe("when not connected", (): void => {
+            let disconnectedFields: GeneralSettingsFields;
+
+            beforeEach((): void => {
+                disconnectedFields = createFields(new Config().general, mockDeviceSettings, false);
+            });
+
+            it("should disable every device backed field", (): void => {
+                expect(disconnectedFields.bleMode().disabled()).toBe(true);
+                expect(disconnectedFields.logLevel().disabled()).toBe(true);
+                expect(disconnectedFields.deltaTimeLogging().disabled()).toBe(true);
+                expect(disconnectedFields.logToSdCard().disabled()).toBe(true);
+            });
+
+            it("should keep the config backed fields editable", (): void => {
+                expect(disconnectedFields.heartRateMonitor().disabled()).toBe(false);
+                expect(disconnectedFields.autoSession().disabled()).toBe(false);
+                expect(disconnectedFields.autoLap().disabled()).toBe(false);
+            });
+        });
+    });
+
+    describe("onAutoLapModeChange method", (): void => {
+        it("should preset a distance when switching to distance", (): void => {
+            fields.autoLapValue().value.set(5);
+
+            component.onAutoLapModeChange("distance");
+
+            expect(fields.autoLapValue().value()).toBe(500);
+            expect(fields.autoLapValue().dirty()).toBe(true);
         });
 
-        describe("after ngOnInit", (): void => {
-            it("should always enable heartRateMonitor control", async (): Promise<void> => {
-                fixture.componentRef.setInput("isConnected", false);
-                fixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                await fixture.whenStable();
+        it("should preset a duration when switching to time", (): void => {
+            component.onAutoLapModeChange("time");
 
-                expect(component.settingsForm.controls.heartRateMonitor.enabled).toBe(true);
-            });
+            expect(fields.autoLapValue().value()).toBe(5);
+            expect(fields.autoLapValue().dirty()).toBe(true);
+        });
 
-            describe("when connected", (): void => {
-                beforeEach(async (): Promise<void> => {
-                    fixture.componentRef.setInput("isConnected", true);
-                    fixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                    await fixture.whenStable();
-                });
+        it("should leave the value alone when switching off", (): void => {
+            component.onAutoLapModeChange("off");
 
-                it("should enable controls with defined values", (): void => {
-                    expect(component.settingsForm.controls.logToSdCard.enabled).toBe(true);
-                    expect(component.settingsForm.controls.deltaTimeLogging.enabled).toBe(true);
-                    expect(component.settingsForm.controls.bleMode.enabled).toBe(true);
-                    expect(component.settingsForm.controls.logLevel.enabled).toBe(true);
-                });
-
-                it("should disable controls with undefined values", (): void => {
-                    const settingsWithUndefined = {
-                        ...mockRowerSettings,
-                        generalSettings: {
-                            ...mockRowerSettings.generalSettings,
-                            logToSdCard: undefined,
-                            logDeltaTimes: undefined,
-                        },
-                    };
-                    fixture.componentRef.setInput("rowerSettings", settingsWithUndefined);
-                    component.ngOnInit();
-                    expect(component.settingsForm.controls.logToSdCard.disabled).toBe(true);
-                    expect(component.settingsForm.controls.deltaTimeLogging.disabled).toBe(true);
-                });
-            });
-
-            describe("when not connected", (): void => {
-                beforeEach(async (): Promise<void> => {
-                    fixture.componentRef.setInput("isConnected", false);
-                    fixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                    await fixture.whenStable();
-                    component.ngOnInit();
-                });
-
-                it("should disable all controls except heartRateMonitor", (): void => {
-                    const controls = component.settingsForm.controls;
-                    const keys: Array<keyof typeof controls> = [
-                        "bleMode",
-                        "logLevel",
-                        "heartRateMonitor",
-                        "deltaTimeLogging",
-                        "logToSdCard",
-                    ];
-                    for (const key of keys) {
-                        if (key === "heartRateMonitor") {
-                            expect(controls[key].enabled, `${key} should be enabled`).toBe(true);
-                        } else {
-                            expect(controls[key].disabled, `${key} should be disabled`).toBe(true);
-                        }
-                    }
-                });
-            });
+            expect(fields.autoLapValue().value()).toBe(500);
+            expect(fields.autoLapValue().dirty()).toBe(false);
         });
     });
 
@@ -1232,107 +1169,26 @@ describe("GeneralSettingsComponent", (): void => {
         });
     });
 
-    describe("getForm method", (): void => {
-        it("should return the settings form", (): void => {
-            const form = component.getForm();
-
-            expect(form).toBe(component.settingsForm);
-        });
-
-        it("should return form with correct controls", (): void => {
-            const form = component.getForm();
-
-            expect(form.controls.bleMode).toBeDefined();
-            expect(form.controls.logLevel).toBeDefined();
-            expect(form.controls.heartRateMonitor).toBeDefined();
-            expect(form.controls.deltaTimeLogging).toBeDefined();
-            expect(form.controls.logToSdCard).toBeDefined();
-            expect(form.controls.intervalsApiKey).toBeDefined();
-            expect(form.controls.intervalsAthleteId).toBeDefined();
-            expect(form.controls.intervalsAutoUpload).toBeDefined();
-        });
-    });
-
     describe("Intervals.icu settings", (): void => {
-        describe("as part of form initialization", (): void => {
-            beforeEach(async (): Promise<void> => {
-                await fixture.whenStable();
-                fixture.detectChanges();
+        describe("as part of model creation", (): void => {
+            it("should initialize the intervals fields from config", (): void => {
+                expect(fields.intervalsApiKey().value()).toBe("");
+                expect(fields.intervalsAthleteId().value()).toBe("");
             });
 
-            it("should initialize API key from config", (): void => {
-                expect(component.settingsForm.controls.intervalsApiKey.value).toBe("");
-            });
-
-            it("should initialize athlete ID from config", (): void => {
-                expect(component.settingsForm.controls.intervalsAthleteId.value).toBe("");
-            });
-
-            it("should initialize auto-upload to disabled when API key is empty", (): void => {
-                expect(component.settingsForm.controls.intervalsAutoUpload.disabled).toBe(true);
-            });
-
-            it("should initialize with non-empty API key when config has one", (): void => {
-                vi.mocked(mockConfigManagerService.getGroup).mockReturnValue(
+            it("should initialize with a non-empty API key when config has one", (): void => {
+                const configuredFields = createFields(
                     deepMerge(new Config().general, { intervalsIcu: { apiKey: "existing-key" } }),
                 );
 
-                const localFixture = TestBed.createComponent(GeneralSettingsComponent);
-                localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                localFixture.componentRef.setInput("isConnected", true);
-
-                expect(localFixture.componentInstance.settingsForm.controls.intervalsApiKey.value).toBe(
-                    "existing-key",
-                );
+                expect(configuredFields.intervalsApiKey().value()).toBe("existing-key");
             });
         });
-
-        describe("hasApiKeyChanged method", (): void => {
-            it("should return false when API key has not changed", (): void => {
-                expect(component.hasApiKeyChanged()).toBe(false);
-            });
-
-            it("should return true when API key value is changed", (): void => {
-                component.settingsForm.controls.intervalsApiKey.setValue("new-key");
-
-                expect(component.hasApiKeyChanged()).toBe(true);
-            });
-
-            it("should return false when API key is reverted to original value", (): void => {
-                component.settingsForm.controls.intervalsApiKey.setValue("new-key");
-                component.settingsForm.controls.intervalsApiKey.setValue("");
-
-                expect(component.hasApiKeyChanged()).toBe(false);
-            });
-        });
-
-        describe("isFirstTimeSetup method", (): void => {
-            it("should return true when initial API key is empty", (): void => {
-                expect(component.isFirstTimeSetup()).toBe(true);
-            });
-
-            it("should return false when initial API key is non-empty", (): void => {
-                vi.mocked(mockConfigManagerService.getGroup).mockReturnValue(
-                    deepMerge(new Config().general, { intervalsIcu: { apiKey: "existing-key" } }),
-                );
-
-                const localFixture = TestBed.createComponent(GeneralSettingsComponent);
-                localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                localFixture.componentRef.setInput("isConnected", true);
-
-                expect(localFixture.componentInstance.isFirstTimeSetup()).toBe(false);
-            });
-        });
-
         describe("API key visibility toggle", (): void => {
             it("should start with API key hidden as password type", async (): Promise<void> => {
                 await fixture.whenStable();
 
-                const apiKeyInput: HTMLInputElement = fixture.nativeElement.querySelector(
-                    '[formControlName="intervalsApiKey"]',
-                );
+                const apiKeyInput: HTMLInputElement = fixture.nativeElement.querySelector("#intervalsApiKey");
 
                 expect(apiKeyInput.type).toBe("password");
             });
@@ -1346,9 +1202,7 @@ describe("GeneralSettingsComponent", (): void => {
                 toggleButton.click();
                 fixture.detectChanges();
 
-                const apiKeyInput: HTMLInputElement = fixture.nativeElement.querySelector(
-                    '[formControlName="intervalsApiKey"]',
-                );
+                const apiKeyInput: HTMLInputElement = fixture.nativeElement.querySelector("#intervalsApiKey");
 
                 expect(apiKeyInput.type).toBe("text");
             });
@@ -1368,9 +1222,7 @@ describe("GeneralSettingsComponent", (): void => {
                 hideButton.click();
                 fixture.detectChanges();
 
-                const apiKeyInput: HTMLInputElement = fixture.nativeElement.querySelector(
-                    '[formControlName="intervalsApiKey"]',
-                );
+                const apiKeyInput: HTMLInputElement = fixture.nativeElement.querySelector("#intervalsApiKey");
 
                 expect(apiKeyInput.type).toBe("password");
             });
@@ -1380,9 +1232,7 @@ describe("GeneralSettingsComponent", (): void => {
             it("should start with athlete ID section hidden", async (): Promise<void> => {
                 await fixture.whenStable();
 
-                const athleteIdInput = fixture.nativeElement.querySelector(
-                    '[formControlName="intervalsAthleteId"]',
-                );
+                const athleteIdInput = fixture.nativeElement.querySelector("#intervalsAthleteId");
 
                 expect(athleteIdInput).toBeNull();
             });
@@ -1396,9 +1246,7 @@ describe("GeneralSettingsComponent", (): void => {
                 toggleButton.click();
                 fixture.detectChanges();
 
-                const athleteIdInput = fixture.nativeElement.querySelector(
-                    '[formControlName="intervalsAthleteId"]',
-                );
+                const athleteIdInput = fixture.nativeElement.querySelector("#intervalsAthleteId");
 
                 expect(athleteIdInput).toBeTruthy();
             });
@@ -1418,69 +1266,45 @@ describe("GeneralSettingsComponent", (): void => {
                 hideButton.click();
                 fixture.detectChanges();
 
-                const athleteIdInput = fixture.nativeElement.querySelector(
-                    '[formControlName="intervalsAthleteId"]',
-                );
+                const athleteIdInput = fixture.nativeElement.querySelector("#intervalsAthleteId");
 
                 expect(athleteIdInput).toBeNull();
             });
         });
 
         describe("auto-upload toggle disabled state", (): void => {
-            it("should be disabled when API key is empty", async (): Promise<void> => {
-                await fixture.whenStable();
-
-                expect(component.settingsForm.controls.intervalsAutoUpload.disabled).toBe(true);
+            it("should be disabled when API key is empty", (): void => {
+                expect(fields.intervalsAutoUpload().disabled()).toBe(true);
             });
 
-            it("should be enabled when API key has value", async (): Promise<void> => {
-                vi.mocked(mockConfigManagerService.getGroup).mockReturnValue(
+            it("should be enabled when API key has value", (): void => {
+                const configuredFields = createFields(
                     deepMerge(new Config().general, { intervalsIcu: { apiKey: "my-key" } }),
                 );
 
-                const localFixture = TestBed.createComponent(GeneralSettingsComponent);
-                localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                localFixture.componentRef.setInput("isConnected", true);
-                await localFixture.whenStable();
-
-                expect(
-                    localFixture.componentInstance.settingsForm.controls.intervalsAutoUpload.disabled,
-                ).toBe(false);
+                expect(configuredFields.intervalsAutoUpload().disabled()).toBe(false);
             });
 
-            it("should become enabled when API key is entered", async (): Promise<void> => {
-                component.settingsForm.controls.intervalsApiKey.setValue("new-key");
-                await fixture.whenStable();
+            it("should become enabled when API key is entered", (): void => {
+                fields.intervalsApiKey().value.set("new-key");
 
-                expect(component.settingsForm.controls.intervalsAutoUpload.disabled).toBe(false);
+                expect(fields.intervalsAutoUpload().disabled()).toBe(false);
             });
 
-            it("should become disabled when API key is cleared", async (): Promise<void> => {
-                vi.mocked(mockConfigManagerService.getGroup).mockReturnValue(
+            it("should become disabled when API key is cleared", (): void => {
+                const configuredFields = createFields(
                     deepMerge(new Config().general, { intervalsIcu: { apiKey: "my-key" } }),
                 );
 
-                const localFixture = TestBed.createComponent(GeneralSettingsComponent);
-                localFixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                localFixture.componentRef.setInput("deviceInfo", mockDeviceInfo);
-                localFixture.componentRef.setInput("isConnected", true);
-                await localFixture.whenStable();
+                configuredFields.intervalsApiKey().value.set("");
 
-                localFixture.componentInstance.settingsForm.controls.intervalsApiKey.setValue("");
-                await localFixture.whenStable();
-
-                expect(
-                    localFixture.componentInstance.settingsForm.controls.intervalsAutoUpload.disabled,
-                ).toBe(true);
+                expect(configuredFields.intervalsAutoUpload().disabled()).toBe(true);
             });
 
-            it("should remain disabled after form enable when API key is empty", async (): Promise<void> => {
-                fixture.componentRef.setInput("isConnected", true);
-                fixture.componentRef.setInput("rowerSettings", mockRowerSettings);
-                await fixture.whenStable();
+            it("should stay disabled on a disconnected device when API key is empty", (): void => {
+                const disconnectedFields = createFields(new Config().general, mockDeviceSettings, false);
 
-                expect(component.settingsForm.controls.intervalsAutoUpload.disabled).toBe(true);
+                expect(disconnectedFields.intervalsAutoUpload().disabled()).toBe(true);
             });
         });
     });

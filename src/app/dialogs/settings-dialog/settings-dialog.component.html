@@ -7,10 +7,9 @@
     >
         <mat-tab label="General">
             <app-general-settings
-                [rowerSettings]="data.rowerSettings"
+                [fields]="settingsForm.general"
                 [deviceInfo]="data.deviceInfo"
                 [isConnected]="data.ergConnectionStatus.status === 'connected'"
-                (isFormValidChange)="onGeneralFormValidityChange($event)"
             >
             </app-general-settings>
         </mat-tab>

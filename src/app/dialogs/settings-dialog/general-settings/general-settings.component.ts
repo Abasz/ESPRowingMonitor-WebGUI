@@ -3,26 +3,25 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    effect,
     inject,
     input,
     InputSignal,
-    OnInit,
-    output,
-    OutputEmitterRef,
     Signal,
     signal,
     WritableSignal,
 } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
 import {
-    FormControl,
-    FormGroup,
-    NonNullableFormBuilder,
-    ReactiveFormsModule,
-    ValidationErrors,
-    Validators,
-} from "@angular/forms";
+    ChildFieldContext,
+    disabled,
+    FieldTree,
+    FormField,
+    FormRoot,
+    max,
+    min,
+    required,
+    SchemaFn,
+    SchemaPathTree,
+} from "@angular/forms/signals";
 import { MatIconButton } from "@angular/material/button";
 import { MatButtonToggle, MatButtonToggleGroup } from "@angular/material/button-toggle";
 import { MatCheckbox } from "@angular/material/checkbox";
@@ -35,7 +34,6 @@ import { MatSelect } from "@angular/material/select";
 import { MatSlideToggle } from "@angular/material/slide-toggle";
 import { MatTooltip } from "@angular/material/tooltip";
 import { SwUpdate } from "@angular/service-worker";
-import { map, startWith } from "rxjs";
 
 import {
     BleServiceFlag,
@@ -47,29 +45,82 @@ import {
     AutoLapMode,
     AutoSessionMode,
     HeartRateMonitorMode,
-    IRowerSettings,
-    IValidationErrors,
+    IGeneralConfig,
+    IGeneralSettings,
 } from "../../../../common/common.interfaces";
 import { versionInfo } from "../../../../common/data/version";
-import { ConfigManagerService } from "../../../../common/services/config-manager.service";
 import { FirmwareUpdateManagerService } from "../../../../common/services/ergometer/firmware-update-manager.service";
 import { EnumToArrayPipe } from "../../../../common/utils/enum-to-array.pipe";
-import { getValidationErrors } from "../../../../common/utils/utility.functions";
 import { OtaDialogComponent } from "../../ota-settings-dialog/ota-dialog.component";
 
-type GeneralSettingsFormGroup = FormGroup<{
-    bleMode: FormControl<BleServiceFlag>;
-    logLevel: FormControl<LogLevel>;
-    heartRateMonitor: FormControl<HeartRateMonitorMode>;
-    autoSession: FormControl<AutoSessionMode>;
-    autoLap: FormControl<AutoLapMode>;
-    autoLapValue: FormControl<number>;
-    deltaTimeLogging: FormControl<boolean>;
-    logToSdCard: FormControl<boolean>;
-    intervalsApiKey: FormControl<string>;
-    intervalsAthleteId: FormControl<string>;
-    intervalsAutoUpload: FormControl<boolean>;
-}>;
+export interface IGeneralSettingsModel {
+    bleMode: BleServiceFlag;
+    logLevel: LogLevel;
+    heartRateMonitor: HeartRateMonitorMode;
+    autoSession: AutoSessionMode;
+    autoLap: AutoLapMode;
+    autoLapValue: number;
+    deltaTimeLogging: boolean;
+    logToSdCard: boolean;
+    intervalsApiKey: string;
+    intervalsAthleteId: string;
+    intervalsAutoUpload: boolean;
+}
+
+export type GeneralSettingsFields = FieldTree<IGeneralSettingsModel>;
+
+export const createGeneralSettingsModel = (
+    general: IGeneralConfig,
+    deviceSettings: IGeneralSettings,
+): IGeneralSettingsModel => ({
+    bleMode: deviceSettings.bleServiceFlag,
+    logLevel: deviceSettings.logLevel,
+    heartRateMonitor: general.device.heartRateMonitor,
+    autoSession: general.session.autoSession,
+    autoLap: general.session.autoLap,
+    autoLapValue: general.session.autoLapValue,
+    deltaTimeLogging: deviceSettings.logDeltaTimes ?? false,
+    logToSdCard: deviceSettings.logToSdCard ?? false,
+    intervalsApiKey: general.intervalsIcu.apiKey,
+    intervalsAthleteId: general.intervalsIcu.athleteId,
+    intervalsAutoUpload: general.intervalsIcu.autoUploadEnabled,
+});
+
+export interface IGeneralSettingsSchemaOptions {
+    isConnected: boolean;
+    isDeltaTimeLoggingSupported: boolean;
+    isLogToSdCardSupported: boolean;
+}
+
+export const generalSettingsSchema =
+    (options: IGeneralSettingsSchemaOptions): SchemaFn<IGeneralSettingsModel> =>
+    (schemaPath: SchemaPathTree<IGeneralSettingsModel>): void => {
+        disabled(schemaPath.bleMode, { when: (): boolean => !options.isConnected });
+        disabled(schemaPath.logLevel, { when: (): boolean => !options.isConnected });
+
+        // a firmware that does not report a logging flag cannot be told to change it, so these two stay disabled even while connected
+        disabled(schemaPath.deltaTimeLogging, {
+            when: (): boolean => !options.isConnected || !options.isDeltaTimeLoggingSupported,
+        });
+        disabled(schemaPath.logToSdCard, {
+            when: (): boolean => !options.isConnected || !options.isLogToSdCardSupported,
+        });
+
+        // both selects are fed from a fixed option list, so these can never fail; they are here as REQUIRED metadata, which Material will render as the asterisk once it reads it from a signal form
+        required(schemaPath.logLevel, { message: "Log level is required" });
+        required(schemaPath.autoLapValue, {
+            when: (context: ChildFieldContext<number>): boolean =>
+                context.valueOf(schemaPath.autoLap) !== "off",
+        });
+
+        min(schemaPath.logLevel, LogLevel.Silent, { message: "Invalid value" });
+        max(schemaPath.logLevel, LogLevel.Verbose, { message: "Invalid value" });
+
+        disabled(schemaPath.intervalsAutoUpload, {
+            when: (context: ChildFieldContext<boolean>): boolean =>
+                context.valueOf(schemaPath.intervalsApiKey) === "",
+        });
+    };
 
 @Component({
     selector: "app-general-settings",
@@ -77,7 +128,8 @@ type GeneralSettingsFormGroup = FormGroup<{
     styleUrls: ["./general-settings.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        ReactiveFormsModule,
+        FormField,
+        FormRoot,
         MatFormField,
         MatLabel,
         MatSelect,
@@ -96,14 +148,12 @@ type GeneralSettingsFormGroup = FormGroup<{
         MatSlideToggle,
     ],
 })
-export class GeneralSettingsComponent implements OnInit {
+export class GeneralSettingsComponent {
     readonly firmwareUpdateManagerService: FirmwareUpdateManagerService = inject(
         FirmwareUpdateManagerService,
     );
     private readonly swUpdate: SwUpdate = inject(SwUpdate);
     private readonly dialog: MatDialog = inject(MatDialog);
-    private readonly fb: NonNullableFormBuilder = inject(NonNullableFormBuilder);
-    private readonly configManager: ConfigManagerService = inject(ConfigManagerService);
 
     readonly BleServiceFlag: typeof BleServiceFlag = BleServiceFlag;
     readonly BleServiceNames: typeof BleServiceNames = BleServiceNames;
@@ -112,7 +162,7 @@ export class GeneralSettingsComponent implements OnInit {
     readonly isAntSupported: boolean = "usb" in navigator && !!navigator.usb;
     readonly isServiceWorkerAvailable: boolean = "serviceWorker" in navigator && !!navigator.serviceWorker;
 
-    readonly rowerSettings: InputSignal<IRowerSettings> = input.required<IRowerSettings>();
+    readonly fields: InputSignal<GeneralSettingsFields> = input.required<GeneralSettingsFields>();
     readonly deviceInfo: InputSignal<IDeviceInformation> = input.required<IDeviceInformation>();
     readonly isSupportedDevice: Signal<boolean> = computed((): boolean => {
         const hardwareRevision = this.deviceInfo().hardwareRevision;
@@ -124,108 +174,8 @@ export class GeneralSettingsComponent implements OnInit {
     readonly showApiKey: WritableSignal<boolean> = signal<boolean>(false);
     readonly showAthleteId: WritableSignal<boolean> = signal<boolean>(false);
 
-    readonly isFormValidChange: OutputEmitterRef<boolean> = output<boolean>();
-
-    readonly settingsForm: GeneralSettingsFormGroup;
-    readonly settingsFormErrors: Signal<ValidationErrors | null>;
-
     readonly compileDate: Date = new Date(versionInfo.timeStamp);
     readonly firmwareReleaseUrl: string = FirmwareUpdateManagerService.FIRMWARE_RELEASE_URL;
-
-    private readonly previousApiKey: string;
-    private readonly apiKeyValue: Signal<string>;
-    private readonly formValueChanged: Signal<Partial<GeneralSettingsFormGroup["value"]>>;
-
-    constructor() {
-        this.settingsForm = this.fb.group({
-            bleMode: [{ value: BleServiceFlag.CpsService, disabled: true }],
-            logLevel: [{ value: LogLevel.Silent, disabled: true }, [Validators.min(0), Validators.max(6)]],
-            heartRateMonitor: [
-                this.configManager.getGroup("general").device.heartRateMonitor,
-                Validators.pattern(/^(off|ble|ant)$/),
-            ],
-            autoSession: [this.configManager.getGroup("general").session.autoSession],
-            autoLap: [this.configManager.getGroup("general").session.autoLap],
-            autoLapValue: [this.configManager.getGroup("general").session.autoLapValue],
-            deltaTimeLogging: [
-                {
-                    value: false,
-                    disabled: true,
-                },
-            ],
-            logToSdCard: [
-                {
-                    value: false,
-                    disabled: true,
-                },
-            ],
-            intervalsApiKey: [this.configManager.getGroup("general").intervalsIcu.apiKey],
-            intervalsAthleteId: [this.configManager.getGroup("general").intervalsIcu.athleteId],
-            intervalsAutoUpload: [this.configManager.getGroup("general").intervalsIcu.autoUploadEnabled],
-        });
-
-        this.previousApiKey = this.configManager.getGroup("general").intervalsIcu.apiKey;
-
-        this.apiKeyValue = toSignal(
-            this.settingsForm.controls.intervalsApiKey.valueChanges.pipe(
-                startWith(this.settingsForm.controls.intervalsApiKey.value),
-            ),
-            { initialValue: this.settingsForm.controls.intervalsApiKey.value },
-        );
-
-        effect((): void => {
-            this.settingsForm.controls.intervalsAutoUpload[this.apiKeyValue() ? "enable" : "disable"]();
-        });
-
-        this.settingsFormErrors = toSignal(
-            this.settingsForm.statusChanges.pipe(
-                startWith("INVALID"),
-                map((): IValidationErrors => getValidationErrors(this.settingsForm.controls)),
-            ),
-            { requireSync: true },
-        );
-
-        this.formValueChanged = toSignal(
-            this.settingsForm.valueChanges.pipe(startWith(this.settingsForm.value)),
-            {
-                requireSync: true,
-            },
-        );
-
-        effect((): void => {
-            this.formValueChanged();
-            this.isFormValidChange.emit(this.settingsForm.valid);
-        });
-    }
-
-    ngOnInit(): void {
-        const rowerSettings = this.rowerSettings();
-        const isConnected = this.isConnected();
-
-        this.settingsForm.patchValue({
-            bleMode: rowerSettings.generalSettings.bleServiceFlag,
-            logLevel: rowerSettings.generalSettings.logLevel,
-            heartRateMonitor: this.configManager.getGroup("general").device.heartRateMonitor,
-            autoSession: this.configManager.getGroup("general").session.autoSession,
-            autoLap: this.configManager.getGroup("general").session.autoLap,
-            autoLapValue: this.configManager.getGroup("general").session.autoLapValue,
-            deltaTimeLogging: rowerSettings.generalSettings.logDeltaTimes,
-            logToSdCard: rowerSettings.generalSettings.logToSdCard,
-        });
-
-        if (isConnected) {
-            this.settingsForm.enable();
-        }
-
-        this.settingsForm.controls.heartRateMonitor.enable();
-
-        if (rowerSettings.generalSettings.logDeltaTimes === undefined) {
-            this.settingsForm.controls.deltaTimeLogging.disable();
-        }
-        if (rowerSettings.generalSettings.logToSdCard === undefined) {
-            this.settingsForm.controls.logToSdCard.disable();
-        }
-    }
 
     async checkForUpdates(): Promise<void> {
         if (!this.swUpdate.isEnabled || this.isGuiUpdateInProgress()) {
@@ -269,25 +219,18 @@ export class GeneralSettingsComponent implements OnInit {
     onAutoLapModeChange(mode: AutoLapMode): void {
         switch (mode) {
             case "distance":
-                this.settingsForm.controls.autoLapValue.setValue(500);
+                this.setAutoLapValue(500);
                 break;
             case "time":
-                this.settingsForm.controls.autoLapValue.setValue(5);
+                this.setAutoLapValue(5);
                 break;
             default:
                 break;
         }
     }
 
-    hasApiKeyChanged(): boolean {
-        return this.settingsForm.controls.intervalsApiKey.value !== this.previousApiKey;
-    }
-
-    isFirstTimeSetup(): boolean {
-        return this.previousApiKey === "";
-    }
-
-    getForm(): GeneralSettingsFormGroup {
-        return this.settingsForm;
+    private setAutoLapValue(value: number): void {
+        this.fields().autoLapValue().value.set(value);
+        this.fields().autoLapValue().markAsDirty();
     }
 }

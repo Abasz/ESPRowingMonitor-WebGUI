@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { MatTabGroupHarness, MatTabHarness } from "@angular/material/tabs/testing";
+import { By } from "@angular/platform-browser";
 import { SwUpdate } from "@angular/service-worker";
 import { BehaviorSubject, EMPTY, of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +20,6 @@ import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
     createMockConfigManagerService,
     createMockDialogData,
-    createMockGeneralForm,
     createMockRowingForm,
     markFieldDirty,
     setupMockChildComponents,
@@ -125,7 +125,7 @@ describe("SettingsDialogComponent tabs", (): void => {
         const labels = await Promise.all(tabs.map((tab: MatTabHarness): Promise<string> => tab.getLabel()));
 
         expect(labels).toEqual(["General", "Display", "Rowing"]);
-        expect(component.generalSettings()).toBeInstanceOf(GeneralSettingsComponent);
+        expect(fixture.debugElement.query(By.directive(GeneralSettingsComponent))).not.toBeNull();
         expect(component.rowingSettings()).toBeInstanceOf(RowingSettingsComponent);
     });
 
@@ -149,16 +149,13 @@ describe("SettingsDialogComponent tabs", (): void => {
         component.onTabChange(2);
         expect(component.currentTabIndex()).toBe(2);
 
-        const generalForm = component.generalSettings().getForm();
-        const rowingForm = component.rowingSettings().getForm();
-        expect(generalForm.dirty).toBe(true);
-        expect(rowingForm.dirty).toBe(false);
+        expect(component.settingsForm.general().dirty()).toBe(true);
+        expect(component.rowingSettings().getForm().dirty).toBe(false);
     });
 
     it("should update save button state when switching", (): void => {
         setupMockChildComponents(component, true, true, false, true);
 
-        component.onGeneralFormValidityChange(true);
         component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(0);
@@ -181,7 +178,6 @@ describe("SettingsDialogComponent tabs", (): void => {
     it("should enable save button when display form is dirty", (): void => {
         setupMockChildComponents(component, false, false, false, true);
 
-        component.onGeneralFormValidityChange(false);
         component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(1);
@@ -189,9 +185,6 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should save display settings when form is dirty", async (): Promise<void> => {
-        vi.spyOn(component, "generalSettings").mockReturnValue({
-            getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
-        } as unknown as ReturnType<typeof component.generalSettings>);
         markFieldDirty(component.settingsForm.display.forceCurve.showPeakForceInTitle, false);
         vi.spyOn(component, "rowingSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
@@ -199,7 +192,6 @@ describe("SettingsDialogComponent tabs", (): void => {
             isProfileLoaded: false,
         } as unknown as ReturnType<typeof component.rowingSettings>);
 
-        component.onGeneralFormValidityChange(false);
         component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(1);
@@ -228,7 +220,6 @@ describe("SettingsDialogComponent tabs", (): void => {
 
     it("should maintain form validity state across tab switches", (): void => {
         setupMockChildComponents(component, true, true);
-        component.onGeneralFormValidityChange(true);
         component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(0);
@@ -254,7 +245,6 @@ describe("SettingsDialogComponent tabs", (): void => {
 
     it("should enable save on rowing tab when profile is loaded even with clean forms", (): void => {
         setupMockChildComponents(component, false, false, true, false);
-        component.onGeneralFormValidityChange(true);
         component.onRowingFormValidityChange(true);
 
         component.currentTabIndex.set(2);
@@ -263,7 +253,6 @@ describe("SettingsDialogComponent tabs", (): void => {
 
     it("should disable save on general tab when profile is loaded but forms are clean", (): void => {
         setupMockChildComponents(component, false, false, true, false);
-        component.onGeneralFormValidityChange(true);
         component.onRowingFormValidityChange(true);
 
         component.currentTabIndex.set(0);
@@ -272,7 +261,6 @@ describe("SettingsDialogComponent tabs", (): void => {
 
     it("should handle all three forms becoming dirty simultaneously", (): void => {
         setupMockChildComponents(component, true, true, false, true);
-        component.onGeneralFormValidityChange(true);
         component.onRowingFormValidityChange(true);
 
         component.currentTabIndex.set(0);

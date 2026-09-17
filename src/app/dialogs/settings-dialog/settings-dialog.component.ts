@@ -11,7 +11,7 @@ import {
     WritableSignal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { apply, FieldTree, form, SchemaPathTree } from "@angular/forms/signals";
+import { apply, FieldTree, form, SchemaFn, SchemaPathTree } from "@angular/forms/signals";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -48,7 +48,12 @@ import {
     DisplaySettingsComponent,
     displaySettingsSchema,
 } from "./display-settings/display-settings.component";
-import { GeneralSettingsComponent } from "./general-settings/general-settings.component";
+import {
+    createGeneralSettingsModel,
+    GeneralSettingsComponent,
+    generalSettingsSchema,
+    IGeneralSettingsModel,
+} from "./general-settings/general-settings.component";
 import { RowingSettingsComponent, RowingSettingsFormGroup } from "./rower-settings/rowing-settings.component";
 import { SettingsExportService } from "./settings-export.service";
 
@@ -65,12 +70,23 @@ enum SettingsTab {
 }
 
 interface ISettingsModel {
+    general: IGeneralSettingsModel;
     display: IDisplayConfig;
 }
 
-const settingsSchema = (schemaPath: SchemaPathTree<ISettingsModel>): void => {
-    apply(schemaPath.display, displaySettingsSchema);
-};
+const settingsSchema =
+    (data: ISettingsDialogData): SchemaFn<ISettingsModel> =>
+    (schemaPath: SchemaPathTree<ISettingsModel>): void => {
+        apply(
+            schemaPath.general,
+            generalSettingsSchema({
+                isConnected: data.ergConnectionStatus.status === "connected",
+                isDeltaTimeLoggingSupported: data.rowerSettings.generalSettings.logDeltaTimes !== undefined,
+                isLogToSdCardSupported: data.rowerSettings.generalSettings.logToSdCard !== undefined,
+            }),
+        );
+        apply(schemaPath.display, displaySettingsSchema);
+    };
 
 @Component({
     selector: "app-settings-dialog",
@@ -108,12 +124,15 @@ export class SettingsDialogComponent {
     readonly SettingsTab: typeof SettingsTab = SettingsTab;
 
     readonly rowingSettings: Signal<RowingSettingsComponent> = viewChild.required(RowingSettingsComponent);
-    readonly generalSettings: Signal<GeneralSettingsComponent> = viewChild.required(GeneralSettingsComponent);
 
     readonly settingsModel: WritableSignal<ISettingsModel> = signal<ISettingsModel>({
+        general: createGeneralSettingsModel(
+            this.configManager.getGroup("general"),
+            this.data.rowerSettings.generalSettings,
+        ),
         display: createDisplaySettingsModel(this.configManager.getGroup("display")),
     });
-    readonly settingsForm: FieldTree<ISettingsModel> = form(this.settingsModel, settingsSchema);
+    readonly settingsForm: FieldTree<ISettingsModel> = form(this.settingsModel, settingsSchema(this.data));
 
     readonly isSaveButtonEnabled: Signal<boolean> = computed((): boolean => {
         const currentTab = this.currentTabIndex();
@@ -134,11 +153,15 @@ export class SettingsDialogComponent {
 
     readonly currentTabIndex: WritableSignal<number> = signal<number>(0);
 
-    private readonly isGeneralFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
     private readonly isRowingFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
+    private readonly isGeneralFormSaveable: Signal<boolean> = computed(
+        (): boolean => this.settingsForm.general().valid() && this.settingsForm.general().dirty(),
+    );
     private readonly isDisplayFormSaveable: Signal<boolean> = computed(
         (): boolean => this.settingsForm.display().valid() && this.settingsForm.display().dirty(),
     );
+
+    private readonly previousApiKey: string = this.configManager.getGroup("general").intervalsIcu.apiKey;
 
     private isSaving: boolean = false;
 
@@ -166,10 +189,6 @@ export class SettingsDialogComponent {
                     await this.handleDialogClose();
                 }
             });
-    }
-
-    onGeneralFormValidityChange(isValid: boolean): void {
-        this.isGeneralFormSaveable.set(isValid && this.generalSettings().getForm().dirty);
     }
 
     onRowingFormValidityChange(isValid: boolean): void {
@@ -242,7 +261,7 @@ export class SettingsDialogComponent {
     async handleDialogClose(): Promise<void> {
         if (
             (!this.rowingSettings().getForm().dirty &&
-                !this.generalSettings().getForm().dirty &&
+                !this.settingsForm.general().dirty() &&
                 !this.settingsForm.display().dirty()) ||
             (await firstValueFrom(
                 this.snackBar
@@ -263,68 +282,65 @@ export class SettingsDialogComponent {
     }
 
     private async saveGeneralSettings(): Promise<void> {
-        const general = this.generalSettings();
-        const settingsForm = general.getForm();
+        const general = this.settingsForm.general;
 
-        if (settingsForm.controls.logLevel.dirty) {
-            await this.ergSettingsService.changeLogLevel(settingsForm.controls.logLevel.value);
+        if (general.logLevel().dirty()) {
+            await this.ergSettingsService.changeLogLevel(general.logLevel().value());
         }
 
-        if (settingsForm.controls.deltaTimeLogging.dirty) {
-            await this.ergSettingsService.changeDeltaTimeLogging(
-                settingsForm.controls.deltaTimeLogging.value,
-            );
+        if (general.deltaTimeLogging().dirty()) {
+            await this.ergSettingsService.changeDeltaTimeLogging(general.deltaTimeLogging().value());
         }
 
-        if (settingsForm.controls.logToSdCard.dirty) {
-            await this.ergSettingsService.changeLogToSdCard(settingsForm.controls.logToSdCard.value);
+        if (general.logToSdCard().dirty()) {
+            await this.ergSettingsService.changeLogToSdCard(general.logToSdCard().value());
         }
 
-        if (settingsForm.controls.bleMode.dirty) {
-            await this.ergSettingsService.changeBleServiceType(settingsForm.controls.bleMode.value);
+        if (general.bleMode().dirty()) {
+            await this.ergSettingsService.changeBleServiceType(general.bleMode().value());
         }
 
-        if (settingsForm.controls.heartRateMonitor.dirty) {
+        if (general.heartRateMonitor().dirty()) {
             this.configManager.setGroup("general", {
                 device: {
                     ...this.configManager.getGroup("general").device,
-                    heartRateMonitor: settingsForm.controls.heartRateMonitor.value,
+                    heartRateMonitor: general.heartRateMonitor().value(),
                 },
             });
         }
 
-        if (settingsForm.controls.autoSession.dirty) {
+        if (general.autoSession().dirty()) {
             this.configManager.setGroup("general", {
                 session: {
                     ...this.configManager.getGroup("general").session,
-                    autoSession: settingsForm.controls.autoSession.value,
+                    autoSession: general.autoSession().value(),
                 },
             });
         }
 
-        if (settingsForm.controls.autoLap.dirty || settingsForm.controls.autoLapValue.dirty) {
+        if (general.autoLap().dirty() || general.autoLapValue().dirty()) {
             this.configManager.setGroup("general", {
                 session: {
                     ...this.configManager.getGroup("general").session,
-                    autoLap: settingsForm.controls.autoLap.value,
-                    autoLapValue: settingsForm.controls.autoLapValue.value,
+                    autoLap: general.autoLap().value(),
+                    autoLapValue: general.autoLapValue().value(),
                 },
             });
         }
 
         if (
-            settingsForm.controls.intervalsApiKey.dirty ||
-            settingsForm.controls.intervalsAthleteId.dirty ||
-            settingsForm.controls.intervalsAutoUpload.dirty
+            general.intervalsApiKey().dirty() ||
+            general.intervalsAthleteId().dirty() ||
+            general.intervalsAutoUpload().dirty()
         ) {
-            const apiKey = settingsForm.controls.intervalsApiKey.value;
-            const hasApiKeyChanged = apiKey !== "" && general.hasApiKeyChanged();
+            const apiKey = general.intervalsApiKey().value();
+            const hasApiKeyChanged = apiKey !== "" && apiKey !== this.previousApiKey;
 
             this.configManager.setGroup("general", {
                 intervalsIcu: {
                     apiKey,
-                    athleteId: settingsForm.controls.intervalsAthleteId.value,
-                    autoUploadEnabled: settingsForm.controls.intervalsAutoUpload.getRawValue(),
+                    athleteId: general.intervalsAthleteId().value(),
+                    autoUploadEnabled: general.intervalsAutoUpload().value(),
                 },
             });
 
@@ -337,7 +353,7 @@ export class SettingsDialogComponent {
                 .pipe(take(1))
                 // eslint-disable-next-line rxjs-angular/prefer-takeuntil -- overlayRef.dispose() fires before afterClosed() emits, so takeUntilDestroyed would unsubscribe too early take(1) takes care of completing the observable after the first emission which on close
                 .subscribe((): void => {
-                    void this.openBulkUploadFlow(general.isFirstTimeSetup());
+                    void this.openBulkUploadFlow(this.previousApiKey === "");
                 });
         }
     }

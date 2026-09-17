@@ -32,19 +32,28 @@ export const markFieldDirty = <TValue>(field: () => FieldState<TValue>, value: T
     field().markAsDirty();
 };
 
-export interface IMockGeneralForm {
-    dirty: boolean;
-    controls: Record<
-        string,
-        {
-            dirty: boolean;
-            value: unknown;
-            getRawValue?: () => unknown;
-        }
-    >;
-    value: Record<string, unknown>;
-    getRawValue?: () => Record<string, unknown>;
-}
+/**
+ * Dirties every general field without changing a value, so a save pushes the config the dialog opened with.
+ */
+export const markGeneralFormDirty = (component: SettingsDialogComponent): void => {
+    const general = component.settingsForm.general;
+
+    for (const field of [
+        general.bleMode,
+        general.logLevel,
+        general.heartRateMonitor,
+        general.autoSession,
+        general.autoLap,
+        general.autoLapValue,
+        general.deltaTimeLogging,
+        general.logToSdCard,
+        general.intervalsApiKey,
+        general.intervalsAthleteId,
+        general.intervalsAutoUpload,
+    ]) {
+        field().markAsDirty();
+    }
+};
 
 export interface IMockRowingForm {
     dirty: boolean;
@@ -93,75 +102,6 @@ export const createMockConfigManagerService: (
     );
 
     return mockService;
-};
-
-export const createMockGeneralForm: (
-    dirty?: boolean,
-    controlValues?: Record<string, unknown>,
-) => IMockGeneralForm = (
-    dirty: boolean = false,
-    controlValues: Record<string, unknown> = {},
-): IMockGeneralForm => {
-    const defaultValues: Record<string, unknown> = {
-        logLevel: 1,
-        deltaTimeLogging: false,
-        logToSdCard: false,
-        bleMode: 0,
-        heartRateMonitor: "none",
-        autoSession: "autoStart",
-        autoLap: "off",
-        autoLapValue: 500,
-        intervalsApiKey: "",
-        intervalsAthleteId: "",
-        intervalsAutoUpload: false,
-    };
-
-    const controls: Record<
-        string,
-        {
-            dirty: boolean;
-            value: unknown;
-            getRawValue?: () => unknown;
-        }
-    > = {};
-
-    Object.keys(defaultValues).forEach((key: string): void => {
-        const spec = controlValues[key];
-        const isSpecObject = spec !== null && typeof spec === "object" && "value" in spec;
-        const controlValue = isSpecObject ? (spec as { value: unknown }).value : (spec ?? defaultValues[key]);
-        const isControlDirty = isSpecObject ? ((spec as { dirty?: boolean }).dirty ?? dirty) : dirty;
-
-        const control: { dirty: boolean; value: unknown; getRawValue?: () => unknown } = {
-            dirty: isControlDirty,
-            value: controlValue,
-        };
-
-        if (key.startsWith("intervals")) {
-            control.getRawValue = (): unknown => control.value;
-        }
-
-        controls[key] = control;
-    });
-
-    const defaultControlValues = Object.keys(defaultValues).reduce(
-        (acc: Record<string, unknown>, key: string): Record<string, unknown> => {
-            const spec = controlValues[key];
-            const isSpecObject = spec !== null && typeof spec === "object" && "value" in spec;
-            acc[key] = isSpecObject ? (spec as { value: unknown }).value : (spec ?? defaultValues[key]);
-
-            return acc;
-        },
-        {},
-    );
-
-    const form = {
-        dirty,
-        controls,
-        value: defaultControlValues,
-        getRawValue: (): Record<string, unknown> => defaultControlValues,
-    };
-
-    return form as IMockGeneralForm;
 };
 
 export const createMockRowingForm: (
@@ -297,7 +237,7 @@ export const createMockDialogData = (): {
 });
 
 /**
- * Sets up mock child components (generalSettings, rowingSettings) and the display slice of the dialog's own form
+ * Mocks the rowing child component and dirties the general and display slices of the dialog's own form
  */
 export const setupMockChildComponents: (
     component: SettingsDialogComponent,
@@ -305,27 +245,22 @@ export const setupMockChildComponents: (
     rowingFormDirty?: boolean,
     isProfileLoaded?: boolean,
     displayFormDirty?: boolean,
-    hasApiKeyChanged?: boolean,
-    isFirstTimeSetup?: boolean,
 ) => void = (
     component: SettingsDialogComponent,
     generalFormDirty: boolean = false,
     rowingFormDirty: boolean = false,
     isProfileLoaded: boolean = false,
     displayFormDirty: boolean = false,
-    hasApiKeyChanged: boolean = false,
-    isFirstTimeSetup: boolean = true,
 ): void => {
-    const mockGeneralForm = createMockGeneralForm(generalFormDirty);
     const mockRowingForm = createMockRowingForm(rowingFormDirty);
 
-    vi.spyOn(component, "generalSettings").mockReturnValue({
-        getForm: vi.fn().mockReturnValue(mockGeneralForm),
-        hasApiKeyChanged: vi.fn().mockReturnValue(hasApiKeyChanged),
-        isFirstTimeSetup: vi.fn().mockReturnValue(isFirstTimeSetup),
-    } as unknown as ReturnType<typeof component.generalSettings>);
+    // clears dirty and touched only, so values an earlier call wrote survive as pristine
+    component.settingsForm.general().reset();
+    component.settingsForm.display().reset();
 
-    component.onGeneralFormValidityChange(true);
+    if (generalFormDirty) {
+        markGeneralFormDirty(component);
+    }
 
     if (displayFormDirty) {
         markFieldDirty(component.settingsForm.display.forceCurve.showGridLines, false);
@@ -338,22 +273,6 @@ export const setupMockChildComponents: (
     } as unknown as ReturnType<typeof component.rowingSettings>);
 
     component.onRowingFormValidityChange(true);
-};
-
-/**
- * Sets up a clean (non-dirty, invalid) general form and sets currentTabIndex to rowing tab (2)
- */
-export const setupCleanGeneralForm: (component: SettingsDialogComponent) => void = (
-    component: SettingsDialogComponent,
-): void => {
-    vi.spyOn(component, "generalSettings").mockReturnValue({
-        getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
-        hasApiKeyChanged: vi.fn().mockReturnValue(false),
-        isFirstTimeSetup: vi.fn().mockReturnValue(true),
-    } as unknown as ReturnType<typeof component.generalSettings>);
-
-    component.onGeneralFormValidityChange(false);
-    component.currentTabIndex.set(2);
 };
 
 // ─── Shared mock factories ────────────────────────────────────────────────────
@@ -470,6 +389,8 @@ export interface ISettingsDialogTestBedOptions {
     extraProviders?: Array<Provider>;
     /** Providers injected via overrideComponent for component-level tokens (e.g. SettingsExportService) */
     componentProviders?: Array<Provider>;
+    /** Overrides applied to the config the mocked ConfigManagerService serves */
+    config?: DeepPartial<Config>;
 }
 
 export interface ISettingsDialogTestBedResult {
@@ -503,7 +424,7 @@ export const createSettingsDialogTestBed = async (
 
     const mockDialogData = createMockDialogData();
     const mockMatDialogRef = createMockMatDialogRef();
-    const mockConfigManagerService = createMockConfigManagerService();
+    const mockConfigManagerService = createMockConfigManagerService(createMockConfig(options.config));
     const mockDataRecorderService = createMockDataRecorderService();
     const mockErgSettingsService = createMockErgSettingsService();
     const mockErgConnectionService = createMockErgConnectionService(mockDialogData.ergConnectionStatus);

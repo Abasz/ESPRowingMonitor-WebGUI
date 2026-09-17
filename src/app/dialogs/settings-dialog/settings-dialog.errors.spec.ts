@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
-    createMockGeneralForm,
     createMockRowingForm,
     createSettingsDialogTestBed,
     ISettingsDialogTestBedResult,
@@ -27,17 +26,13 @@ describe("SettingsDialogComponent error handling", (): void => {
         it("should be handled gracefully when saving general settings", async (): Promise<void> => {
             mockErgSettingsService.changeLogLevel = vi.fn().mockRejectedValue(new Error("Service error"));
 
-            const mockGeneralForm = createMockGeneralForm(true, {
-                logLevel: 2,
-                deltaTimeLogging: true,
-                logToSdCard: true,
-                bleMode: 1,
-                heartRateMonitor: "ant",
-            });
+            const general = component.settingsForm.general;
+            markFieldDirty(general.logLevel, 2);
+            markFieldDirty(general.deltaTimeLogging, true);
+            markFieldDirty(general.logToSdCard, true);
+            markFieldDirty(general.bleMode, 1);
+            markFieldDirty(general.heartRateMonitor, "ant");
 
-            vi.spyOn(component, "generalSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockGeneralForm),
-            } as unknown as ReturnType<typeof component.generalSettings>);
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(
                     createMockRowingForm(false, {
@@ -51,7 +46,6 @@ describe("SettingsDialogComponent error handling", (): void => {
                 isProfileLoaded: false,
             } as unknown as ReturnType<typeof component.rowingSettings>);
 
-            component.onGeneralFormValidityChange(true);
             component.onRowingFormValidityChange(false);
 
             const mockSnackBarRef = {
@@ -89,19 +83,13 @@ describe("SettingsDialogComponent error handling", (): void => {
                     strokeDetectionSettings: { minimumPoweredTorque: 0.02 },
                 });
 
-                const generalSettingsSpy = vi.fn().mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
-                } as unknown as ReturnType<typeof component.generalSettings>);
-
                 const rowingSettingsSpy = vi.fn().mockReturnValue({
                     getForm: vi.fn().mockReturnValue(mockRowingForm),
                     saveAsCustomProfile: vi.fn(),
                 } as unknown as ReturnType<typeof component.rowingSettings>);
 
-                (component as unknown as Record<string, unknown>).generalSettings = generalSettingsSpy;
                 (component as unknown as Record<string, unknown>).rowingSettings = rowingSettingsSpy;
 
-                component.onGeneralFormValidityChange(false);
                 component.onRowingFormValidityChange(true);
 
                 component.currentTabIndex.set(2);
@@ -115,9 +103,6 @@ describe("SettingsDialogComponent error handling", (): void => {
                 throw new Error("Local storage error");
             });
 
-            vi.spyOn(component, "generalSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(createMockGeneralForm(false)),
-            } as unknown as ReturnType<typeof component.generalSettings>);
             markFieldDirty(component.settingsForm.display.general.unitSystem, "imperial");
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
@@ -125,7 +110,6 @@ describe("SettingsDialogComponent error handling", (): void => {
                 isProfileLoaded: false,
             } as unknown as ReturnType<typeof component.rowingSettings>);
 
-            component.onGeneralFormValidityChange(false);
             component.onRowingFormValidityChange(false);
 
             component.currentTabIndex.set(1);
@@ -138,23 +122,18 @@ describe("SettingsDialogComponent error handling", (): void => {
                 .fn()
                 .mockRejectedValue(new Error("General save failed"));
 
-            const mockGeneralForm = createMockGeneralForm(true, {
-                logLevel: 2,
-            });
             const mockRowingForm = createMockRowingForm(true, {
                 machineSettings: { flywheelInertia: 0.06 },
             });
 
-            vi.spyOn(component, "generalSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockGeneralForm),
-            } as unknown as ReturnType<typeof component.generalSettings>);
+            markFieldDirty(component.settingsForm.general.logLevel, 2);
+
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(mockRowingForm),
                 saveAsCustomProfile: vi.fn(),
                 isProfileLoaded: false,
             } as unknown as ReturnType<typeof component.rowingSettings>);
 
-            component.onGeneralFormValidityChange(true);
             component.onRowingFormValidityChange(true);
 
             const mockSnackBarRef = {
@@ -174,20 +153,14 @@ describe("SettingsDialogComponent error handling", (): void => {
                 .fn()
                 .mockRejectedValue(new Error("BLE service change failed"));
 
-            const mockGeneralForm = createMockGeneralForm(true, {
-                bleMode: 1,
-            });
+            markFieldDirty(component.settingsForm.general.bleMode, 1);
 
-            vi.spyOn(component, "generalSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockGeneralForm),
-            } as unknown as ReturnType<typeof component.generalSettings>);
             vi.spyOn(component, "rowingSettings").mockReturnValue({
                 getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
                 saveAsCustomProfile: vi.fn(),
                 isProfileLoaded: false,
             } as unknown as ReturnType<typeof component.rowingSettings>);
 
-            component.onGeneralFormValidityChange(true);
             component.onRowingFormValidityChange(false);
 
             component.currentTabIndex.set(0);
