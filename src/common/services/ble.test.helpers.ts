@@ -444,9 +444,9 @@ export const createMockStrokeSettingsDataView = (
     strokeDetectionType: number = 1,
     impulseDataArrayLength: number = 8,
     isCompiledWithDouble: boolean = true,
-    includeDeprecatedField: boolean = false,
+    usesUnsupportedLegacyLayout: boolean = false,
 ): DataView => {
-    const buffer = new ArrayBuffer(includeDeprecatedField ? 15 : 11);
+    const buffer = new ArrayBuffer(usesUnsupportedLegacyLayout ? 15 : 11);
     const dataView = new DataView(buffer);
 
     // byte 0: strokeDetectionType (2 bits) + impulseDataArrayLength (5 bits) + isCompiledWithDouble (1 bit)
@@ -460,8 +460,7 @@ export const createMockStrokeSettingsDataView = (
     dataView.setUint16(1, Math.round(0.15 * 10000), true); // minimumPoweredTorque
     dataView.setUint16(3, Math.round(0.05 * 10000), true); // minimumDragTorque
 
-    if (!includeDeprecatedField) {
-        // new format without minimumRecoverySlopeMargin
+    if (!usesUnsupportedLegacyLayout) {
         dataView.setInt16(5, Math.round(-0.1 * 1000), true); // minimumRecoverySlope
 
         const minimumRecoveryTime = 200;

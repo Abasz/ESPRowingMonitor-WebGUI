@@ -129,6 +129,25 @@ describe("SettingsDialogComponent tabs", (): void => {
         expect(component.rowingSettings()).toBeInstanceOf(RowingSettingsComponent);
     });
 
+    describe("Rowing tab availability", (): void => {
+        const getRowingTab = async (): Promise<MatTabHarness> =>
+            TestbedHarnessEnvironment.loader(fixture).getHarness(MatTabHarness.with({ label: "Rowing" }));
+
+        it("should disable the Rowing tab when the device does not report runtime settings", async (): Promise<void> => {
+            component.data.rowerSettings.generalSettings.isRuntimeSettingsEnabled = undefined;
+            fixture.detectChanges();
+
+            expect(await (await getRowingTab()).isDisabled()).toBe(true);
+        });
+
+        it("should enable the Rowing tab when the device reports runtime settings", async (): Promise<void> => {
+            component.data.rowerSettings.generalSettings.isRuntimeSettingsEnabled = false;
+            fixture.detectChanges();
+
+            expect(await (await getRowingTab()).isDisabled()).toBe(false);
+        });
+    });
+
     it("should update currentTabIndex when onTabChange is called", (): void => {
         expect(component.currentTabIndex()).toBe(0);
 

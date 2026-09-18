@@ -53,7 +53,6 @@ describe("RowingSettingsComponent", (): void => {
                 impulseDataArrayLength: 6,
                 minimumPoweredTorque: 0.01,
                 minimumDragTorque: 0.005,
-                minimumRecoverySlopeMargin: 0.05,
                 minimumRecoverySlope: 0.1,
                 minimumRecoveryTime: 400,
                 minimumDriveTime: 200,
@@ -88,7 +87,6 @@ describe("RowingSettingsComponent", (): void => {
                 impulseDataArrayLength: 8,
                 minimumPoweredTorque: 0.02,
                 minimumDragTorque: 0.01,
-                minimumRecoverySlopeMargin: 0.1,
                 minimumRecoverySlope: 0.2,
                 minimumRecoveryTime: 500,
                 minimumDriveTime: 250,
@@ -275,19 +273,6 @@ describe("RowingSettingsComponent", (): void => {
 
                 expect(minimumRecoverySlope.disabled).toBe(true);
             });
-
-            it("should enable minimumRecoverySlopeMargin field when value is not NaN", (): void => {
-                const minimumRecoverySlopeMargin =
-                    component.settingsForm.controls.strokeDetectionSettings.controls
-                        .minimumRecoverySlopeMargin;
-
-                component.settingsForm.controls.strokeDetectionSettings.controls.strokeDetectionType.setValue(
-                    StrokeDetectionType.Torque,
-                );
-
-                // legacy firmware has non-NaN value, so field should be enabled
-                expect(minimumRecoverySlopeMargin.enabled).toBe(true);
-            });
         });
 
         describe("when strokeDetectionType is set to Slope", (): void => {
@@ -303,19 +288,6 @@ describe("RowingSettingsComponent", (): void => {
                 await fixture.whenStable();
                 expect(minimumRecoverySlope.enabled).toBe(true);
             });
-
-            it("should disable minimumRecoverySlopeMargin field", async (): Promise<void> => {
-                const minimumRecoverySlopeMargin =
-                    component.settingsForm.controls.strokeDetectionSettings.controls
-                        .minimumRecoverySlopeMargin;
-
-                component.settingsForm.controls.strokeDetectionSettings.controls.strokeDetectionType.setValue(
-                    StrokeDetectionType.Slope,
-                );
-
-                await fixture.whenStable();
-                expect(minimumRecoverySlopeMargin.disabled).toBe(true);
-            });
         });
 
         it("should not change field states when isRuntimeSettingsEnabled is false", async (): Promise<void> => {
@@ -328,58 +300,13 @@ describe("RowingSettingsComponent", (): void => {
 
             const minimumRecoverySlope =
                 component.settingsForm.controls.strokeDetectionSettings.controls.minimumRecoverySlope;
-            const minimumRecoverySlopeMargin =
-                component.settingsForm.controls.strokeDetectionSettings.controls.minimumRecoverySlopeMargin;
-
             const isInitialRecoverySlopeState = minimumRecoverySlope.disabled;
-
-            const isInitialRecoverySlopeMarginState = minimumRecoverySlopeMargin.disabled;
 
             component.settingsForm.controls.strokeDetectionSettings.controls.strokeDetectionType.setValue(
                 StrokeDetectionType.Slope,
             );
 
             expect(minimumRecoverySlope.disabled).toBe(isInitialRecoverySlopeState);
-            expect(minimumRecoverySlopeMargin.disabled).toBe(isInitialRecoverySlopeMarginState);
-        });
-
-        describe("minimumRecoverySlopeMargin with new firmware (NaN value)", (): void => {
-            beforeEach(async (): Promise<void> => {
-                const newFirmwareSettings = {
-                    ...mockRowerSettings,
-                    generalSettings: {
-                        ...mockRowerSettings.generalSettings,
-                        isRuntimeSettingsEnabled: true,
-                    },
-                    rowingSettings: {
-                        ...mockRowerSettings.rowingSettings,
-                        strokeDetectionSettings: {
-                            ...mockRowerSettings.rowingSettings.strokeDetectionSettings,
-                            minimumRecoverySlopeMargin: NaN,
-                        },
-                    },
-                };
-                fixture.componentRef.setInput("rowerSettings", newFirmwareSettings);
-                fixture.componentRef.setInput("isConnected", true);
-                await fixture.whenStable();
-            });
-
-            it("should always disable minimumRecoverySlopeMargin field when value is NaN", (): void => {
-                const minimumRecoverySlopeMargin =
-                    component.settingsForm.controls.strokeDetectionSettings.controls
-                        .minimumRecoverySlopeMargin;
-
-                // even with Torque mode, field should be disabled for new firmware
-                component.settingsForm.controls.strokeDetectionSettings.controls.strokeDetectionType.setValue(
-                    StrokeDetectionType.Torque,
-                );
-
-                expect(minimumRecoverySlopeMargin.disabled).toBe(true);
-            });
-
-            it("should return false for showMinimumRecoverySlopeMargin signal", (): void => {
-                expect(component.showMinimumRecoverySlopeMargin()).toBe(false);
-            });
         });
     });
 
@@ -446,111 +373,6 @@ describe("RowingSettingsComponent", (): void => {
 
                 expect(component.isProfileLoaded).toBe(true);
             });
-
-            describe("minimumRecoverySlopeMargin handling for different firmware/profile combinations", (): void => {
-                it("should use NaN when current firmware has NaN (new firmware)", async (): Promise<void> => {
-                    const newFirmwareSettings = {
-                        ...mockRowerSettings,
-                        generalSettings: {
-                            ...mockRowerSettings.generalSettings,
-                            isRuntimeSettingsEnabled: true,
-                        },
-                        rowingSettings: {
-                            ...mockRowerSettings.rowingSettings,
-                            strokeDetectionSettings: {
-                                ...mockRowerSettings.rowingSettings.strokeDetectionSettings,
-                                minimumRecoverySlopeMargin: NaN,
-                            },
-                        },
-                    };
-                    fixture.componentRef.setInput("rowerSettings", newFirmwareSettings);
-
-                    component.loadProfile("test-profile");
-
-                    const loadedValue =
-                        component.settingsForm.getRawValue().strokeDetectionSettings
-                            .minimumRecoverySlopeMargin;
-                    expect(Number.isNaN(loadedValue)).toBe(true);
-                });
-
-                it("should use 0 when current firmware has valid number (legacy) but profile has NaN (from new firmware)", async (): Promise<void> => {
-                    const legacyFirmwareSettings = {
-                        ...mockRowerSettings,
-                        generalSettings: {
-                            ...mockRowerSettings.generalSettings,
-                            isRuntimeSettingsEnabled: true,
-                        },
-                    };
-                    fixture.componentRef.setInput("rowerSettings", legacyFirmwareSettings);
-                    await fixture.whenStable();
-
-                    const newFirmwareProfile: ProfileData = {
-                        ...mockProfileData,
-                        settings: {
-                            ...mockProfileData.settings,
-                            strokeDetectionSettings: {
-                                ...mockProfileData.settings.strokeDetectionSettings,
-                                minimumRecoverySlopeMargin: NaN,
-                            },
-                        },
-                    };
-                    vi.mocked(mockRowingProfileService.getProfile).mockReturnValue(newFirmwareProfile);
-
-                    component.loadProfile("test-profile");
-
-                    const loadedValue =
-                        component.settingsForm.value.strokeDetectionSettings?.minimumRecoverySlopeMargin;
-                    expect(loadedValue).toBe(0);
-                });
-
-                it("should use 0 when current firmware has valid number (legacy) but profile has undefined (from JSON)", async (): Promise<void> => {
-                    const legacyFirmwareSettings = {
-                        ...mockRowerSettings,
-                        generalSettings: {
-                            ...mockRowerSettings.generalSettings,
-                            isRuntimeSettingsEnabled: true,
-                        },
-                    };
-                    fixture.componentRef.setInput("rowerSettings", legacyFirmwareSettings);
-                    await fixture.whenStable();
-
-                    const profileWithUndefined: ProfileData = {
-                        ...mockProfileData,
-                        settings: {
-                            ...mockProfileData.settings,
-                            strokeDetectionSettings: {
-                                ...mockProfileData.settings.strokeDetectionSettings,
-                                minimumRecoverySlopeMargin: undefined as unknown as number,
-                            },
-                        },
-                    };
-                    vi.mocked(mockRowingProfileService.getProfile).mockReturnValue(profileWithUndefined);
-
-                    component.loadProfile("test-profile");
-
-                    const loadedValue =
-                        component.settingsForm.value.strokeDetectionSettings?.minimumRecoverySlopeMargin;
-                    expect(loadedValue).toBe(0);
-                });
-
-                it("should use profile value when both current firmware and profife have valid numbers (legacy)", async (): Promise<void> => {
-                    const legacyFirmwareSettings = {
-                        ...mockRowerSettings,
-                        generalSettings: {
-                            ...mockRowerSettings.generalSettings,
-                            isRuntimeSettingsEnabled: true,
-                        },
-                    };
-                    fixture.componentRef.setInput("rowerSettings", legacyFirmwareSettings);
-                    await fixture.whenStable();
-
-                    component.loadProfile("test-profile");
-
-                    const loadedValue =
-                        component.settingsForm.value.strokeDetectionSettings?.minimumRecoverySlopeMargin;
-                    expect(loadedValue).toBe(0.1); // from mockProfileData
-                });
-            });
         });
     });
 
@@ -596,49 +418,6 @@ describe("RowingSettingsComponent", (): void => {
                     "test-profile": mockProfileData,
                     [CUSTOM_PROFILE_KEY]: mockProfileData,
                 });
-            });
-
-            it("should omit minimumRecoverySlopeMargin property when value is NaN (for JSON serialization)", (): void => {
-                component.settingsForm.markAsDirty();
-                vi.spyOn(component.settingsForm, "getRawValue").mockReturnValue({
-                    machineSettings: mockProfileData.settings.machineSettings,
-                    sensorSignalSettings: mockProfileData.settings.sensorSignalSettings,
-                    dragFactorSettings: mockProfileData.settings.dragFactorSettings,
-                    strokeDetectionSettings: {
-                        ...mockProfileData.settings.strokeDetectionSettings,
-                        minimumRecoverySlopeMargin: NaN,
-                    },
-                });
-
-                component.saveAsCustomProfile();
-
-                const savedSettings = vi.mocked(mockRowingProfileService.saveAsCustomProfile).mock
-                    .lastCall?.[0];
-                expect(savedSettings?.strokeDetectionSettings).toBeDefined();
-                expect("minimumRecoverySlopeMargin" in savedSettings!.strokeDetectionSettings).toBe(false);
-            });
-
-            it("should keep valid number values when saving (legacy firmware)", (): void => {
-                component.settingsForm.markAsDirty();
-                vi.spyOn(component.settingsForm, "getRawValue").mockReturnValue({
-                    machineSettings: mockProfileData.settings.machineSettings,
-                    sensorSignalSettings: mockProfileData.settings.sensorSignalSettings,
-                    dragFactorSettings: mockProfileData.settings.dragFactorSettings,
-                    strokeDetectionSettings: {
-                        ...mockProfileData.settings.strokeDetectionSettings,
-                        minimumRecoverySlopeMargin: 0.05,
-                    },
-                });
-
-                component.saveAsCustomProfile();
-
-                expect(mockRowingProfileService.saveAsCustomProfile).toHaveBeenCalledWith(
-                    expect.objectContaining({
-                        strokeDetectionSettings: expect.objectContaining({
-                            minimumRecoverySlopeMargin: 0.05,
-                        }),
-                    }),
-                );
             });
         });
     });

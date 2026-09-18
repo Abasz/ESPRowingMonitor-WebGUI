@@ -26,8 +26,7 @@
         grid-gap: 12px;
     }
 
-    // New firmware: impulse array spans full width at top, stroke type below
-    .new-impulse-array {
+    .impulse-array {
         grid-column: 1 / -1;
         grid-row: 1;
     }

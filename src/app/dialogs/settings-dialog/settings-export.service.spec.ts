@@ -141,23 +141,5 @@ describe("SettingsExportService", (): void => {
             expect(content).toContain("#define ROWING_STOPPED_THRESHOLD_PERIOD 10'000");
             expect(content).toContain("#define STROKE_DETECTION_TYPE STROKE_DETECTION_TORQUE");
         });
-
-        it("should strip minimumRecoverySlopeMargin and still produce valid output", async (): Promise<void> => {
-            const settingsWithDeprecatedField: IRowingProfileSettings = {
-                ...mockSettings,
-                strokeDetectionSettings: {
-                    ...mockSettings.strokeDetectionSettings,
-                    minimumRecoverySlopeMargin: 0.02,
-                },
-            };
-
-            await service.exportRowerProfile(settingsWithDeprecatedField, "TestDevice", "Generic");
-
-            const blobArg = createObjectURLSpy.mock.calls[0][0] as Blob;
-            const content = await blobArg.text();
-
-            expect(content).toContain("#define FLYWHEEL_INERTIA 0.0899");
-            expect(content).not.toContain("RECOVERY_SLOPE_MARGIN");
-        });
     });
 });

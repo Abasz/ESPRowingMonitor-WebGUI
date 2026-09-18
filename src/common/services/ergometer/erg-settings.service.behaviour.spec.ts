@@ -220,10 +220,6 @@ describe("ErgSettingsService", (): void => {
             "strokeDetectionSettings.minimumDragTorque",
         ).toBe(0);
         expect(
-            rowerSettings.rowingSettings.strokeDetectionSettings.minimumRecoverySlopeMargin,
-            "strokeDetectionSettings.minimumRecoverySlopeMargin",
-        ).toBe(0);
-        expect(
             rowerSettings.rowingSettings.strokeDetectionSettings.minimumRecoverySlope,
             "strokeDetectionSettings.minimumRecoverySlope",
         ).toBe(0);
@@ -327,8 +323,8 @@ describe("ErgSettingsService", (): void => {
             });
         });
 
-        describe("when stroke detection endpoint updates (legacy firmware with deprecated field)", (): void => {
-            const mockStrokeData = createMockStrokeSettingsDataView(2, 16, true, true);
+        describe("when the stroke detection endpoint updates", (): void => {
+            const mockStrokeData = createMockStrokeSettingsDataView(2, 16, true, false);
 
             beforeEach((): void => {
                 vi.mocked(mockStrokeSettingsCharacteristic.readValue).mockResolvedValue(mockStrokeData);
@@ -369,10 +365,6 @@ describe("ErgSettingsService", (): void => {
                     "strokeDetectionSettings.minimumDragTorque",
                 ).toBe(0.05);
                 expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.minimumRecoverySlopeMargin,
-                    "strokeDetectionSettings.minimumRecoverySlopeMargin",
-                ).toBe(0);
-                expect(
                     rowerSettings.rowingSettings.strokeDetectionSettings.minimumRecoverySlope,
                     "strokeDetectionSettings.minimumRecoverySlope",
                 ).toBe(-0.1);
@@ -391,69 +383,39 @@ describe("ErgSettingsService", (): void => {
             });
         });
 
-        describe("when stroke detection endpoint updates (new firmware without deprecated field)", (): void => {
-            const mockStrokeData = createMockStrokeSettingsDataView(2, 16, true, false);
+        describe("when the stroke detection endpoint sends an unsupported firmware packet", (): void => {
+            const mockLegacyStrokeData = createMockStrokeSettingsDataView(2, 16, true, true);
 
-            beforeEach((): void => {
-                vi.mocked(mockStrokeSettingsCharacteristic.readValue).mockResolvedValue(mockStrokeData);
-            });
-
-            it("should set minimumRecoverySlopeMargin to NaN for new firmware", async (): Promise<void> => {
+            beforeEach(async (): Promise<void> => {
+                vi.mocked(mockStrokeSettingsCharacteristic.readValue).mockResolvedValue(mockLegacyStrokeData);
                 strokeSettingsCharacteristicSubject.next(mockStrokeSettingsCharacteristic);
                 await strokeSettingsValueChangedTrigger;
-
-                const rowerSettings = service.rowerSettings();
-
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.minimumRecoverySlopeMargin,
-                    "strokeDetectionSettings.minimumRecoverySlopeMargin should be NaN",
-                ).toBeNaN();
             });
 
-            it("should update other strokeDetectionSettings correctly", async (): Promise<void> => {
-                strokeSettingsCharacteristicSubject.next(mockStrokeSettingsCharacteristic);
-                await strokeSettingsValueChangedTrigger;
+            it("should report runtime settings as unavailable so the rowing tab stays disabled", (): void => {
+                expect(service.rowerSettings().generalSettings.isRuntimeSettingsEnabled).toBeUndefined();
+            });
 
-                const rowerSettings = service.rowerSettings();
+            it("should not surface the misaligned values it cannot read", (): void => {
+                const strokeSettings = service.rowerSettings().rowingSettings.strokeDetectionSettings;
 
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.strokeDetectionType,
-                    "strokeDetectionSettings.strokeDetectionType",
-                ).toBe(2);
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.impulseDataArrayLength,
-                    "strokeDetectionSettings.impulseDataArrayLength",
-                ).toBe(16);
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.minimumPoweredTorque,
-                    "strokeDetectionSettings.minimumPoweredTorque",
-                ).toBe(0.15);
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.minimumDragTorque,
-                    "strokeDetectionSettings.minimumDragTorque",
-                ).toBe(0.05);
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.minimumRecoverySlope,
-                    "strokeDetectionSettings.minimumRecoverySlope",
-                ).toBe(-0.1);
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.minimumRecoveryTime,
-                    "strokeDetectionSettings.minimumRecoveryTime",
-                ).toBe(200);
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.minimumDriveTime,
-                    "strokeDetectionSettings.minimumDriveTime",
-                ).toBe(300);
-                expect(
-                    rowerSettings.rowingSettings.strokeDetectionSettings.driveHandleForcesMaxCapacity,
-                    "strokeDetectionSettings.driveHandleForcesMaxCapacity",
-                ).toBe(50);
+                expect(strokeSettings.strokeDetectionType).toBe(0);
+                expect(strokeSettings.impulseDataArrayLength).toBe(0);
+                expect(strokeSettings.driveHandleForcesMaxCapacity).toBe(0);
+            });
+
+            it("should raise a snack bar that does not time out", (): void => {
+                expect(mockSnackBar.open).toHaveBeenCalledWith(
+                    "Incompatible Ergo firmware, settings are disabled, please update",
+                    "Dismiss",
+                    { duration: 0 },
+                );
             });
         });
 
         it("should combine data from both sources correctly when both signals update", async (): Promise<void> => {
             const mockSettingsData = createMockRowerSettingsDataView(true, true, 3, false, false);
-            const mockStrokeData = createMockStrokeSettingsDataView(1, 12, true, true);
+            const mockStrokeData = createMockStrokeSettingsDataView(1, 12, true, false);
 
             vi.mocked(mockSettingsCharacteristic.readValue).mockResolvedValue(mockSettingsData);
             vi.mocked(mockStrokeSettingsCharacteristic.readValue).mockResolvedValue(mockStrokeData);
@@ -632,8 +594,8 @@ describe("ErgSettingsService", (): void => {
             });
         });
 
-        describe("when receiving stroke detection characteristic data (legacy format)", (): void => {
-            const mockStrokeData = createMockStrokeSettingsDataView(2, 16, true, true);
+        describe("when receiving stroke detection characteristic data", (): void => {
+            const mockStrokeData = createMockStrokeSettingsDataView(2, 16, true, false);
 
             it("should merge initial read with notification updates", async (): Promise<void> => {
                 vi.mocked(mockStrokeSettingsCharacteristic.readValue).mockResolvedValue(mockStrokeData);
@@ -683,10 +645,6 @@ describe("ErgSettingsService", (): void => {
                     "strokeDetectionSettings.minimumDragTorque",
                 ).toBe(0.05);
 
-                expect(
-                    settings.rowingSettings.strokeDetectionSettings.minimumRecoverySlopeMargin,
-                    "strokeDetectionSettings.minimumRecoverySlopeMargin",
-                ).toBe(0);
                 expect(
                     settings.rowingSettings.strokeDetectionSettings.minimumRecoverySlope,
                     "strokeDetectionSettings.minimumRecoverySlope",
@@ -906,7 +864,12 @@ describe("ErgSettingsService", (): void => {
 
                 await vi.advanceTimersByTimeAsync(1);
 
-                expect(mockErgConnectionService.readStrokeSettingsCharacteristic).toHaveBeenCalled();
+                expect(mockErgConnectionService.readStrokeSettingsCharacteristic).not.toHaveBeenCalled();
+                expect(mockSnackBar.open).toHaveBeenCalledWith(
+                    "Incompatible Ergo firmware, settings are disabled, please update",
+                    "Dismiss",
+                    { duration: 0 },
+                );
                 expect(service.rowerSettings(), "rowerSettings").toEqual(initialSettings);
             });
         });

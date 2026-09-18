@@ -78,7 +78,6 @@ describe("OpenSettingsButtonComponent", (): void => {
                 impulseDataArrayLength: 1,
                 minimumPoweredTorque: 0,
                 minimumDragTorque: 0,
-                minimumRecoverySlopeMargin: 0,
                 minimumRecoverySlope: 0,
                 minimumRecoveryTime: 0,
                 minimumDriveTime: 0,

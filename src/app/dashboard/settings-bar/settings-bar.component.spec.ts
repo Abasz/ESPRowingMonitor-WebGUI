@@ -102,7 +102,6 @@ describe("SettingsBarComponent", (): void => {
                 impulseDataArrayLength: 20,
                 minimumPoweredTorque: 0.1,
                 minimumDragTorque: 0.05,
-                minimumRecoverySlopeMargin: 0.012,
                 minimumRecoverySlope: 0.0036,
                 minimumRecoveryTime: 300,
                 minimumDriveTime: 300,

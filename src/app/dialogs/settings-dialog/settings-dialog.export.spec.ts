@@ -52,7 +52,6 @@ describe("SettingsDialogComponent export", (): void => {
                 minimumPoweredTorque: 0,
                 minimumDragTorque: 0.08,
                 minimumRecoverySlope: 0,
-                minimumRecoverySlopeMargin: 0.02,
                 minimumRecoveryTime: 145,
                 minimumDriveTime: 160,
                 driveHandleForcesMaxCapacity: 59,

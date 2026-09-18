@@ -263,7 +263,7 @@
                 }
             </mat-expansion-panel-header>
             <div class="expansion-content" formGroupName="strokeDetectionSettings">
-                <mat-form-field [class.sm-grid-span-2]="showMinimumRecoverySlopeMargin()">
+                <mat-form-field>
                     <mat-label>Stroke Detection Type</mat-label>
                     <mat-select formControlName="strokeDetectionType">
                         @for (type of StrokeDetectionType | enumToArray; track $index) {
@@ -272,7 +272,7 @@
                     </mat-select>
                 </mat-form-field>
 
-                <div class="slider-container" [class.new-impulse-array]="!showMinimumRecoverySlopeMargin()">
+                <div class="slider-container impulse-array">
                     <span
                         >Impulse Data Array Size ({{
                             settingsForm.controls.strokeDetectionSettings.controls.impulseDataArrayLength
@@ -326,36 +326,6 @@
                         </mat-error>
                     }
                 </mat-form-field>
-
-                @if (showMinimumRecoverySlopeMargin()) {
-                    <mat-form-field>
-                        <mat-label>Minimum Recovery Slope Margin (Deprecated)</mat-label>
-                        <input
-                            matInput
-                            formControlName="minimumRecoverySlopeMargin"
-                            type="number"
-                            step="0.01"
-                        />
-                        @if (settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlopeMargin) {
-                            <mat-error>
-                                @if (
-                                    settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlopeMargin
-                                        ?.required
-                                ) {
-                                    Field is required
-                                }
-                                @if (
-                                    settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlopeMargin
-                                        ?.min ||
-                                    settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlopeMargin
-                                        ?.max
-                                ) {
-                                    Deprecated setting should be 0
-                                }
-                            </mat-error>
-                        }
-                    </mat-form-field>
-                }
 
                 <mat-form-field>
                     <mat-label>Minimum Recovery Slope</mat-label>

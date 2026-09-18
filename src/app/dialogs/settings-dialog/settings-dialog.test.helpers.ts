@@ -197,7 +197,6 @@ export const createMockRowerSettings: () => IRowerSettings = (): IRowerSettings 
             impulseDataArrayLength: 6,
             minimumPoweredTorque: 0.01,
             minimumDragTorque: 0.005,
-            minimumRecoverySlopeMargin: 0.05,
             minimumRecoverySlope: 0.1,
             minimumRecoveryTime: 400,
             minimumDriveTime: 200,

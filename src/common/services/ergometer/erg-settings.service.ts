@@ -12,6 +12,7 @@ import {
     Observable,
     retry,
     switchMap,
+    tap,
     timeout,
     TimeoutError,
     timer,
@@ -53,13 +54,25 @@ interface IBleStrokeDetectionSettingsDTO {
     impulseDataArrayLength: number;
     minimumPoweredTorque: number;
     minimumDragTorque: number;
-    minimumRecoverySlopeMargin: number;
     minimumRecoverySlope: number;
     minimumRecoveryTime: number;
     minimumDriveTime: number;
     driveHandleForcesMaxCapacity: number;
     isCompiledWithDouble?: boolean;
 }
+
+const STROKE_SETTINGS_PACKET_LENGTH = 11;
+
+const EMPTY_STROKE_DETECTION_SETTINGS: IBleStrokeDetectionSettingsDTO = {
+    strokeDetectionType: 0,
+    impulseDataArrayLength: 0,
+    minimumPoweredTorque: 0,
+    minimumDragTorque: 0,
+    minimumRecoverySlope: 0,
+    minimumRecoveryTime: 0,
+    minimumDriveTime: 0,
+    driveHandleForcesMaxCapacity: 0,
+};
 
 const DEFAULT_GENERAL_SETTINGS_DTO = {
     logDeltaTimes: undefined,
@@ -97,7 +110,7 @@ export class ErgSettingsService {
     readonly rowerSettings: Signal<IRowerSettings>;
 
     private readonly bleRowerSettingsDTO: Signal<IBleRowerSettingsDTO>;
-    private readonly bleStrokeDetectionSettingsDTO: Signal<IBleStrokeDetectionSettingsDTO>;
+    private readonly bleStrokeDetectionSettingsDTO: Signal<IBleStrokeDetectionSettingsDTO | undefined>;
 
     constructor() {
         this.bleRowerSettingsDTO = toSignal(this.streamRowerSettings$(), {
@@ -108,22 +121,14 @@ export class ErgSettingsService {
         });
 
         this.bleStrokeDetectionSettingsDTO = toSignal(this.streamStrokeDetectionSettings$(), {
-            initialValue: {
-                strokeDetectionType: 0,
-                impulseDataArrayLength: 0,
-                minimumPoweredTorque: 0,
-                minimumDragTorque: 0,
-                minimumRecoverySlopeMargin: 0,
-                minimumRecoverySlope: 0,
-                minimumRecoveryTime: 0,
-                minimumDriveTime: 0,
-                driveHandleForcesMaxCapacity: 0,
-            },
+            initialValue: EMPTY_STROKE_DETECTION_SETTINGS,
         });
 
         this.rowerSettings = computed((): IRowerSettings => {
             const bleSettings = this.bleRowerSettingsDTO();
-            const strokeSettings = this.bleStrokeDetectionSettingsDTO();
+            const strokeSettingsDTO = this.bleStrokeDetectionSettingsDTO();
+            const isFirmwareIncompatible = strokeSettingsDTO === undefined;
+            const strokeSettings = strokeSettingsDTO ?? EMPTY_STROKE_DETECTION_SETTINGS;
 
             return {
                 generalSettings: {
@@ -131,7 +136,9 @@ export class ErgSettingsService {
                     logToSdCard: bleSettings.logToSdCard,
                     logLevel: bleSettings.logLevel,
                     bleServiceFlag: bleSettings.bleServiceFlag,
-                    isRuntimeSettingsEnabled: bleSettings.isRuntimeSettingsEnabled,
+                    isRuntimeSettingsEnabled: isFirmwareIncompatible
+                        ? undefined
+                        : bleSettings.isRuntimeSettingsEnabled,
                     isCompiledWithDouble: strokeSettings.isCompiledWithDouble,
                 },
                 rowingSettings: {
@@ -143,7 +150,6 @@ export class ErgSettingsService {
                         impulseDataArrayLength: strokeSettings.impulseDataArrayLength,
                         minimumPoweredTorque: strokeSettings.minimumPoweredTorque,
                         minimumDragTorque: strokeSettings.minimumDragTorque,
-                        minimumRecoverySlopeMargin: strokeSettings.minimumRecoverySlopeMargin,
                         minimumRecoverySlope: strokeSettings.minimumRecoverySlope,
                         minimumRecoveryTime: strokeSettings.minimumRecoveryTime,
                         minimumDriveTime: strokeSettings.minimumDriveTime,
@@ -428,10 +434,7 @@ export class ErgSettingsService {
 
             const responseTask = firstValueFrom(observeValue$(characteristic).pipe(timeout(1000)));
 
-            const isNewFirmware = Number.isNaN(strokeDetectionSettings.minimumRecoverySlopeMargin);
-            const payload = isNewFirmware
-                ? this.createStrokeSettingsPayload(strokeDetectionSettings)
-                : this.createLegacyStrokeSettingsPayload(strokeDetectionSettings);
+            const payload = this.createStrokeSettingsPayload(strokeDetectionSettings);
 
             await characteristic.startNotifications();
             await characteristic.writeValueWithoutResponse(payload);
@@ -513,32 +516,6 @@ export class ErgSettingsService {
         return payload;
     }
 
-    private createLegacyStrokeSettingsPayload(
-        strokeDetectionSettings: Omit<IStrokeDetectionSettings, "isCompiledWithDouble">,
-    ): DataView<ArrayBuffer> {
-        const payload = new DataView(new ArrayBuffer(16));
-        payload.setUint8(0, BleOpCodes.SetStrokeDetectionSettings);
-
-        const strokeDetectionTypeBits = strokeDetectionSettings.strokeDetectionType & 0x03;
-        const impulseDataArrayLengthBits = (strokeDetectionSettings.impulseDataArrayLength & 0x3f) << 2;
-        payload.setUint8(1, strokeDetectionTypeBits | impulseDataArrayLengthBits);
-
-        payload.setInt16(2, Math.round(strokeDetectionSettings.minimumPoweredTorque * 10000), true);
-        payload.setInt16(4, Math.round(strokeDetectionSettings.minimumDragTorque * 10000), true);
-        payload.setFloat32(6, strokeDetectionSettings.minimumRecoverySlopeMargin ?? 0, true);
-        payload.setInt16(10, Math.round(strokeDetectionSettings.minimumRecoverySlope * 1000), true);
-
-        const recoveryTimeBits = strokeDetectionSettings.minimumRecoveryTime & 0x0fff;
-        const driveTimeBits = (strokeDetectionSettings.minimumDriveTime & 0x0fff) << 12;
-        const strokeTimingValue = recoveryTimeBits | driveTimeBits;
-        payload.setUint8(12, strokeTimingValue & 0xff);
-        payload.setUint8(13, (strokeTimingValue >> 8) & 0xff);
-        payload.setUint8(14, (strokeTimingValue >> 16) & 0xff);
-        payload.setUint8(15, strokeDetectionSettings.driveHandleForcesMaxCapacity);
-
-        return payload;
-    }
-
     private observeSettings$(
         settingsCharacteristic: BluetoothRemoteGATTCharacteristic,
     ): Observable<IBleRowerSettingsDTO> {
@@ -614,48 +591,43 @@ export class ErgSettingsService {
 
     private observeStrokeSettings$(
         strokeDetectionSettingsCharacteristic: BluetoothRemoteGATTCharacteristic,
-    ): Observable<IBleStrokeDetectionSettingsDTO> {
+    ): Observable<IBleStrokeDetectionSettingsDTO | undefined> {
         return from(strokeDetectionSettingsCharacteristic.readValue()).pipe(
             concatWith(
                 defer((): Observable<DataView<ArrayBufferLike>> =>
                     observeValue$(strokeDetectionSettingsCharacteristic),
                 ),
             ),
-            map((value: DataView): IBleStrokeDetectionSettingsDTO => {
-                const strokeDetectionType = value.getUint8(0) & 0x03;
-                const impulseDataArrayLength = (value.getUint8(0) >> 2) & 0x1f;
-                const isCompiledWithDouble = Boolean((value.getUint8(0) >> 7) & 0x01);
-                const minimumPoweredTorque = value.getUint16(1, true) / 10000;
-                const minimumDragTorque = value.getUint16(3, true) / 10000;
+            map((value: DataView): IBleStrokeDetectionSettingsDTO | undefined => {
+                // the packet is a fixed-offset layout, so any other length means the firmware speaks a different protocol version (pre-ESPRM v7.0.0 sent 15 bytes)
+                if (value.byteLength !== STROKE_SETTINGS_PACKET_LENGTH) {
+                    return undefined;
+                }
 
-                // detect payload format based on length: 15 bytes = old format with deprecated field, 11 bytes = new format
-                const isLegacyFormat = value.byteLength >= 15;
-                const minimumRecoverySlopeMargin = isLegacyFormat ? value.getFloat32(5, true) : NaN;
-                const minimumRecoverySlope = isLegacyFormat
-                    ? value.getInt16(9, true) / 1000
-                    : value.getInt16(5, true) / 1000;
-
-                const timingOffset = isLegacyFormat ? 11 : 7;
-                const timingValue =
-                    value.getUint8(timingOffset) |
-                    (value.getUint8(timingOffset + 1) << 8) |
-                    (value.getUint8(timingOffset + 2) << 16);
-                const minimumRecoveryTime = timingValue & 0x0fff;
-                const minimumDriveTime = (timingValue >> 12) & 0x0fff;
-                const driveHandleForcesMaxCapacity = value.getUint8(isLegacyFormat ? 14 : 10);
+                const timingValue = value.getUint8(7) | (value.getUint8(8) << 8) | (value.getUint8(9) << 16);
 
                 return {
-                    strokeDetectionType,
-                    impulseDataArrayLength,
-                    minimumPoweredTorque,
-                    minimumDragTorque,
-                    minimumRecoverySlopeMargin,
-                    minimumRecoverySlope,
-                    minimumRecoveryTime,
-                    minimumDriveTime,
-                    driveHandleForcesMaxCapacity,
-                    isCompiledWithDouble,
+                    strokeDetectionType: value.getUint8(0) & 0x03,
+                    impulseDataArrayLength: (value.getUint8(0) >> 2) & 0x1f,
+                    minimumPoweredTorque: value.getUint16(1, true) / 10000,
+                    minimumDragTorque: value.getUint16(3, true) / 10000,
+                    minimumRecoverySlope: value.getInt16(5, true) / 1000,
+                    minimumRecoveryTime: timingValue & 0x0fff,
+                    minimumDriveTime: (timingValue >> 12) & 0x0fff,
+                    driveHandleForcesMaxCapacity: value.getUint8(10),
+                    isCompiledWithDouble: Boolean((value.getUint8(0) >> 7) & 0x01),
                 };
+            }),
+            tap((strokeSettings: IBleStrokeDetectionSettingsDTO | undefined): void => {
+                if (strokeSettings !== undefined) {
+                    return;
+                }
+
+                this.snackBar.open(
+                    "Incompatible Ergo firmware, settings are disabled, please update",
+                    "Dismiss",
+                    { duration: 0 },
+                );
             }),
             finalize((): void => {
                 this.ergConnectionService.resetStrokeSettingsCharacteristic();
@@ -692,7 +664,7 @@ export class ErgSettingsService {
         );
     }
 
-    private streamStrokeDetectionSettings$(): Observable<IBleStrokeDetectionSettingsDTO> {
+    private streamStrokeDetectionSettings$(): Observable<IBleStrokeDetectionSettingsDTO | undefined> {
         return this.ergConnectionService.strokeSettingsCharacteristic$.pipe(
             filter(
                 (
@@ -703,7 +675,7 @@ export class ErgSettingsService {
             switchMap(
                 (
                     strokeDetectionSettingsCharacteristic: BluetoothRemoteGATTCharacteristic,
-                ): Observable<IBleStrokeDetectionSettingsDTO> =>
+                ): Observable<IBleStrokeDetectionSettingsDTO | undefined> =>
                     this.observeStrokeSettings$(strokeDetectionSettingsCharacteristic),
             ),
             retry({

@@ -677,7 +677,6 @@ describe("ErgSettingsService rowing control-point API", (): void => {
             impulseDataArrayLength: 8,
             minimumPoweredTorque: 0.15,
             minimumDragTorque: 0.05,
-            minimumRecoverySlopeMargin: 0.035,
             minimumRecoverySlope: -0.1,
             minimumRecoveryTime: 200,
             minimumDriveTime: 300,
@@ -776,7 +775,7 @@ describe("ErgSettingsService rowing control-point API", (): void => {
                 ).mock.calls[0];
                 const payload = writeCallArgs[0] as DataView;
 
-                expect(payload.byteLength, "SetStrokeDetectionSettings: payload.byteLength").toBe(16);
+                expect(payload.byteLength, "SetStrokeDetectionSettings: payload.byteLength").toBe(12);
                 expect(payload.getUint8(0), "SetStrokeDetectionSettings: opcode").toBe(
                     BleOpCodes.SetStrokeDetectionSettings,
                 );
@@ -798,14 +797,8 @@ describe("ErgSettingsService rowing control-point API", (): void => {
                     Math.round(mockStrokeDetectionSettings.minimumDragTorque * 10000),
                 );
 
-                // verify recovery slope margin (float32)
-                expect(
-                    payload.getFloat32(6, true),
-                    "SetStrokeDetectionSettings: minimumRecoverySlopeMargin",
-                ).toBeCloseTo(mockStrokeDetectionSettings.minimumRecoverySlopeMargin!, 5);
-
                 // verify recovery slope (scaled to int16)
-                expect(payload.getInt16(10, true), "SetStrokeDetectionSettings: minimumRecoverySlope").toBe(
+                expect(payload.getInt16(6, true), "SetStrokeDetectionSettings: minimumRecoverySlope").toBe(
                     Math.round(mockStrokeDetectionSettings.minimumRecoverySlope * 1000),
                 );
 
@@ -813,18 +806,18 @@ describe("ErgSettingsService rowing control-point API", (): void => {
                 const recoveryTimeBits = mockStrokeDetectionSettings.minimumRecoveryTime & 0x0fff;
                 const driveTimeBits = (mockStrokeDetectionSettings.minimumDriveTime & 0x0fff) << 12;
                 const expectedTimingValue = recoveryTimeBits | driveTimeBits;
-                expect(payload.getUint8(12), "SetStrokeDetectionSettings: timingByte0").toBe(
+                expect(payload.getUint8(8), "SetStrokeDetectionSettings: timingByte0").toBe(
                     expectedTimingValue & 0xff,
                 );
-                expect(payload.getUint8(13), "SetStrokeDetectionSettings: timingByte1").toBe(
+                expect(payload.getUint8(9), "SetStrokeDetectionSettings: timingByte1").toBe(
                     (expectedTimingValue >> 8) & 0xff,
                 );
-                expect(payload.getUint8(14), "SetStrokeDetectionSettings: timingByte2").toBe(
+                expect(payload.getUint8(10), "SetStrokeDetectionSettings: timingByte2").toBe(
                     (expectedTimingValue >> 16) & 0xff,
                 );
 
                 // verify drive handle forces capacity
-                expect(payload.getUint8(15), "SetStrokeDetectionSettings: driveHandleForcesMaxCapacity").toBe(
+                expect(payload.getUint8(11), "SetStrokeDetectionSettings: driveHandleForcesMaxCapacity").toBe(
                     mockStrokeDetectionSettings.driveHandleForcesMaxCapacity,
                 );
             });
