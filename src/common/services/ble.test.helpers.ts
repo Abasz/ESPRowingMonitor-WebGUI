@@ -457,8 +457,8 @@ export const createMockStrokeSettingsDataView = (
     dataView.setUint8(0, byte0);
 
     // torque values (scaled)
-    dataView.setUint16(1, Math.round(0.15 * 10000), true); // minimumPoweredTorque
-    dataView.setUint16(3, Math.round(0.05 * 10000), true); // minimumDragTorque
+    dataView.setInt16(1, Math.round(0.15 * 10000), true); // minimumPoweredTorque
+    dataView.setInt16(3, Math.round(0.05 * 10000), true); // minimumDragTorque
 
     if (!usesUnsupportedLegacyLayout) {
         dataView.setInt16(5, Math.round(-0.1 * 1000), true); // minimumRecoverySlope

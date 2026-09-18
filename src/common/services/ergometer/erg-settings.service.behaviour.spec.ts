@@ -666,6 +666,23 @@ describe("ErgSettingsService", (): void => {
                     "strokeDetectionSettings.driveHandleForcesMaxCapacity",
                 ).toBe(50);
             });
+
+            it("should parse negative torque thresholds as signed values", async (): Promise<void> => {
+                const negativeTorqueStrokeData = createMockStrokeSettingsDataView(2, 16, true);
+                negativeTorqueStrokeData.setInt16(1, Math.round(-0.25 * 10000), true);
+                negativeTorqueStrokeData.setInt16(3, Math.round(-0.02 * 10000), true);
+                vi.mocked(mockStrokeSettingsCharacteristic.readValue).mockResolvedValue(
+                    negativeTorqueStrokeData,
+                );
+
+                strokeSettingsCharacteristicSubject.next(mockStrokeSettingsCharacteristic);
+                await strokeSettingsValueChangedTrigger;
+
+                const strokeSettings = service.rowerSettings().rowingSettings.strokeDetectionSettings;
+
+                expect(strokeSettings.minimumPoweredTorque, "minimumPoweredTorque").toBe(-0.25);
+                expect(strokeSettings.minimumDragTorque, "minimumDragTorque").toBe(-0.02);
+            });
         });
 
         describe("when settings characteristic stream errors", (): void => {

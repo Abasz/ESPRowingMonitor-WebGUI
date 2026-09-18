@@ -609,8 +609,8 @@ export class ErgSettingsService {
                 return {
                     strokeDetectionType: value.getUint8(0) & 0x03,
                     impulseDataArrayLength: (value.getUint8(0) >> 2) & 0x1f,
-                    minimumPoweredTorque: value.getUint16(1, true) / 10000,
-                    minimumDragTorque: value.getUint16(3, true) / 10000,
+                    minimumPoweredTorque: value.getInt16(1, true) / 10000,
+                    minimumDragTorque: value.getInt16(3, true) / 10000,
                     minimumRecoverySlope: value.getInt16(5, true) / 1000,
                     minimumRecoveryTime: timingValue & 0x0fff,
                     minimumDriveTime: (timingValue >> 12) & 0x0fff,
