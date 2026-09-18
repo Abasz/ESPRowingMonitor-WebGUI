@@ -2,8 +2,7 @@ import { MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { EMPTY, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Config, IDisplayLayoutConfig } from "../../../common/common.interfaces";
-import { DeepPartial } from "../../../common/utils/utility.functions";
+import { IDisplayLayoutConfig } from "../../../common/common.interfaces";
 import {
     DEFAULT_LANDSCAPE_LAYOUT,
     DEFAULT_PORTRAIT_LAYOUT,
@@ -11,10 +10,14 @@ import {
 
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
-    createMockRowingForm,
+    createMockRowerSettings,
     createSettingsDialogTestBed,
+    getStoredGroup,
+    ISettingsDialogTestBedOptions,
     ISettingsDialogTestBedResult,
     markFieldDirty,
+    markRowingFormDirty,
+    setCoupledRowingValues,
 } from "./settings-dialog.test.helpers";
 
 describe("SettingsDialogComponent saveSettings method", (): void => {
@@ -23,10 +26,11 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
     let mockConfigManagerService: ISettingsDialogTestBedResult["mockConfigManagerService"];
     let mockErgSettingsService: ISettingsDialogTestBedResult["mockErgSettingsService"];
     let mockErgConnectionService: ISettingsDialogTestBedResult["mockErgConnectionService"];
+    let mockRowingProfileService: ISettingsDialogTestBedResult["mockRowingProfileService"];
     let mockSnackBar: ISettingsDialogTestBedResult["mockSnackBar"];
 
-    // the stored intervals config has to be in place before the dialog builds its model, so each group gets its own module
-    const setupTestBed = async (config: DeepPartial<Config> = {}): Promise<void> => {
+    // stored config and dialog data are read when the dialog builds its form, so each group gets its own module
+    const setupTestBed = async (options: ISettingsDialogTestBedOptions = {}): Promise<void> => {
         // eslint-disable-next-line @typescript-eslint/typedef -- There is a bug in ESLint wanting type annotation on this but that results in invalid TS syntax
         ({
             component,
@@ -34,8 +38,18 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             mockConfigManagerService,
             mockErgSettingsService,
             mockErgConnectionService,
+            mockRowingProfileService,
             mockSnackBar,
-        } = await createSettingsDialogTestBed({ config }));
+        } = await createSettingsDialogTestBed(options));
+    };
+
+    const editEveryRowingGroup = (): void => {
+        const rowing = component.settingsForm.rowing;
+
+        markFieldDirty(rowing.machineSettings.flywheelInertia, 0.06);
+        markFieldDirty(rowing.dragFactorSettings.goodnessOfFitThreshold, 0.95);
+        markFieldDirty(rowing.sensorSignalSettings.rotationDebounceTime, 30);
+        markFieldDirty(rowing.strokeDetectionSettings.minimumPoweredTorque, 0.02);
     };
 
     afterEach((): void => {
@@ -48,16 +62,6 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should save general settings", async (): Promise<void> => {
-            const mockRowingForm = {
-                dirty: false,
-                controls: {
-                    machineSettings: { dirty: false, getRawValue: (): object => ({}) },
-                    dragFactorSettings: { dirty: false, getRawValue: (): object => ({}) },
-                    sensorSignalSettings: { dirty: false, getRawValue: (): object => ({}) },
-                    strokeDetectionSettings: { dirty: false, getRawValue: (): object => ({}) },
-                },
-            };
-
             const general = component.settingsForm.general;
             markFieldDirty(general.logLevel, 2);
             markFieldDirty(general.deltaTimeLogging, true);
@@ -65,13 +69,6 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             markFieldDirty(general.bleMode, 1);
             markFieldDirty(general.heartRateMonitor, "ant");
             markFieldDirty(general.autoSession, "off");
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
 
             component.currentTabIndex.set(0);
 
@@ -97,17 +94,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should save autoLap settings when autoLap or autoLapValue is dirty", async (): Promise<void> => {
-            const mockRowingForm = createMockRowingForm(false);
-
             markFieldDirty(component.settingsForm.general.autoLap, "distance");
             markFieldDirty(component.settingsForm.general.autoLapValue, 1000);
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
 
             component.currentTabIndex.set(0);
 
@@ -123,16 +111,6 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should not push any general setting when nothing on the tab changed", async (): Promise<void> => {
-            const mockRowingForm = createMockRowingForm(false);
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
-
             component.currentTabIndex.set(0);
 
             await component.saveSettings();
@@ -145,25 +123,16 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should save display settings when form is dirty", async (): Promise<void> => {
-            const mockRowingForm = createMockRowingForm(false);
-
             markFieldDirty(component.settingsForm.display.general.unitSystem, "imperial");
             markFieldDirty(component.settingsForm.display.general.clockFormat, "24h");
             markFieldDirty(component.settingsForm.display.averaging.windowSize, 5);
             markFieldDirty(component.settingsForm.display.averaging.mode, "off");
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
 
             component.currentTabIndex.set(1);
 
             await component.saveSettings();
 
-            expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
+            expect(getStoredGroup(mockConfigManagerService, "display")).toEqual({
                 general: { unitSystem: "imperial", clockFormat: "24h" },
                 forceCurve: {
                     showPeakForceInTitle: true,
@@ -182,7 +151,6 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should save display settings when only layout is dirty", async (): Promise<void> => {
-            const mockRowingForm = createMockRowingForm(false);
             const customLayout: IDisplayLayoutConfig = {
                 landscape: {
                     tiles: [
@@ -196,20 +164,17 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             };
 
-            markFieldDirty(component.settingsForm.display.layout.landscape, customLayout.landscape);
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
+            // signal forms tags the array items it is given in place, so the form gets a copy and the original stays the expected value
+            markFieldDirty(
+                component.settingsForm.display.layout.landscape,
+                structuredClone(customLayout.landscape),
+            );
 
             component.currentTabIndex.set(1);
 
             await component.saveSettings();
 
-            expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
+            expect(getStoredGroup(mockConfigManagerService, "display")).toEqual({
                 general: { unitSystem: "metric", clockFormat: "auto" },
                 forceCurve: {
                     showPeakForceInTitle: true,
@@ -223,17 +188,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should not save display settings when form and layout are both clean", async (): Promise<void> => {
-            const mockRowingForm = createMockRowingForm(false);
-
             markFieldDirty(component.settingsForm.general.logLevel, 2);
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
 
             component.currentTabIndex.set(0);
 
@@ -263,95 +218,40 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             });
 
             it("when both debounce and max drag period decrease first drag factor settings then sensor settings", async (): Promise<void> => {
-                const mockRowingForm = createMockRowingForm(true, {
-                    dragFactorSettings: { maxDragFactorRecoveryPeriod: 7 },
-                    sensorSignalSettings: { rotationDebounceTime: 20 },
-                });
-
-                vi.spyOn(component, "rowingSettings").mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-                component.onRowingFormValidityChange(true);
+                setCoupledRowingValues(component, 20, 7);
 
                 await component.saveSettings();
 
-                expect(
-                    Math.min(
-                        ...vi.mocked(mockErgSettingsService.changeDragFactorSettings).mock
-                            .invocationCallOrder,
-                    ),
-                ).toBeLessThan(
-                    Math.min(
-                        ...vi.mocked(mockErgSettingsService.changeSensorSignalSettings!).mock
-                            .invocationCallOrder,
-                    ),
+                expect(vi.mocked(mockErgSettingsService.changeDragFactorSettings)).toHaveBeenCalledBefore(
+                    vi.mocked(mockErgSettingsService.changeSensorSignalSettings),
                 );
             });
 
             it("when both debounce and max drag period increase first sensor settings then drag factor settings", async (): Promise<void> => {
-                const mockRowingForm = createMockRowingForm(true, {
-                    dragFactorSettings: { maxDragFactorRecoveryPeriod: 9 },
-                    sensorSignalSettings: { rotationDebounceTime: 30 },
-                });
-
-                vi.spyOn(component, "rowingSettings").mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-                component.onRowingFormValidityChange(true);
+                setCoupledRowingValues(component, 30, 9);
 
                 await component.saveSettings();
 
-                expect(
-                    Math.min(
-                        ...vi.mocked(mockErgSettingsService.changeSensorSignalSettings).mock
-                            .invocationCallOrder,
-                    ),
-                ).toBeLessThan(
-                    Math.min(
-                        ...vi.mocked(mockErgSettingsService.changeDragFactorSettings!).mock
-                            .invocationCallOrder,
-                    ),
+                expect(vi.mocked(mockErgSettingsService.changeSensorSignalSettings)).toHaveBeenCalledBefore(
+                    vi.mocked(mockErgSettingsService.changeDragFactorSettings),
                 );
             });
 
             it("when debounce and drag period value change direction is opposite first drag factor settings then sensor settings", async (): Promise<void> => {
-                const mockRowingForm = createMockRowingForm(true, {
-                    dragFactorSettings: { maxDragFactorRecoveryPeriod: 9 },
-                    sensorSignalSettings: { rotationDebounceTime: 20 },
-                });
-                vi.spyOn(component, "rowingSettings").mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-                component.onRowingFormValidityChange(true);
+                setCoupledRowingValues(component, 20, 9);
 
                 await component.saveSettings();
 
-                expect(
-                    Math.min(
-                        ...vi.mocked(mockErgSettingsService.changeDragFactorSettings).mock
-                            .invocationCallOrder,
-                    ),
-                ).toBeLessThan(
-                    Math.min(
-                        ...vi.mocked(mockErgSettingsService.changeSensorSignalSettings!).mock
-                            .invocationCallOrder,
-                    ),
+                expect(vi.mocked(mockErgSettingsService.changeDragFactorSettings)).toHaveBeenCalledBefore(
+                    vi.mocked(mockErgSettingsService.changeSensorSignalSettings),
                 );
             });
 
             it("and save drag factor settings drag factor form when drag factor form is dirty", async (): Promise<void> => {
-                const mockRowingForm = createMockRowingForm(true, {
-                    dragFactorSettings: { maxDragFactorRecoveryPeriod: 9 },
-                    sensorSignalSettings: { dirty: false, rotationDebounceTime: 25 },
-                });
-                vi.spyOn(component, "rowingSettings").mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-                component.onRowingFormValidityChange(true);
+                markFieldDirty(
+                    component.settingsForm.rowing.dragFactorSettings.maxDragFactorRecoveryPeriod,
+                    9,
+                );
 
                 await component.saveSettings();
 
@@ -360,15 +260,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             });
 
             it("and save sensor settings when sensor settings form is dirty", async (): Promise<void> => {
-                const mockRowingForm = createMockRowingForm(true, {
-                    dragFactorSettings: { dirty: false, maxDragFactorRecoveryPeriod: 8 },
-                    sensorSignalSettings: { rotationDebounceTime: 30 },
-                });
-                vi.spyOn(component, "rowingSettings").mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-                component.onRowingFormValidityChange(true);
+                markFieldDirty(component.settingsForm.rowing.sensorSignalSettings.rotationDebounceTime, 30);
 
                 await component.saveSettings();
 
@@ -377,16 +269,6 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             });
 
             it("without sensor settings or drag factor settings when neither is dirty", async (): Promise<void> => {
-                const mockRowingForm = createMockRowingForm(false, {
-                    dragFactorSettings: { maxDragFactorRecoveryPeriod: 8 },
-                    sensorSignalSettings: { rotationDebounceTime: 25 },
-                });
-                vi.spyOn(component, "rowingSettings").mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-                component.onRowingFormValidityChange(false);
-
                 await component.saveSettings();
 
                 expect(mockErgSettingsService.changeSensorSignalSettings).not.toHaveBeenCalled();
@@ -394,26 +276,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             });
 
             it("with all settings when all forms are dirty", async (): Promise<void> => {
-                const mockRowingForm = createMockRowingForm(true, {
-                    machineSettings: {
-                        flywheelInertia: 0.06,
-                    },
-                    dragFactorSettings: {
-                        goodnessOfFitThreshold: 0.95,
-                    },
-                    sensorSignalSettings: {
-                        rotationDebounceTime: 30,
-                    },
-                    strokeDetectionSettings: {
-                        minimumPoweredTorque: 0.02,
-                    },
-                });
-                vi.spyOn(component, "rowingSettings").mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-                component.onRowingFormValidityChange(true);
-                component.currentTabIndex.set(2);
+                editEveryRowingGroup();
 
                 await component.saveSettings();
 
@@ -440,21 +303,31 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 expect(mockMatDialogRef.close).toHaveBeenCalled();
             });
 
+            it("and store the edited values as the custom profile", async (): Promise<void> => {
+                editEveryRowingGroup();
+
+                await component.saveSettings();
+
+                expect(mockRowingProfileService.saveAsCustomProfile).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        machineSettings: expect.objectContaining({ flywheelInertia: 0.06 }),
+                        strokeDetectionSettings: expect.objectContaining({ minimumPoweredTorque: 0.02 }),
+                    }),
+                );
+            });
+
+            it("without storing a custom profile when a loaded profile is saved unedited", async (): Promise<void> => {
+                component.rowingSettings().isProfileLoaded.set(true);
+
+                await component.saveSettings();
+
+                expect(mockErgSettingsService.changeMachineSettings).toHaveBeenCalled();
+                expect(mockRowingProfileService.saveAsCustomProfile).not.toHaveBeenCalled();
+            });
+
             describe("and when any of the forms are dirty", (): void => {
-                let mockRowingForm: ReturnType<typeof createMockRowingForm>;
                 beforeEach((): void => {
-                    mockRowingForm = createMockRowingForm(true, {
-                        machineSettings: { flywheelInertia: 0.06 },
-                        dragFactorSettings: { goodnessOfFitThreshold: 0.95 },
-                        sensorSignalSettings: { rotationDebounceTime: 30 },
-                        strokeDetectionSettings: { minimumPoweredTorque: 0.02 },
-                    });
-                    vi.spyOn(component, "rowingSettings").mockReturnValue({
-                        getForm: vi.fn().mockReturnValue(mockRowingForm),
-                        saveAsCustomProfile: vi.fn(),
-                        isProfileLoaded: false,
-                    } as unknown as ReturnType<typeof component.rowingSettings>);
-                    component.onRowingFormValidityChange(true);
+                    markRowingFormDirty(component);
                 });
 
                 it("send restart device request", async (): Promise<void> => {
@@ -466,10 +339,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 it("reconnect to device after restart request", async (): Promise<void> => {
                     await component.saveSettings();
 
-                    expect(
-                        Math.min(...vi.mocked(mockErgSettingsService.restartDevice).mock.invocationCallOrder),
-                    ).toBeLessThan(
-                        Math.min(...vi.mocked(mockErgConnectionService.reconnect!).mock.invocationCallOrder),
+                    expect(vi.mocked(mockErgSettingsService.restartDevice)).toHaveBeenCalledBefore(
+                        vi.mocked(mockErgConnectionService.reconnect),
                     );
                 });
             });
@@ -483,19 +354,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             markFieldDirty(general.bleMode, 1);
             markFieldDirty(general.heartRateMonitor, "ant");
 
-            const mockRowingForm = createMockRowingForm(true, {
-                machineSettings: { flywheelInertia: 0.06 },
-                dragFactorSettings: { goodnessOfFitThreshold: 0.95 },
-                sensorSignalSettings: { rotationDebounceTime: 30 },
-                strokeDetectionSettings: { minimumPoweredTorque: 0.02 },
-            });
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
+            editEveryRowingGroup();
 
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(of(true)),
@@ -534,19 +393,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             markFieldDirty(general.bleMode, 1);
             markFieldDirty(general.heartRateMonitor, "ant");
 
-            const mockRowingForm = createMockRowingForm(true, {
-                machineSettings: { flywheelInertia: 0.06 },
-                dragFactorSettings: { goodnessOfFitThreshold: 0.95 },
-                sensorSignalSettings: { rotationDebounceTime: 30 },
-                strokeDetectionSettings: { minimumPoweredTorque: 0.02 },
-            });
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
+            editEveryRowingGroup();
 
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(of(true)),
@@ -568,12 +415,8 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 }),
             );
 
-            expect(
-                Math.min(...vi.mocked(mockErgSettingsService.changeLogLevel).mock.invocationCallOrder),
-            ).toBeLessThan(
-                Math.min(
-                    ...vi.mocked(mockErgSettingsService.changeMachineSettings!).mock.invocationCallOrder,
-                ),
+            expect(vi.mocked(mockErgSettingsService.changeLogLevel)).toHaveBeenCalledBefore(
+                vi.mocked(mockErgSettingsService.changeMachineSettings),
             );
         });
 
@@ -585,21 +428,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             markFieldDirty(general.bleMode, 1);
             markFieldDirty(general.heartRateMonitor, "ant");
 
-            const mockRowingForm = createMockRowingForm(true, {
-                machineSettings: { flywheelInertia: 0.06 },
-                dragFactorSettings: { goodnessOfFitThreshold: 0.95 },
-                sensorSignalSettings: { rotationDebounceTime: 30 },
-                strokeDetectionSettings: {
-                    minimumPoweredTorque: 0.02,
-                },
-            });
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
+            editEveryRowingGroup();
 
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(EMPTY),
@@ -627,23 +456,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should handle save confirmation dialog correctly", async (): Promise<void> => {
-            const mockRowingForm = {
-                dirty: true,
-                controls: {
-                    machineSettings: { dirty: false, getRawValue: (): object => ({}) },
-                    dragFactorSettings: { dirty: false, getRawValue: (): object => ({}) },
-                    sensorSignalSettings: { dirty: false, getRawValue: (): object => ({}) },
-                    strokeDetectionSettings: { dirty: false, getRawValue: (): object => ({}) },
-                },
-            };
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
+            markRowingFormDirty(component);
 
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(of(false)),
@@ -660,7 +473,6 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         });
 
         it("should include display tab in cross-tab save when layout is dirty", async (): Promise<void> => {
-            const mockRowingForm = createMockRowingForm(false);
             const customLayout: IDisplayLayoutConfig = {
                 landscape: {
                     tiles: [
@@ -674,15 +486,11 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 orientationLock: "auto",
             };
 
-            markFieldDirty(component.settingsForm.display.layout.landscape, customLayout.landscape);
+            markFieldDirty(
+                component.settingsForm.display.layout.landscape,
+                structuredClone(customLayout.landscape),
+            );
             component.settingsForm.display.general.clockFormat().value.set("12h");
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
 
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(of(true)),
@@ -703,7 +511,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                     }),
                 }),
             );
-            expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
+            expect(getStoredGroup(mockConfigManagerService, "display")).toEqual({
                 general: { unitSystem: "metric", clockFormat: "12h" },
                 forceCurve: {
                     showPeakForceInTitle: true,
@@ -723,16 +531,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
 
             mockErgSettingsService.changeLogLevel = vi.fn().mockReturnValue(pendingPromise);
 
-            const mockRowingForm = createMockRowingForm(false);
-
             markFieldDirty(component.settingsForm.general.logLevel, 2);
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
 
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(of(true)),
@@ -761,22 +560,15 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
     describe("when an intervals API key is stored", (): void => {
         beforeEach(async (): Promise<void> => {
             await setupTestBed({
-                general: { intervalsIcu: { apiKey: "stored-key", autoUploadEnabled: true } },
+                config: { general: { intervalsIcu: { apiKey: "stored-key", autoUploadEnabled: true } } },
             });
         });
 
         it("should persist the auto-upload flag even while its field is disabled", async (): Promise<void> => {
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
             markFieldDirty(component.settingsForm.general.intervalsApiKey, "");
 
             expect(component.settingsForm.general.intervalsAutoUpload().disabled()).toBe(true);
 
-            component.onRowingFormValidityChange(false);
             component.currentTabIndex.set(0);
 
             await component.saveSettings();
@@ -784,6 +576,26 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("general", {
                 intervalsIcu: { apiKey: "", athleteId: "", autoUploadEnabled: true },
             });
+        });
+    });
+
+    describe("when the ergometer is disconnected", (): void => {
+        beforeEach(async (): Promise<void> => {
+            await setupTestBed({ ergConnectionStatus: { status: "disconnected" } });
+        });
+
+        it("should keep save disabled on the rowing tab after a profile is applied", (): void => {
+            vi.mocked(mockRowingProfileService.getProfile).mockReturnValue({
+                name: "Test Profile",
+                profileId: "testProfile",
+                settings: createMockRowerSettings().rowingSettings,
+            });
+            component.currentTabIndex.set(2);
+
+            component.rowingSettings().loadProfile("testProfile");
+
+            expect(component.rowingSettings().isProfileLoaded()).toBe(true);
+            expect(component.isSaveButtonEnabled()).toBe(false);
         });
     });
 });

@@ -54,7 +54,13 @@ import {
     generalSettingsSchema,
     IGeneralSettingsModel,
 } from "./general-settings/general-settings.component";
-import { RowingSettingsComponent, RowingSettingsFormGroup } from "./rower-settings/rowing-settings.component";
+import {
+    createRowingSettingsModel,
+    IRowingSettingsModel,
+    RowingSettingsComponent,
+    RowingSettingsFields,
+    rowingSettingsSchema,
+} from "./rower-settings/rowing-settings.component";
 import { SettingsExportService } from "./settings-export.service";
 
 interface ISettingsDialogData {
@@ -72,6 +78,7 @@ enum SettingsTab {
 interface ISettingsModel {
     general: IGeneralSettingsModel;
     display: IDisplayConfig;
+    rowing: IRowingSettingsModel;
 }
 
 const settingsSchema =
@@ -86,6 +93,15 @@ const settingsSchema =
             }),
         );
         apply(schemaPath.display, displaySettingsSchema);
+        apply(
+            schemaPath.rowing,
+            rowingSettingsSchema({
+                isConnected: data.ergConnectionStatus.status === "connected",
+                isRuntimeSettingsEnabled:
+                    data.rowerSettings.generalSettings.isRuntimeSettingsEnabled === true,
+                isCompiledWithDouble: data.rowerSettings.generalSettings.isCompiledWithDouble === true,
+            }),
+        );
     };
 
 @Component({
@@ -131,6 +147,7 @@ export class SettingsDialogComponent {
             this.data.rowerSettings.generalSettings,
         ),
         display: createDisplaySettingsModel(this.configManager.getGroup("display")),
+        rowing: createRowingSettingsModel(this.data.rowerSettings.rowingSettings),
     });
     readonly settingsForm: FieldTree<ISettingsModel> = form(this.settingsModel, settingsSchema(this.data));
 
@@ -153,7 +170,13 @@ export class SettingsDialogComponent {
 
     readonly currentTabIndex: WritableSignal<number> = signal<number>(0);
 
-    private readonly isRowingFormSaveable: WritableSignal<boolean> = signal<boolean>(true);
+    private readonly isRowingFormSaveable: Signal<boolean> = computed(
+        (): boolean =>
+            // a disabled tree skips validation and reports valid, so it has to be excluded explicitly
+            !this.settingsForm.rowing().disabled() &&
+            this.settingsForm.rowing().valid() &&
+            (this.settingsForm.rowing().dirty() || this.rowingSettings().isProfileLoaded()),
+    );
     private readonly isGeneralFormSaveable: Signal<boolean> = computed(
         (): boolean => this.settingsForm.general().valid() && this.settingsForm.general().dirty(),
     );
@@ -191,12 +214,6 @@ export class SettingsDialogComponent {
             });
     }
 
-    onRowingFormValidityChange(isValid: boolean): void {
-        this.isRowingFormSaveable.set(
-            isValid && (this.rowingSettings().getForm().dirty || this.rowingSettings().isProfileLoaded),
-        );
-    }
-
     async saveSettings(): Promise<void> {
         if (this.isSaving) {
             return;
@@ -227,7 +244,7 @@ export class SettingsDialogComponent {
     }
 
     async exportProfile(): Promise<void> {
-        if (this.rowingSettings().getForm().invalid) {
+        if (this.settingsForm.rowing().invalid()) {
             return;
         }
 
@@ -244,15 +261,8 @@ export class SettingsDialogComponent {
             return;
         }
 
-        const formValue = this.rowingSettings().getForm().getRawValue();
-
         await this.settingsExportService.exportRowerProfile(
-            {
-                machineSettings: formValue.machineSettings,
-                sensorSignalSettings: formValue.sensorSignalSettings,
-                dragFactorSettings: formValue.dragFactorSettings,
-                strokeDetectionSettings: formValue.strokeDetectionSettings,
-            },
+            this.settingsForm.rowing().value(),
             result.deviceName,
             result.modelNumber,
         );
@@ -260,7 +270,7 @@ export class SettingsDialogComponent {
 
     async handleDialogClose(): Promise<void> {
         if (
-            (!this.rowingSettings().getForm().dirty &&
+            (!this.settingsForm.rowing().dirty() &&
                 !this.settingsForm.general().dirty() &&
                 !this.settingsForm.display().dirty()) ||
             (await firstValueFrom(
@@ -359,28 +369,22 @@ export class SettingsDialogComponent {
     }
 
     private async saveRowingSettings(): Promise<void> {
-        const rowingSettingsForm = this.rowingSettings().getForm();
-        const isProfileLoaded = this.rowingSettings().isProfileLoaded;
+        const rowing = this.settingsForm.rowing;
+        const isProfileLoaded = this.rowingSettings().isProfileLoaded();
 
-        if (rowingSettingsForm.dirty) {
-            this.rowingSettings().saveAsCustomProfile();
+        this.rowingSettings().saveAsCustomProfile();
+
+        if (isProfileLoaded || rowing.machineSettings().dirty()) {
+            await this.ergSettingsService.changeMachineSettings(rowing.machineSettings().value());
         }
 
-        if (isProfileLoaded || rowingSettingsForm.controls.machineSettings.dirty) {
-            const machineSettings = rowingSettingsForm.controls.machineSettings.getRawValue();
+        await this.handleSensorAndDragSettings(rowing, isProfileLoaded);
 
-            await this.ergSettingsService.changeMachineSettings(machineSettings);
+        if (isProfileLoaded || rowing.strokeDetectionSettings().dirty()) {
+            await this.ergSettingsService.changeStrokeSettings(rowing.strokeDetectionSettings().value());
         }
 
-        await this.handleSensorAndDragSettings(rowingSettingsForm, isProfileLoaded);
-
-        if (isProfileLoaded || rowingSettingsForm.controls.strokeDetectionSettings.dirty) {
-            const strokeDetectionSettings = rowingSettingsForm.controls.strokeDetectionSettings.getRawValue();
-
-            await this.ergSettingsService.changeStrokeSettings(strokeDetectionSettings);
-        }
-
-        if (isProfileLoaded || rowingSettingsForm.dirty) {
+        if (isProfileLoaded || rowing().dirty()) {
             await this.ergSettingsService.restartDevice();
             await this.ergConnectionService.reconnect();
         }
@@ -413,21 +417,18 @@ export class SettingsDialogComponent {
     }
 
     private async handleSensorAndDragSettings(
-        form: RowingSettingsFormGroup,
+        rowing: RowingSettingsFields,
         isLoaded: boolean,
     ): Promise<void> {
-        const sensorSettingsForm = form.controls.sensorSignalSettings;
-        const dragSettingsForm = form.controls.dragFactorSettings;
-
-        const isSensorSettingsDirty = isLoaded || sensorSettingsForm.dirty;
-        const isDragSettingsDirty = isLoaded || dragSettingsForm.dirty;
+        const isSensorSettingsDirty = isLoaded || rowing.sensorSignalSettings().dirty();
+        const isDragSettingsDirty = isLoaded || rowing.dragFactorSettings().dirty();
 
         if (!isSensorSettingsDirty && !isDragSettingsDirty) {
             return;
         }
 
-        const newSensorSettings = sensorSettingsForm.getRawValue();
-        const newDragSettings = dragSettingsForm.getRawValue();
+        const newSensorSettings = rowing.sensorSignalSettings().value();
+        const newDragSettings = rowing.dragFactorSettings().value();
 
         const isRotationDebounceIncreased =
             newSensorSettings.rotationDebounceTime >

@@ -20,9 +20,8 @@ import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
     createMockConfigManagerService,
     createMockDialogData,
-    createMockRowingForm,
     markFieldDirty,
-    setupMockChildComponents,
+    setDialogFormsState,
 } from "./settings-dialog.test.helpers";
 
 describe("SettingsDialogComponent tabs", (): void => {
@@ -162,20 +161,20 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should handle switching with dirty forms correctly", (): void => {
-        setupMockChildComponents(component, true, false);
+        setDialogFormsState(component, true, false);
 
         component.currentTabIndex.set(0);
         component.onTabChange(2);
         expect(component.currentTabIndex()).toBe(2);
 
         expect(component.settingsForm.general().dirty()).toBe(true);
-        expect(component.rowingSettings().getForm().dirty).toBe(false);
+        expect(component.settingsForm.rowing().dirty()).toBe(false);
     });
 
     it("should update save button state when switching", (): void => {
-        setupMockChildComponents(component, true, true, false, true);
-
-        component.onRowingFormValidityChange(false);
+        setDialogFormsState(component, true, true, false, true);
+        const flywheelInertia = component.settingsForm.rowing.machineSettings.flywheelInertia;
+        flywheelInertia().value.set(200);
 
         component.currentTabIndex.set(0);
         expect(component.isSaveButtonEnabled()).toBe(true);
@@ -190,14 +189,12 @@ describe("SettingsDialogComponent tabs", (): void => {
         component.onTabChange(2);
         expect(component.isSaveButtonEnabled()).toBe(false);
 
-        component.onRowingFormValidityChange(true);
+        flywheelInertia().value.set(0.06);
         expect(component.isSaveButtonEnabled()).toBe(true);
     });
 
     it("should enable save button when display form is dirty", (): void => {
-        setupMockChildComponents(component, false, false, false, true);
-
-        component.onRowingFormValidityChange(false);
+        setDialogFormsState(component, false, false, false, true);
 
         component.currentTabIndex.set(1);
         expect(component.isSaveButtonEnabled()).toBe(true);
@@ -205,13 +202,6 @@ describe("SettingsDialogComponent tabs", (): void => {
 
     it("should save display settings when form is dirty", async (): Promise<void> => {
         markFieldDirty(component.settingsForm.display.forceCurve.showPeakForceInTitle, false);
-        vi.spyOn(component, "rowingSettings").mockReturnValue({
-            getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
-            saveAsCustomProfile: vi.fn(),
-            isProfileLoaded: false,
-        } as unknown as ReturnType<typeof component.rowingSettings>);
-
-        component.onRowingFormValidityChange(false);
 
         component.currentTabIndex.set(1);
 
@@ -228,7 +218,7 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should not prompt for confirmation when switching tabs with clean forms", (): void => {
-        setupMockChildComponents(component, false, false);
+        setDialogFormsState(component, false, false);
 
         component.currentTabIndex.set(0);
         component.onTabChange(2);
@@ -238,8 +228,9 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should maintain form validity state across tab switches", (): void => {
-        setupMockChildComponents(component, true, true);
-        component.onRowingFormValidityChange(false);
+        setDialogFormsState(component, true, true);
+        const flywheelInertia = component.settingsForm.rowing.machineSettings.flywheelInertia;
+        flywheelInertia().value.set(200);
 
         component.currentTabIndex.set(0);
         expect(component.isSaveButtonEnabled()).toBe(true);
@@ -247,12 +238,12 @@ describe("SettingsDialogComponent tabs", (): void => {
         component.onTabChange(2);
         expect(component.isSaveButtonEnabled()).toBe(false);
 
-        component.onRowingFormValidityChange(true);
+        flywheelInertia().value.set(0.06);
         expect(component.isSaveButtonEnabled()).toBe(true);
     });
 
     it("should handle rapid tab switching correctly", (): void => {
-        setupMockChildComponents(component, false, false);
+        setDialogFormsState(component, false, false);
 
         component.onTabChange(1);
         component.onTabChange(2);
@@ -263,24 +254,21 @@ describe("SettingsDialogComponent tabs", (): void => {
     });
 
     it("should enable save on rowing tab when profile is loaded even with clean forms", (): void => {
-        setupMockChildComponents(component, false, false, true, false);
-        component.onRowingFormValidityChange(true);
+        setDialogFormsState(component, false, false, true, false);
 
         component.currentTabIndex.set(2);
         expect(component.isSaveButtonEnabled()).toBe(true);
     });
 
     it("should disable save on general tab when profile is loaded but forms are clean", (): void => {
-        setupMockChildComponents(component, false, false, true, false);
-        component.onRowingFormValidityChange(true);
+        setDialogFormsState(component, false, false, true, false);
 
         component.currentTabIndex.set(0);
         expect(component.isSaveButtonEnabled()).toBe(false);
     });
 
     it("should handle all three forms becoming dirty simultaneously", (): void => {
-        setupMockChildComponents(component, true, true, false, true);
-        component.onRowingFormValidityChange(true);
+        setDialogFormsState(component, true, true, false, true);
 
         component.currentTabIndex.set(0);
         expect(component.isSaveButtonEnabled()).toBe(true);

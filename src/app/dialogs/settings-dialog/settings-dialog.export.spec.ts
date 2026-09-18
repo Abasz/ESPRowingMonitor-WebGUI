@@ -3,11 +3,11 @@ import { MatDialog } from "@angular/material/dialog";
 import { of } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StrokeDetectionType } from "../../../common/common.interfaces";
+import { IRowingProfileSettings, StrokeDetectionType } from "../../../common/common.interfaces";
 import { ExportProfileDialogComponent } from "../export-profile-dialog/export-profile-dialog.component";
 
 import { SettingsDialogComponent } from "./settings-dialog.component";
-import { createMockRowingForm, createSettingsDialogTestBed } from "./settings-dialog.test.helpers";
+import { createSettingsDialogTestBed } from "./settings-dialog.test.helpers";
 import { SettingsExportService } from "./settings-export.service";
 
 describe("SettingsDialogComponent export", (): void => {
@@ -28,7 +28,7 @@ describe("SettingsDialogComponent export", (): void => {
     });
 
     describe("exportProfile method", (): void => {
-        const mockFormRawValue = {
+        const editedSettings: IRowingProfileSettings = {
             machineSettings: {
                 flywheelInertia: 0.0899,
                 magicConstant: 2.57,
@@ -59,16 +59,7 @@ describe("SettingsDialogComponent export", (): void => {
         };
 
         beforeEach((): void => {
-            const mockRowingForm = {
-                ...createMockRowingForm(true),
-                getRawValue: vi.fn().mockReturnValue(mockFormRawValue),
-            };
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
+            component.settingsForm.rowing().value.set(structuredClone(editedSettings));
         });
 
         it("should open the export profile dialog with correct component and options", async (): Promise<void> => {
@@ -104,29 +95,14 @@ describe("SettingsDialogComponent export", (): void => {
             await component.exportProfile();
 
             expect(mockSettingsExportService.exportRowerProfile).toHaveBeenCalledWith(
-                {
-                    machineSettings: mockFormRawValue.machineSettings,
-                    sensorSignalSettings: mockFormRawValue.sensorSignalSettings,
-                    dragFactorSettings: mockFormRawValue.dragFactorSettings,
-                    strokeDetectionSettings: mockFormRawValue.strokeDetectionSettings,
-                },
+                editedSettings,
                 "TestDevice",
                 "Generic",
             );
         });
 
         it("should not open dialog or call exportRowerProfile when rowing form is invalid", async (): Promise<void> => {
-            const invalidForm = {
-                ...createMockRowingForm(true),
-                invalid: true,
-                getRawValue: vi.fn(),
-            };
-
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(invalidForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
+            component.settingsForm.rowing.machineSettings.flywheelInertia().value.set(200);
 
             await component.exportProfile();
 

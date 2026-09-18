@@ -1,4 +1,4 @@
-<form [formGroup]="settingsForm" novalidate class="tab-content">
+<form [formRoot]="fields()" class="tab-content">
     <div class="profile-selector-grid">
         <mat-form-field subscriptSizing="dynamic">
             <mat-select [(value)]="selectedProfileKey" placeholder="Select Profile">
@@ -26,69 +26,60 @@
                     <mat-panel-description> Physical parameters of the rowing machine </mat-panel-description>
                 }
             </mat-expansion-panel-header>
-            <div class="expansion-content" formGroupName="machineSettings">
+            <div class="expansion-content">
                 <mat-form-field>
                     <mat-label>Flywheel Inertia</mat-label>
-                    <input matInput formControlName="flywheelInertia" type="number" step="0.01" />
-                    @if (settingsFormErrors()?.machineSettings?.flywheelInertia) {
-                        <mat-error>
-                            @if (settingsFormErrors()?.machineSettings?.flywheelInertia?.required) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.machineSettings?.flywheelInertia?.min) {
-                                Minimum value is 0.0001
-                            }
-                            @if (settingsFormErrors()?.machineSettings?.flywheelInertia?.max) {
-                                Maximum value is 100
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().machineSettings.flywheelInertia"
+                        type="number"
+                        step="0.01"
+                    />
+                    @if (fields().machineSettings.flywheelInertia().invalid()) {
+                        <mat-error>{{
+                            fields().machineSettings.flywheelInertia().errors()[0]?.message ?? "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <mat-form-field>
                     <mat-label>Sprocket Radius</mat-label>
-                    <input matInput formControlName="sprocketRadius" type="number" step="0.001" />
-                    @if (settingsFormErrors()?.machineSettings?.sprocketRadius) {
-                        <mat-error>
-                            @if (settingsFormErrors()?.machineSettings?.sprocketRadius?.required) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.machineSettings?.sprocketRadius?.min) {
-                                Minimum value is 0.001
-                            }
-                            @if (settingsFormErrors()?.machineSettings?.sprocketRadius?.max) {
-                                Maximum value is 65.535
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().machineSettings.sprocketRadius"
+                        type="number"
+                        step="0.001"
+                    />
+                    @if (fields().machineSettings.sprocketRadius().invalid()) {
+                        <mat-error>{{
+                            fields().machineSettings.sprocketRadius().errors()[0]?.message ?? "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <mat-form-field class="sm-grid-span-2">
                     <mat-label>Magic Constant</mat-label>
-                    <input matInput formControlName="magicConstant" type="number" step="0.01" />
-                    @if (settingsFormErrors()?.machineSettings?.magicConstant) {
-                        <mat-error>
-                            @if (settingsFormErrors()?.machineSettings?.magicConstant?.required) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.machineSettings?.magicConstant?.min) {
-                                Minimum value is {{ 1 / 35 | number: "1.4-4" }}
-                            }
-                            @if (settingsFormErrors()?.machineSettings?.magicConstant?.max) {
-                                Maximum value is {{ 255 / 35 | number: "1.4-4" }}
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().machineSettings.magicConstant"
+                        type="number"
+                        step="0.01"
+                    />
+                    @if (fields().machineSettings.magicConstant().invalid()) {
+                        <mat-error>{{
+                            fields().machineSettings.magicConstant().errors()[0]?.message ?? "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <div class="slider-container">
                     <span
                         >Impulses Per Revolution ({{
-                            settingsForm.controls.machineSettings.controls.impulsePerRevolution.value
+                            fields().machineSettings.impulsePerRevolution().value()
                         }}):</span
                     >
                     <mat-slider min="1" max="12" step="1" discrete>
-                        <input matSliderThumb formControlName="impulsePerRevolution" />
+                        <input matSliderThumb [formField]="fields().machineSettings.impulsePerRevolution" />
                     </mat-slider>
                 </div>
             </div>
@@ -103,44 +94,44 @@
                     </mat-panel-description>
                 }
             </mat-expansion-panel-header>
-            <div class="expansion-content" formGroupName="sensorSignalSettings">
+            <div class="expansion-content">
                 <div
                     class="slider-container"
                     matTooltip="Minimum value depends on drag factor recovery period"
-                    [matTooltipDisabled]="
-                        settingsForm.controls.sensorSignalSettings.controls.rotationDebounceTime.value !==
-                        settingsForm.controls.dragFactorSettings.controls.maxDragFactorRecoveryPeriod.value
-                    "
+                    [matTooltipDisabled]="!isRecoveryPeriodAtDebounceLimit()"
                     matTooltipShowDelay="1000"
                 >
                     <span
                         >Rotation Debounce ({{
-                            settingsForm.controls.sensorSignalSettings.controls.rotationDebounceTime.value
+                            fields().sensorSignalSettings.rotationDebounceTime().value()
                         }}
                         ms):</span
                     >
                     <mat-slider
-                        [min]="
-                            settingsForm.controls.dragFactorSettings.controls.maxDragFactorRecoveryPeriod
-                                .value
-                        "
+                        [min]="fields().dragFactorSettings.maxDragFactorRecoveryPeriod().value()"
                         max="50"
                         step="1"
                         discrete
                     >
-                        <input matSliderThumb formControlName="rotationDebounceTime" />
+                        <input
+                            matSliderThumb
+                            [formField]="fields().sensorSignalSettings.rotationDebounceTime"
+                        />
                     </mat-slider>
                 </div>
 
                 <div class="slider-container">
                     <span
                         >Rowing Stop Threshold ({{
-                            settingsForm.controls.sensorSignalSettings.controls.rowingStoppedThreshold.value
+                            fields().sensorSignalSettings.rowingStoppedThreshold().value()
                         }}
                         sec):</span
                     >
                     <mat-slider min="4" max="20" step="1" discrete>
-                        <input matSliderThumb formControlName="rowingStoppedThreshold" />
+                        <input
+                            matSliderThumb
+                            [formField]="fields().sensorSignalSettings.rowingStoppedThreshold"
+                        />
                     </mat-slider>
                 </div>
             </div>
@@ -153,93 +144,83 @@
                     <mat-panel-description> Parameters for drag factor calculation </mat-panel-description>
                 }
             </mat-expansion-panel-header>
-            <div class="expansion-content" formGroupName="dragFactorSettings">
+            <div class="expansion-content">
                 <mat-form-field>
                     <mat-label>Drag Factor Lower Threshold</mat-label>
-                    <input matInput formControlName="dragFactorLowerThreshold" type="number" />
-                    @if (settingsFormErrors()?.dragFactorSettings?.dragFactorLowerThreshold) {
-                        <mat-error>
-                            @if (
-                                !!settingsFormErrors()?.dragFactorSettings?.dragFactorLowerThreshold?.required
-                            ) {
-                                Field is required
-                            }
-                            @if (!!settingsFormErrors()?.dragFactorSettings?.dragFactorLowerThreshold?.min) {
-                                Minimum value is 0
-                            }
-                            @if (!!settingsFormErrors()?.dragFactorSettings?.dragFactorLowerThreshold?.max) {
-                                Maximum value is 65535
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().dragFactorSettings.dragFactorLowerThreshold"
+                        type="number"
+                    />
+                    @if (fields().dragFactorSettings.dragFactorLowerThreshold().invalid()) {
+                        <mat-error>{{
+                            fields().dragFactorSettings.dragFactorLowerThreshold().errors()[0]?.message ??
+                                "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <mat-form-field>
                     <mat-label>Drag Factor Upper Threshold</mat-label>
-                    <input matInput formControlName="dragFactorUpperThreshold" type="number" />
-                    @if (settingsFormErrors()?.dragFactorSettings?.dragFactorUpperThreshold) {
-                        <mat-error>
-                            @if (
-                                settingsFormErrors()?.dragFactorSettings?.dragFactorUpperThreshold?.required
-                            ) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.dragFactorSettings?.dragFactorUpperThreshold?.min) {
-                                Minimum value is 0
-                            }
-                            @if (settingsFormErrors()?.dragFactorSettings?.dragFactorUpperThreshold?.max) {
-                                Maximum value is 65535
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().dragFactorSettings.dragFactorUpperThreshold"
+                        type="number"
+                    />
+                    @if (fields().dragFactorSettings.dragFactorUpperThreshold().invalid()) {
+                        <mat-error>{{
+                            fields().dragFactorSettings.dragFactorUpperThreshold().errors()[0]?.message ??
+                                "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <div
                     class="slider-container"
                     matTooltip="Maximum value depends on the rotation debounce time"
-                    [matTooltipDisabled]="
-                        settingsForm.controls.sensorSignalSettings.controls.rotationDebounceTime.value !==
-                        settingsForm.controls.dragFactorSettings.controls.maxDragFactorRecoveryPeriod.value
-                    "
+                    [matTooltipDisabled]="!isRecoveryPeriodAtDebounceLimit()"
                     matTooltipShowDelay="1000"
                 >
                     <span
                         >Drag Factor Period ({{
-                            settingsForm.controls.dragFactorSettings.controls.maxDragFactorRecoveryPeriod
-                                .value
+                            fields().dragFactorSettings.maxDragFactorRecoveryPeriod().value()
                         }}
                         sec):</span
                     >
                     <mat-slider
                         min="1"
-                        [max]="settingsForm.controls.sensorSignalSettings.controls.rotationDebounceTime.value"
+                        [max]="fields().sensorSignalSettings.rotationDebounceTime().value()"
                         step="1"
                         discrete
                     >
-                        <input matSliderThumb formControlName="maxDragFactorRecoveryPeriod" />
+                        <input
+                            matSliderThumb
+                            [formField]="fields().dragFactorSettings.maxDragFactorRecoveryPeriod"
+                        />
                     </mat-slider>
-                    @if (settingsFormErrors()?.maxDragFactorRecoveryPeriodExceeded) {
-                        <mat-error>Value yields too many data points (max 1000)</mat-error>
+                    @if (recoveryDatapointsError(); as error) {
+                        <mat-error>{{ error.message }}</mat-error>
                     }
                 </div>
 
                 <div class="slider-container">
                     <span
                         >Drag Coefficients Array Size ({{
-                            settingsForm.controls.dragFactorSettings.controls.dragCoefficientsArrayLength
-                                .value
+                            fields().dragFactorSettings.dragCoefficientsArrayLength().value()
                         }}):</span
                     >
                     <mat-slider min="1" max="15" step="1" discrete>
-                        <input matSliderThumb formControlName="dragCoefficientsArrayLength" />
+                        <input
+                            matSliderThumb
+                            [formField]="fields().dragFactorSettings.dragCoefficientsArrayLength"
+                        />
                     </mat-slider>
                 </div>
 
                 <div class="slider-container gt-sm-grid-span-2">
                     <span
                         >Goodness of Fit Threshold ({{
-                            settingsForm.controls.dragFactorSettings.controls.goodnessOfFitThreshold.value
-                                | percent: "1.0-0"
+                            fields().dragFactorSettings.goodnessOfFitThreshold().value() | percent: "1.0-0"
                         }}):</span
                     >
                     <mat-slider
@@ -249,7 +230,10 @@
                         discrete
                         [displayWith]="formatPercent"
                     >
-                        <input matSliderThumb formControlName="goodnessOfFitThreshold" />
+                        <input
+                            matSliderThumb
+                            [formField]="fields().dragFactorSettings.goodnessOfFitThreshold"
+                        />
                     </mat-slider>
                 </div>
             </div>
@@ -262,10 +246,10 @@
                     <mat-panel-description> Parameters for stroke detection algorithm </mat-panel-description>
                 }
             </mat-expansion-panel-header>
-            <div class="expansion-content" formGroupName="strokeDetectionSettings">
+            <div class="expansion-content">
                 <mat-form-field>
                     <mat-label>Stroke Detection Type</mat-label>
-                    <mat-select formControlName="strokeDetectionType">
+                    <mat-select [formField]="fields().strokeDetectionSettings.strokeDetectionType">
                         @for (type of StrokeDetectionType | enumToArray; track $index) {
                             <mat-option [value]="type.key">{{ type.value }}</mat-option>
                         }
@@ -275,8 +259,7 @@
                 <div class="slider-container impulse-array">
                     <span
                         >Impulse Data Array Size ({{
-                            settingsForm.controls.strokeDetectionSettings.controls.impulseDataArrayLength
-                                .value
+                            fields().strokeDetectionSettings.impulseDataArrayLength().value()
                         }}):</span
                     >
                     <mat-slider
@@ -285,115 +268,102 @@
                         step="1"
                         discrete
                     >
-                        <input matSliderThumb formControlName="impulseDataArrayLength" />
+                        <input
+                            matSliderThumb
+                            [formField]="fields().strokeDetectionSettings.impulseDataArrayLength"
+                        />
                     </mat-slider>
                 </div>
 
                 <mat-form-field>
                     <mat-label>Minimum Powered Torque</mat-label>
-                    <input matInput formControlName="minimumPoweredTorque" type="number" step="0.01" />
-                    @if (settingsFormErrors()?.strokeDetectionSettings?.minimumPoweredTorque) {
-                        <mat-error>
-                            @if (
-                                settingsFormErrors()?.strokeDetectionSettings?.minimumPoweredTorque?.required
-                            ) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumPoweredTorque?.min) {
-                                Minimum value is {{ -32767 / 10000 | number: "1.4-4" }}
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumPoweredTorque?.max) {
-                                Maximum value is {{ 32767 / 10000 | number: "1.4-4" }}
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().strokeDetectionSettings.minimumPoweredTorque"
+                        type="number"
+                        step="0.01"
+                    />
+                    @if (fields().strokeDetectionSettings.minimumPoweredTorque().invalid()) {
+                        <mat-error>{{
+                            fields().strokeDetectionSettings.minimumPoweredTorque().errors()[0]?.message ??
+                                "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <mat-form-field>
                     <mat-label>Minimum Drag Torque</mat-label>
-                    <input matInput formControlName="minimumDragTorque" type="number" step="0.01" />
-                    @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDragTorque) {
-                        <mat-error>
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDragTorque?.required) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDragTorque?.min) {
-                                Minimum value is {{ -32767 / 10000 | number: "1.4-4" }}
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDragTorque?.max) {
-                                Maximum value is {{ 32767 / 10000 | number: "1.4-4" }}
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().strokeDetectionSettings.minimumDragTorque"
+                        type="number"
+                        step="0.01"
+                    />
+                    @if (fields().strokeDetectionSettings.minimumDragTorque().invalid()) {
+                        <mat-error>{{
+                            fields().strokeDetectionSettings.minimumDragTorque().errors()[0]?.message ??
+                                "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <mat-form-field>
                     <mat-label>Minimum Recovery Slope</mat-label>
-                    <input matInput formControlName="minimumRecoverySlope" type="number" step="0.01" />
-                    @if (settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlope) {
-                        <mat-error>
-                            @if (
-                                settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlope?.required
-                            ) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlope?.min) {
-                                Minimum value is {{ -32767 / 1000 | number: "1.3-3" }}
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumRecoverySlope?.max) {
-                                Maximum value is {{ 32767 / 1000 | number: "1.3-3" }}
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().strokeDetectionSettings.minimumRecoverySlope"
+                        type="number"
+                        step="0.01"
+                    />
+                    @if (fields().strokeDetectionSettings.minimumRecoverySlope().invalid()) {
+                        <mat-error>{{
+                            fields().strokeDetectionSettings.minimumRecoverySlope().errors()[0]?.message ??
+                                "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <mat-form-field>
                     <mat-label>Minimum Recovery Time</mat-label>
-                    <input matInput formControlName="minimumRecoveryTime" type="number" />
-                    @if (settingsFormErrors()?.strokeDetectionSettings?.minimumRecoveryTime) {
-                        <mat-error>
-                            @if (
-                                settingsFormErrors()?.strokeDetectionSettings?.minimumRecoveryTime?.required
-                            ) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumRecoveryTime?.min) {
-                                Minimum value is 0
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumRecoveryTime?.max) {
-                                Maximum value is 4095
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().strokeDetectionSettings.minimumRecoveryTime"
+                        type="number"
+                    />
+                    @if (fields().strokeDetectionSettings.minimumRecoveryTime().invalid()) {
+                        <mat-error>{{
+                            fields().strokeDetectionSettings.minimumRecoveryTime().errors()[0]?.message ??
+                                "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <mat-form-field>
                     <mat-label>Minimum Drive Time</mat-label>
-                    <input matInput formControlName="minimumDriveTime" type="number" />
-                    @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDriveTime) {
-                        <mat-error>
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDriveTime?.required) {
-                                Field is required
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDriveTime?.min) {
-                                Minimum value is 0
-                            }
-                            @if (settingsFormErrors()?.strokeDetectionSettings?.minimumDriveTime?.max) {
-                                Maximum value is 4095
-                            }
-                        </mat-error>
+                    <input
+                        matInput
+                        [formField]="fields().strokeDetectionSettings.minimumDriveTime"
+                        type="number"
+                    />
+                    @if (fields().strokeDetectionSettings.minimumDriveTime().invalid()) {
+                        <mat-error>{{
+                            fields().strokeDetectionSettings.minimumDriveTime().errors()[0]?.message ??
+                                "Invalid value"
+                        }}</mat-error>
                     }
                 </mat-form-field>
 
                 <div class="slider-container gt-sm-grid-span-2">
                     <span
                         >Drive Handle Forces Size ({{
-                            settingsForm.controls.strokeDetectionSettings.controls
-                                .driveHandleForcesMaxCapacity.value
+                            fields().strokeDetectionSettings.driveHandleForcesMaxCapacity().value()
                         }}):</span
                     >
                     <mat-slider min="0" max="255" step="1" discrete>
-                        <input matSliderThumb formControlName="driveHandleForcesMaxCapacity" />
+                        <input
+                            matSliderThumb
+                            [formField]="fields().strokeDetectionSettings.driveHandleForcesMaxCapacity"
+                        />
                     </mat-slider>
                 </div>
             </div>

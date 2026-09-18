@@ -16,7 +16,8 @@ import {
     ISettingsDialogTestBedResult,
     markFieldDirty,
     markGeneralFormDirty,
-    setupMockChildComponents,
+    markRowingFormDirty,
+    setDialogFormsState,
 } from "./settings-dialog.test.helpers";
 
 describe("SettingsDialogComponent bulk upload flow", (): void => {
@@ -55,7 +56,7 @@ describe("SettingsDialogComponent bulk upload flow", (): void => {
         });
         vi.mocked(mockMatDialogRef.afterClosed).mockReturnValue(afterClosedSubject.asObservable());
 
-        setupMockChildComponents(component);
+        setDialogFormsState(component);
         component.currentTabIndex.set(0);
     };
 
@@ -161,7 +162,7 @@ describe("SettingsDialogComponent bulk upload flow", (): void => {
                 setupGeneralSettingsWithKeyChange();
                 component.currentTabIndex.set(2);
 
-                component.onRowingFormValidityChange(true);
+                markRowingFormDirty(component);
 
                 const mockSnackBarRef = { onAction: vi.fn().mockReturnValue(of(true)) };
                 vi.mocked(mockSnackBar.openFromComponent).mockReturnValue(
@@ -182,7 +183,7 @@ describe("SettingsDialogComponent bulk upload flow", (): void => {
                 setupGeneralSettingsWithKeyChange();
                 component.currentTabIndex.set(2);
 
-                component.onRowingFormValidityChange(true);
+                markRowingFormDirty(component);
 
                 const mockSnackBarRef = { onAction: vi.fn().mockReturnValue(EMPTY) };
                 vi.mocked(mockSnackBar.openFromComponent).mockReturnValue(

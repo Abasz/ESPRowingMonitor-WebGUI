@@ -1,6 +1,6 @@
 /**
  * Test helpers for SettingsDialogComponent tests
- * Provides mock form creation utilities and mock data shared across test files
+ * Provides form-driving utilities and mock data shared across test files
  */
 
 import { Provider } from "@angular/core";
@@ -19,6 +19,7 @@ import { ConfigManagerService } from "../../../common/services/config-manager.se
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
 import { ErgSettingsService } from "../../../common/services/ergometer/erg-settings.service";
+import { RowingProfileService } from "../../../common/services/rowing-profile.service";
 import { UtilsService } from "../../../common/services/utils.service";
 import { deepMerge, DeepPartial } from "../../../common/utils/utility.functions";
 
@@ -30,6 +31,21 @@ import { SettingsDialogComponent } from "./settings-dialog.component";
 export const markFieldDirty = <TValue>(field: () => FieldState<TValue>, value: TValue): void => {
     field().value.set(value);
     field().markAsDirty();
+};
+
+/**
+ * Returns the value the dialog handed to setGroup for a group, as the service would store it.
+ */
+export const getStoredGroup = <TGroup extends keyof Config>(
+    configManagerService: Pick<ConfigManagerService, "setGroup">,
+    group: TGroup,
+): Partial<Config[TGroup]> | undefined => {
+    const call = vi
+        .mocked(configManagerService.setGroup)
+        .mock.calls.find(([calledGroup]: [keyof Config, unknown]): boolean => calledGroup === group);
+
+    // setGroup stores a structuredClone, which drops the identity symbols signal forms attach to array items
+    return call === undefined ? undefined : structuredClone(call[1] as Partial<Config[TGroup]>);
 };
 
 /**
@@ -54,18 +70,6 @@ export const markGeneralFormDirty = (component: SettingsDialogComponent): void =
         field().markAsDirty();
     }
 };
-
-export interface IMockRowingForm {
-    dirty: boolean;
-    controls: Record<
-        string,
-        {
-            dirty: boolean;
-            getRawValue: () => unknown;
-        }
-    >;
-    value: Record<string, unknown>;
-}
 
 /**
  * Creates a default mock Config object for testing
@@ -104,74 +108,20 @@ export const createMockConfigManagerService: (
     return mockService;
 };
 
-export const createMockRowingForm: (
-    dirty?: boolean,
-    controlValues?: Record<string, unknown>,
-) => IMockRowingForm = (
-    dirty: boolean = false,
-    controlValues: Record<string, unknown> = {},
-): IMockRowingForm => {
-    const defaultControlValues: Record<string, unknown> = {
-        machineSettings: {},
-        dragFactorSettings: {},
-        sensorSignalSettings: {},
-        strokeDetectionSettings: {},
-        ...controlValues,
-    };
-
-    return {
-        dirty,
-        controls: Object.keys(defaultControlValues).reduce(
-            (
-                acc: Record<
-                    string,
-                    {
-                        dirty: boolean;
-                        getRawValue: () => unknown;
-                    }
-                >,
-                key: string,
-            ): Record<
-                string,
-                {
-                    dirty: boolean;
-                    getRawValue: () => unknown;
-                }
-            > => {
-                acc[key] = {
-                    dirty:
-                        (
-                            defaultControlValues[key] as {
-                                dirty: boolean;
-                            }
-                        ).dirty ?? dirty,
-                    getRawValue: (): unknown => defaultControlValues[key],
-                };
-
-                return acc;
-            },
-            {} as Record<
-                string,
-                {
-                    dirty: boolean;
-                    getRawValue: () => unknown;
-                }
-            >,
-        ),
-        value: defaultControlValues,
-    };
-};
-
 /**
  * Creates mock rower settings data for testing
  */
-export const createMockRowerSettings: () => IRowerSettings = (): IRowerSettings => ({
+export const createMockRowerSettings = (overrides: DeepPartial<IRowerSettings> = {}): IRowerSettings =>
+    deepMerge(createDefaultMockRowerSettings(), overrides);
+
+const createDefaultMockRowerSettings = (): IRowerSettings => ({
     generalSettings: {
         bleServiceFlag: 0,
         logLevel: 1,
         logToSdCard: false,
         logDeltaTimes: false,
-        isRuntimeSettingsEnabled: false,
+        // the rowing tree is disabled without it, and a disabled tree can never be dirty
+        isRuntimeSettingsEnabled: true,
         isCompiledWithDouble: true,
     },
     rowingSettings: {
@@ -183,7 +133,7 @@ export const createMockRowerSettings: () => IRowerSettings = (): IRowerSettings 
         },
         sensorSignalSettings: {
             rotationDebounceTime: 25,
-            rowingStoppedThreshold: 3000,
+            rowingStoppedThreshold: 10,
         },
         dragFactorSettings: {
             goodnessOfFitThreshold: 0.96,
@@ -225,20 +175,23 @@ export const createMockDeviceInfo: () => IDeviceInformation = (): IDeviceInforma
 /**
  * Creates mock dialog data combining all test data
  */
-export const createMockDialogData = (): {
+export const createMockDialogData = (
+    rowerSettingsOverrides: DeepPartial<IRowerSettings> = {},
+    ergConnectionStatusOverrides: Partial<IErgConnectionStatus> = {},
+): {
     rowerSettings: IRowerSettings;
     ergConnectionStatus: IErgConnectionStatus;
     deviceInfo: IDeviceInformation;
 } => ({
-    rowerSettings: createMockRowerSettings(),
-    ergConnectionStatus: createMockErgConnectionStatus(),
+    rowerSettings: createMockRowerSettings(rowerSettingsOverrides),
+    ergConnectionStatus: { ...createMockErgConnectionStatus(), ...ergConnectionStatusOverrides },
     deviceInfo: createMockDeviceInfo(),
 });
 
 /**
- * Mocks the rowing child component and dirties the general and display slices of the dialog's own form
+ * Resets every slice of the dialog's form, then dirties the requested ones and sets the rowing profile-loaded flag
  */
-export const setupMockChildComponents: (
+export const setDialogFormsState: (
     component: SettingsDialogComponent,
     generalFormDirty?: boolean,
     rowingFormDirty?: boolean,
@@ -251,11 +204,10 @@ export const setupMockChildComponents: (
     isProfileLoaded: boolean = false,
     displayFormDirty: boolean = false,
 ): void => {
-    const mockRowingForm = createMockRowingForm(rowingFormDirty);
-
     // clears dirty and touched only, so values an earlier call wrote survive as pristine
     component.settingsForm.general().reset();
     component.settingsForm.display().reset();
+    component.settingsForm.rowing().reset();
 
     if (generalFormDirty) {
         markGeneralFormDirty(component);
@@ -265,13 +217,45 @@ export const setupMockChildComponents: (
         markFieldDirty(component.settingsForm.display.forceCurve.showGridLines, false);
     }
 
-    vi.spyOn(component, "rowingSettings").mockReturnValue({
-        getForm: vi.fn().mockReturnValue(mockRowingForm),
-        saveAsCustomProfile: vi.fn(),
-        isProfileLoaded,
-    } as unknown as ReturnType<typeof component.rowingSettings>);
+    if (rowingFormDirty) {
+        markRowingFormDirty(component);
+    }
 
-    component.onRowingFormValidityChange(true);
+    component.rowingSettings().isProfileLoaded.set(isProfileLoaded);
+};
+
+/**
+ * Dirties the two coupled sliders the save order depends on, relative to the settings the dialog opened with.
+ */
+export const setCoupledRowingValues = (
+    component: SettingsDialogComponent,
+    rotationDebounceTime: number,
+    maxDragFactorRecoveryPeriod: number,
+): void => {
+    markFieldDirty(
+        component.settingsForm.rowing.sensorSignalSettings.rotationDebounceTime,
+        rotationDebounceTime,
+    );
+    markFieldDirty(
+        component.settingsForm.rowing.dragFactorSettings.maxDragFactorRecoveryPeriod,
+        maxDragFactorRecoveryPeriod,
+    );
+};
+
+/**
+ * Dirties every rowing group without changing a value, so a save pushes the settings the dialog opened with.
+ */
+export const markRowingFormDirty = (component: SettingsDialogComponent): void => {
+    const rowing = component.settingsForm.rowing;
+
+    for (const group of [
+        rowing.machineSettings,
+        rowing.sensorSignalSettings,
+        rowing.dragFactorSettings,
+        rowing.strokeDetectionSettings,
+    ]) {
+        group().markAsDirty();
+    }
 };
 
 // ─── Shared mock factories ────────────────────────────────────────────────────
@@ -322,6 +306,23 @@ export const createMockErgSettingsService = (): Pick<
     vi.mocked(mock.changeSensorSignalSettings).mockResolvedValue(undefined);
     vi.mocked(mock.changeStrokeSettings).mockResolvedValue(undefined);
     vi.mocked(mock.restartDevice).mockResolvedValue(undefined);
+
+    return mock;
+};
+
+/**
+ * Creates a mock RowingProfileService so saving a dirty rowing slice never writes the real custom profile to localStorage.
+ */
+export const createMockRowingProfileService = (): Pick<
+    RowingProfileService,
+    "getAllProfiles" | "getProfile" | "saveAsCustomProfile"
+> => {
+    const mock = {
+        getAllProfiles: vi.fn(),
+        getProfile: vi.fn(),
+        saveAsCustomProfile: vi.fn(),
+    };
+    vi.mocked(mock.getAllProfiles).mockReturnValue({});
 
     return mock;
 };
@@ -390,6 +391,10 @@ export interface ISettingsDialogTestBedOptions {
     componentProviders?: Array<Provider>;
     /** Overrides applied to the config the mocked ConfigManagerService serves */
     config?: DeepPartial<Config>;
+    /** Overrides applied to the rower settings handed to the dialog through MAT_DIALOG_DATA */
+    rowerSettings?: DeepPartial<IRowerSettings>;
+    /** Overrides applied to the connection status handed to the dialog through MAT_DIALOG_DATA */
+    ergConnectionStatus?: Partial<IErgConnectionStatus>;
 }
 
 export interface ISettingsDialogTestBedResult {
@@ -400,6 +405,7 @@ export interface ISettingsDialogTestBedResult {
     mockDataRecorderService: ReturnType<typeof createMockDataRecorderService>;
     mockErgSettingsService: ReturnType<typeof createMockErgSettingsService>;
     mockErgConnectionService: ReturnType<typeof createMockErgConnectionService>;
+    mockRowingProfileService: ReturnType<typeof createMockRowingProfileService>;
     mockSnackBar: ReturnType<typeof createMockSnackBar>;
     mockSpinnerOverlay: Pick<SpinnerOverlay, "open">;
     mockUtilsService: Pick<UtilsService, "breakpointHelper">;
@@ -421,12 +427,13 @@ export const createSettingsDialogTestBed = async (
         getDevices: (): Promise<Array<BluetoothDevice>> => Promise.resolve([]),
     } as unknown as Bluetooth);
 
-    const mockDialogData = createMockDialogData();
+    const mockDialogData = createMockDialogData(options.rowerSettings, options.ergConnectionStatus);
     const mockMatDialogRef = createMockMatDialogRef();
     const mockConfigManagerService = createMockConfigManagerService(createMockConfig(options.config));
     const mockDataRecorderService = createMockDataRecorderService();
     const mockErgSettingsService = createMockErgSettingsService();
     const mockErgConnectionService = createMockErgConnectionService(mockDialogData.ergConnectionStatus);
+    const mockRowingProfileService = createMockRowingProfileService();
     const mockSnackBar = createMockSnackBar();
     const mockSpinnerOverlay: Pick<SpinnerOverlay, "open"> = { open: vi.fn() };
     const breakpointSubject = new BehaviorSubject<{ maxW599: boolean }>({ maxW599: false });
@@ -450,6 +457,7 @@ export const createSettingsDialogTestBed = async (
             { provide: UtilsService, useValue: mockUtilsService },
             { provide: SwUpdate, useValue: mockSwUpdate },
             { provide: ErgConnectionService, useValue: mockErgConnectionService },
+            { provide: RowingProfileService, useValue: mockRowingProfileService },
             ...(options.extraProviders ?? []),
         ],
     });
@@ -465,6 +473,9 @@ export const createSettingsDialogTestBed = async (
     const fixture = TestBed.createComponent(SettingsDialogComponent);
     const component = fixture.componentInstance;
 
+    // rowingSettings is a viewChild, so the view has to exist before a spec reads it
+    fixture.detectChanges();
+
     return {
         fixture,
         component,
@@ -473,6 +484,7 @@ export const createSettingsDialogTestBed = async (
         mockDataRecorderService,
         mockErgSettingsService,
         mockErgConnectionService,
+        mockRowingProfileService,
         mockSnackBar,
         mockSpinnerOverlay,
         mockUtilsService,

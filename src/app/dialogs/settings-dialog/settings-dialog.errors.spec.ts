@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
-    createMockRowingForm,
     createSettingsDialogTestBed,
     ISettingsDialogTestBedResult,
     markFieldDirty,
+    markRowingFormDirty,
 } from "./settings-dialog.test.helpers";
 
 describe("SettingsDialogComponent error handling", (): void => {
@@ -33,21 +33,6 @@ describe("SettingsDialogComponent error handling", (): void => {
             markFieldDirty(general.bleMode, 1);
             markFieldDirty(general.heartRateMonitor, "ant");
 
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(
-                    createMockRowingForm(false, {
-                        machineSettings: {},
-                        dragFactorSettings: {},
-                        sensorSignalSettings: {},
-                        strokeDetectionSettings: {},
-                    }),
-                ),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
-
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(of(true)),
             };
@@ -57,46 +42,32 @@ describe("SettingsDialogComponent error handling", (): void => {
 
             component.currentTabIndex.set(0);
 
-            await expect(component.saveSettings()).rejects.toThrow();
+            await expect(component.saveSettings()).rejects.toThrow("Service error");
         });
 
-        it("should be handled when saving rowing settings", async (): Promise<void> => {
-            const serviceErrors = [
-                { service: "changeMachineSettings", error: "Machine settings error" },
-                { service: "changeDragFactorSettings", error: "Drag factor error" },
-                { service: "changeSensorSignalSettings", error: "Sensor signal error" },
-                { service: "changeStrokeSettings", error: "Stroke settings error" },
-            ];
+        it.each([
+            "changeMachineSettings",
+            "changeDragFactorSettings",
+            "changeSensorSignalSettings",
+            "changeStrokeSettings",
+        ] as const)(
+            "should be handled when %s fails while saving rowing settings",
+            async (
+                failingMethod:
+                    | "changeMachineSettings"
+                    | "changeDragFactorSettings"
+                    | "changeSensorSignalSettings"
+                    | "changeStrokeSettings",
+            ): Promise<void> => {
+                vi.mocked(mockErgSettingsService[failingMethod]).mockRejectedValue(new Error(failingMethod));
 
-            for (const { error } of serviceErrors) {
-                mockErgSettingsService.changeMachineSettings = vi.fn().mockRejectedValue(new Error(error));
-                mockErgSettingsService.changeDragFactorSettings = vi.fn().mockRejectedValue(new Error(error));
-                mockErgSettingsService.changeSensorSignalSettings = vi
-                    .fn()
-                    .mockRejectedValue(new Error(error));
-                mockErgSettingsService.changeStrokeSettings = vi.fn().mockRejectedValue(new Error(error));
-
-                const mockRowingForm = createMockRowingForm(true, {
-                    machineSettings: { flywheelInertia: 0.06 },
-                    dragFactorSettings: { goodnessOfFitThreshold: 0.95 },
-                    sensorSignalSettings: { rotationDebounceTime: 30 },
-                    strokeDetectionSettings: { minimumPoweredTorque: 0.02 },
-                });
-
-                const rowingSettingsSpy = vi.fn().mockReturnValue({
-                    getForm: vi.fn().mockReturnValue(mockRowingForm),
-                    saveAsCustomProfile: vi.fn(),
-                } as unknown as ReturnType<typeof component.rowingSettings>);
-
-                (component as unknown as Record<string, unknown>).rowingSettings = rowingSettingsSpy;
-
-                component.onRowingFormValidityChange(true);
+                markRowingFormDirty(component);
 
                 component.currentTabIndex.set(2);
 
-                await expect(component.saveSettings()).rejects.toThrow();
-            }
-        });
+                await expect(component.saveSettings()).rejects.toThrow(failingMethod);
+            },
+        );
 
         it("should be handled when saving display settings", async (): Promise<void> => {
             mockConfigManagerService.setGroup = vi.fn().mockImplementation((): void => {
@@ -104,13 +75,6 @@ describe("SettingsDialogComponent error handling", (): void => {
             });
 
             markFieldDirty(component.settingsForm.display.general.unitSystem, "imperial");
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
 
             component.currentTabIndex.set(1);
 
@@ -122,19 +86,9 @@ describe("SettingsDialogComponent error handling", (): void => {
                 .fn()
                 .mockRejectedValue(new Error("General save failed"));
 
-            const mockRowingForm = createMockRowingForm(true, {
-                machineSettings: { flywheelInertia: 0.06 },
-            });
-
             markFieldDirty(component.settingsForm.general.logLevel, 2);
 
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(mockRowingForm),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(true);
+            markRowingFormDirty(component);
 
             const mockSnackBarRef = {
                 onAction: vi.fn().mockReturnValue(of(true)),
@@ -145,7 +99,7 @@ describe("SettingsDialogComponent error handling", (): void => {
 
             component.currentTabIndex.set(0);
 
-            await expect(component.saveSettings()).rejects.toThrow();
+            await expect(component.saveSettings()).rejects.toThrow("General save failed");
         });
 
         it("should be handled when BLE mode change fails", async (): Promise<void> => {
@@ -155,17 +109,9 @@ describe("SettingsDialogComponent error handling", (): void => {
 
             markFieldDirty(component.settingsForm.general.bleMode, 1);
 
-            vi.spyOn(component, "rowingSettings").mockReturnValue({
-                getForm: vi.fn().mockReturnValue(createMockRowingForm(false)),
-                saveAsCustomProfile: vi.fn(),
-                isProfileLoaded: false,
-            } as unknown as ReturnType<typeof component.rowingSettings>);
-
-            component.onRowingFormValidityChange(false);
-
             component.currentTabIndex.set(0);
 
-            await expect(component.saveSettings()).rejects.toThrow();
+            await expect(component.saveSettings()).rejects.toThrow("BLE service change failed");
         });
     });
 });

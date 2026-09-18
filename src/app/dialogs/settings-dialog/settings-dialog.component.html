@@ -23,10 +23,9 @@
             [disabled]="data.rowerSettings.generalSettings.isRuntimeSettingsEnabled === undefined"
         >
             <app-rowing-settings
+                [fields]="settingsForm.rowing"
                 [rowerSettings]="data.rowerSettings"
-                [isConnected]="data.ergConnectionStatus.status === 'connected'"
                 [isSmallScreen]="(breakPoints$ | async) ?? false"
-                (isFormValidChange)="onRowingFormValidityChange($event)"
             >
             </app-rowing-settings>
         </mat-tab>

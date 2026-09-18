@@ -1,29 +1,31 @@
-import { DecimalPipe, KeyValue, KeyValuePipe, PercentPipe } from "@angular/common";
+import { KeyValue, KeyValuePipe, PercentPipe } from "@angular/common";
 import {
     ChangeDetectionStrategy,
     Component,
-    effect,
+    computed,
     inject,
     input,
     InputSignal,
-    OnInit,
-    output,
-    OutputEmitterRef,
     signal,
     Signal,
     WritableSignal,
 } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
 import {
-    AbstractControl,
-    FormControl,
-    FormGroup,
-    NonNullableFormBuilder,
-    ReactiveFormsModule,
-    ValidationErrors,
-    ValidatorFn,
-    Validators,
-} from "@angular/forms";
+    ChildFieldContext,
+    disabled,
+    FieldTree,
+    FormField,
+    FormRoot,
+    max,
+    min,
+    required,
+    SchemaFn,
+    SchemaPath,
+    SchemaPathRules,
+    SchemaPathTree,
+    validate,
+    ValidationError,
+} from "@angular/forms/signals";
 import { MatButton } from "@angular/material/button";
 import { MatOption } from "@angular/material/core";
 import {
@@ -38,52 +40,124 @@ import { MatInput } from "@angular/material/input";
 import { MatSelect } from "@angular/material/select";
 import { MatSliderModule } from "@angular/material/slider";
 import { MatTooltip } from "@angular/material/tooltip";
-import { map, startWith } from "rxjs";
 
 import {
-    IDragFactorSettings,
-    IMachineSettings,
     IRowerSettings,
-    ISensorSignalSettings,
-    IStrokeDetectionSettings,
-    IValidationErrors,
+    IRowingProfileSettings,
     ProfileData,
     StrokeDetectionType,
 } from "../../../../common/common.interfaces";
 import { CUSTOM_PROFILE_KEY } from "../../../../common/data/standard-profiles";
 import { RowingProfileService } from "../../../../common/services/rowing-profile.service";
 import { EnumToArrayPipe } from "../../../../common/utils/enum-to-array.pipe";
-import { getValidationErrors } from "../../../../common/utils/utility.functions";
 
-export type RowingSettingsFormGroup = FormGroup<{
-    machineSettings: FormGroup<{
-        flywheelInertia: FormControl<number>;
-        magicConstant: FormControl<number>;
-        sprocketRadius: FormControl<number>;
-        impulsePerRevolution: FormControl<number>;
-    }>;
-    sensorSignalSettings: FormGroup<{
-        rotationDebounceTime: FormControl<number>;
-        rowingStoppedThreshold: FormControl<number>;
-    }>;
-    dragFactorSettings: FormGroup<{
-        goodnessOfFitThreshold: FormControl<number>;
-        maxDragFactorRecoveryPeriod: FormControl<number>;
-        dragFactorLowerThreshold: FormControl<number>;
-        dragFactorUpperThreshold: FormControl<number>;
-        dragCoefficientsArrayLength: FormControl<number>;
-    }>;
-    strokeDetectionSettings: FormGroup<{
-        strokeDetectionType: FormControl<StrokeDetectionType>;
-        impulseDataArrayLength: FormControl<number>;
-        minimumPoweredTorque: FormControl<number>;
-        minimumDragTorque: FormControl<number>;
-        minimumRecoverySlope: FormControl<number>;
-        minimumRecoveryTime: FormControl<number>;
-        minimumDriveTime: FormControl<number>;
-        driveHandleForcesMaxCapacity: FormControl<number>;
-    }>;
-}>;
+export type IRowingSettingsModel = IRowingProfileSettings;
+
+export type RowingSettingsFields = FieldTree<IRowingSettingsModel>;
+
+export const createRowingSettingsModel = (settings: IRowingProfileSettings): IRowingSettingsModel => ({
+    machineSettings: { ...settings.machineSettings },
+    sensorSignalSettings: { ...settings.sensorSignalSettings },
+    dragFactorSettings: { ...settings.dragFactorSettings },
+    strokeDetectionSettings: { ...settings.strokeDetectionSettings },
+});
+
+export interface IRowingSettingsSchemaOptions {
+    isConnected: boolean;
+    isRuntimeSettingsEnabled: boolean;
+    isCompiledWithDouble: boolean;
+}
+
+const MAX_RECOVERY_DATAPOINTS = 1000;
+
+// four decimals keep the tightest bound readable (1/35 rounds to 0.0286) while trimming trailing zeros elsewhere
+const formatBound = (value: number): string => Number(value.toFixed(4)).toString();
+
+const addBoundedNumberRules = (
+    path: SchemaPath<number, SchemaPathRules.Supported>,
+    minimum: number,
+    maximum: number,
+): void => {
+    required(path, { message: "Field is required" });
+    min(path, minimum, { message: `Minimum value is ${formatBound(minimum)}` });
+    max(path, maximum, { message: `Maximum value is ${formatBound(maximum)}` });
+};
+
+export const rowingSettingsSchema =
+    (options: IRowingSettingsSchemaOptions): SchemaFn<IRowingSettingsModel> =>
+    (schemaPath: SchemaPathTree<IRowingSettingsModel>): void => {
+        disabled(schemaPath, {
+            when: (): boolean => !options.isConnected || !options.isRuntimeSettingsEnabled,
+        });
+
+        addBoundedNumberRules(schemaPath.machineSettings.flywheelInertia, 0.0001, 100);
+        addBoundedNumberRules(schemaPath.machineSettings.magicConstant, 1 / 35, 255 / 35);
+        addBoundedNumberRules(schemaPath.machineSettings.sprocketRadius, 1 / 1000, 65535 / 1000);
+        addBoundedNumberRules(schemaPath.machineSettings.impulsePerRevolution, 1, 12);
+
+        addBoundedNumberRules(schemaPath.sensorSignalSettings.rotationDebounceTime, 0, 255);
+        addBoundedNumberRules(schemaPath.sensorSignalSettings.rowingStoppedThreshold, 4, 255);
+
+        addBoundedNumberRules(schemaPath.dragFactorSettings.goodnessOfFitThreshold, 0, 1);
+        addBoundedNumberRules(schemaPath.dragFactorSettings.maxDragFactorRecoveryPeriod, 1, 255);
+        addBoundedNumberRules(schemaPath.dragFactorSettings.dragFactorLowerThreshold, 0, 65535);
+        addBoundedNumberRules(schemaPath.dragFactorSettings.dragFactorUpperThreshold, 0, 65535);
+        addBoundedNumberRules(schemaPath.dragFactorSettings.dragCoefficientsArrayLength, 1, 255);
+
+        addBoundedNumberRules(
+            schemaPath.strokeDetectionSettings.impulseDataArrayLength,
+            1,
+            options.isCompiledWithDouble ? 15 : 18,
+        );
+        addBoundedNumberRules(
+            schemaPath.strokeDetectionSettings.minimumPoweredTorque,
+            -32767 / 10000,
+            32767 / 10000,
+        );
+        addBoundedNumberRules(
+            schemaPath.strokeDetectionSettings.minimumDragTorque,
+            -32767 / 10000,
+            32767 / 10000,
+        );
+        addBoundedNumberRules(
+            schemaPath.strokeDetectionSettings.minimumRecoverySlope,
+            -32767 / 1000,
+            32767 / 1000,
+        );
+        addBoundedNumberRules(schemaPath.strokeDetectionSettings.minimumRecoveryTime, 0, 4095);
+        addBoundedNumberRules(schemaPath.strokeDetectionSettings.minimumDriveTime, 0, 4095);
+        addBoundedNumberRules(schemaPath.strokeDetectionSettings.driveHandleForcesMaxCapacity, 0, 255);
+
+        disabled(schemaPath.strokeDetectionSettings.minimumRecoverySlope, {
+            when: (context: ChildFieldContext<number>): boolean =>
+                context.valueOf(schemaPath.strokeDetectionSettings.strokeDetectionType) ===
+                StrokeDetectionType.Torque,
+        });
+
+        validate(
+            schemaPath.dragFactorSettings.maxDragFactorRecoveryPeriod,
+            (context: ChildFieldContext<number>): ValidationError.WithoutFieldTree | undefined => {
+                const rotationDebounceTime = context.valueOf(
+                    schemaPath.sensorSignalSettings.rotationDebounceTime,
+                );
+                const maxDragFactorRecoveryPeriod = context.value();
+
+                if (!rotationDebounceTime || !maxDragFactorRecoveryPeriod) {
+                    return undefined;
+                }
+
+                const possibleRecoveryDatapointCount =
+                    (maxDragFactorRecoveryPeriod * 1000) / rotationDebounceTime;
+
+                return possibleRecoveryDatapointCount > MAX_RECOVERY_DATAPOINTS
+                    ? {
+                          kind: "recoveryDatapointsExceeded",
+                          message: `Value yields too many data points (max ${MAX_RECOVERY_DATAPOINTS})`,
+                      }
+                    : undefined;
+            },
+        );
+    };
 
 @Component({
     selector: "app-rowing-settings",
@@ -91,8 +165,8 @@ export type RowingSettingsFormGroup = FormGroup<{
     styleUrls: ["./rowing-settings.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [
-        ReactiveFormsModule,
-        DecimalPipe,
+        FormField,
+        FormRoot,
         PercentPipe,
         KeyValuePipe,
         MatError,
@@ -112,227 +186,44 @@ export type RowingSettingsFormGroup = FormGroup<{
         EnumToArrayPipe,
     ],
 })
-export class RowingSettingsComponent implements OnInit {
-    private readonly fb: NonNullableFormBuilder = inject(NonNullableFormBuilder);
+export class RowingSettingsComponent {
     private readonly rowingProfileService: RowingProfileService = inject(RowingProfileService);
 
     readonly StrokeDetectionType: typeof StrokeDetectionType = StrokeDetectionType;
 
+    readonly fields: InputSignal<RowingSettingsFields> = input.required<RowingSettingsFields>();
     readonly rowerSettings: InputSignal<IRowerSettings> = input.required<IRowerSettings>();
-    readonly isConnected: InputSignal<boolean> = input.required<boolean>();
     readonly isSmallScreen: InputSignal<boolean> = input.required<boolean>();
 
-    readonly isFormValidChange: OutputEmitterRef<boolean> = output<boolean>();
+    readonly isRecoveryPeriodAtDebounceLimit: Signal<boolean> = computed(
+        (): boolean =>
+            this.fields().sensorSignalSettings.rotationDebounceTime().value() ===
+            this.fields().dragFactorSettings.maxDragFactorRecoveryPeriod().value(),
+    );
 
-    readonly settingsForm: RowingSettingsFormGroup;
-    readonly settingsFormErrors: Signal<ValidationErrors | null>;
-    readonly strokeDetectionType: Signal<StrokeDetectionType>;
+    readonly recoveryDatapointsError: Signal<ValidationError | undefined> = computed(
+        (): ValidationError | undefined =>
+            this.fields()
+                .dragFactorSettings.maxDragFactorRecoveryPeriod()
+                .getError("recoveryDatapointsExceeded"),
+    );
 
-    readonly selectedProfileKey: string | undefined;
-    readonly availableProfiles: WritableSignal<Record<string, ProfileData>>;
+    readonly isProfileLoaded: WritableSignal<boolean> = signal<boolean>(false);
 
-    profileCompareFn = (a: KeyValue<string, ProfileData>, b: KeyValue<string, ProfileData>): number => {
-        // custom profile should always come last
-        if (a.key === CUSTOM_PROFILE_KEY) return 1;
-        if (b.key === CUSTOM_PROFILE_KEY) return -1;
+    selectedProfileKey: string | undefined;
+    readonly availableProfiles: WritableSignal<Record<string, ProfileData>> = signal(
+        this.rowingProfileService.getAllProfiles(),
+    );
 
-        // for standard profiles, maintain original order (or alphabetical)
-        return a.key.localeCompare(b.key);
+    profileCompareFn = (
+        first: KeyValue<string, ProfileData>,
+        second: KeyValue<string, ProfileData>,
+    ): number => {
+        if (first.key === CUSTOM_PROFILE_KEY) return 1;
+        if (second.key === CUSTOM_PROFILE_KEY) return -1;
+
+        return first.key.localeCompare(second.key);
     };
-
-    private readonly formValueChanged: Signal<
-        Partial<IMachineSettings> &
-            Partial<ISensorSignalSettings> &
-            Partial<IDragFactorSettings> &
-            Partial<IStrokeDetectionSettings>
-    >;
-
-    private _isProfileLoaded: boolean = false;
-
-    constructor() {
-        this.availableProfiles = signal(this.rowingProfileService.getAllProfiles());
-
-        this.settingsForm = this.fb.group(
-            {
-                machineSettings: this.fb.group({
-                    flywheelInertia: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0.0001), Validators.max(100)],
-                    ],
-                    magicConstant: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(1 / 35), Validators.max(255 / 35)],
-                    ],
-                    sprocketRadius: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(1 / 1000), Validators.max(65535 / 1000)],
-                    ],
-                    impulsePerRevolution: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(1), Validators.max(12)],
-                    ],
-                }),
-                sensorSignalSettings: this.fb.group({
-                    rotationDebounceTime: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0), Validators.max(255)],
-                    ],
-                    rowingStoppedThreshold: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(4), Validators.max(255)],
-                    ],
-                }),
-                dragFactorSettings: this.fb.group({
-                    goodnessOfFitThreshold: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0), Validators.max(1)],
-                    ],
-                    maxDragFactorRecoveryPeriod: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(1), Validators.max(255)],
-                    ],
-                    dragFactorLowerThreshold: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0), Validators.max(65535)],
-                    ],
-                    dragFactorUpperThreshold: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0), Validators.max(65535)],
-                    ],
-                    dragCoefficientsArrayLength: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(1), Validators.max(255)],
-                    ],
-                }),
-                strokeDetectionSettings: this.fb.group({
-                    strokeDetectionType: [{ value: StrokeDetectionType.Slope, disabled: true }],
-                    impulseDataArrayLength: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(1), Validators.max(18)],
-                    ],
-                    minimumPoweredTorque: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(-32767 / 10000), Validators.max(32767 / 10000)],
-                    ],
-                    minimumDragTorque: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(-32767 / 10000), Validators.max(32767 / 10000)],
-                    ],
-                    minimumRecoverySlope: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(-32767 / 1000), Validators.max(32767 / 1000)],
-                    ],
-                    minimumRecoveryTime: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0), Validators.max(4095)],
-                    ],
-                    minimumDriveTime: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0), Validators.max(4095)],
-                    ],
-                    driveHandleForcesMaxCapacity: [
-                        { value: 0, disabled: true },
-                        [Validators.required, Validators.min(0), Validators.max(255)],
-                    ],
-                }),
-            },
-            { validators: [this.maxDragFactorRecoveryPeriodCrossFieldValidator()] },
-        );
-
-        this.settingsFormErrors = toSignal(
-            this.settingsForm.statusChanges.pipe(
-                startWith("INVALID"),
-                map((): IValidationErrors => getValidationErrors(this.settingsForm.controls)),
-            ),
-            { requireSync: true },
-        );
-
-        this.strokeDetectionType = toSignal(
-            this.settingsForm.controls.strokeDetectionSettings.controls.strokeDetectionType.valueChanges.pipe(
-                startWith(StrokeDetectionType.Torque),
-            ),
-            { requireSync: true },
-        );
-
-        this.formValueChanged = toSignal(
-            this.settingsForm.valueChanges.pipe(startWith(this.settingsForm.value)),
-            {
-                requireSync: true,
-            },
-        );
-
-        effect((): void => {
-            this.formValueChanged();
-            this.isFormValidChange.emit(this.settingsForm.valid);
-        });
-
-        effect((): void => {
-            const strokeDetectionType = this.strokeDetectionType();
-            this.updateDynamicFieldStates(strokeDetectionType);
-        });
-    }
-
-    get isProfileLoaded(): boolean {
-        return this._isProfileLoaded;
-    }
-
-    ngOnInit(): void {
-        const rowerSettings = this.rowerSettings();
-        const strokeSettings = rowerSettings.rowingSettings.strokeDetectionSettings;
-        const isConnected = this.isConnected();
-
-        const impulseDataArrayLengthControl =
-            this.settingsForm.controls.strokeDetectionSettings.controls.impulseDataArrayLength;
-        impulseDataArrayLengthControl.setValidators([
-            Validators.min(1),
-            Validators.max(rowerSettings.generalSettings.isCompiledWithDouble ? 15 : 18),
-        ]);
-
-        this.settingsForm.patchValue({
-            machineSettings: {
-                flywheelInertia: rowerSettings.rowingSettings.machineSettings.flywheelInertia,
-                magicConstant: rowerSettings.rowingSettings.machineSettings.magicConstant,
-                sprocketRadius: rowerSettings.rowingSettings.machineSettings.sprocketRadius,
-                impulsePerRevolution: rowerSettings.rowingSettings.machineSettings.impulsePerRevolution,
-            },
-            sensorSignalSettings: {
-                rotationDebounceTime: rowerSettings.rowingSettings.sensorSignalSettings.rotationDebounceTime,
-                rowingStoppedThreshold:
-                    rowerSettings.rowingSettings.sensorSignalSettings.rowingStoppedThreshold,
-            },
-            dragFactorSettings: {
-                goodnessOfFitThreshold:
-                    rowerSettings.rowingSettings.dragFactorSettings.goodnessOfFitThreshold,
-                maxDragFactorRecoveryPeriod:
-                    rowerSettings.rowingSettings.dragFactorSettings.maxDragFactorRecoveryPeriod,
-                dragFactorLowerThreshold:
-                    rowerSettings.rowingSettings.dragFactorSettings.dragFactorLowerThreshold,
-                dragFactorUpperThreshold:
-                    rowerSettings.rowingSettings.dragFactorSettings.dragFactorUpperThreshold,
-                dragCoefficientsArrayLength:
-                    rowerSettings.rowingSettings.dragFactorSettings.dragCoefficientsArrayLength,
-            },
-            strokeDetectionSettings: {
-                strokeDetectionType: strokeSettings.strokeDetectionType,
-                impulseDataArrayLength: strokeSettings.impulseDataArrayLength,
-                minimumPoweredTorque: strokeSettings.minimumPoweredTorque,
-                minimumDragTorque: strokeSettings.minimumDragTorque,
-                minimumRecoverySlope: strokeSettings.minimumRecoverySlope,
-                minimumRecoveryTime: strokeSettings.minimumRecoveryTime,
-                minimumDriveTime: strokeSettings.minimumDriveTime,
-                driveHandleForcesMaxCapacity: strokeSettings.driveHandleForcesMaxCapacity,
-            },
-        });
-
-        if (isConnected && this.rowerSettings().generalSettings.isRuntimeSettingsEnabled) {
-            this.settingsForm.enable();
-            this.updateDynamicFieldStates(strokeSettings.strokeDetectionType);
-        }
-    }
-
-    getForm(): RowingSettingsFormGroup {
-        return this.settingsForm;
-    }
 
     loadProfile(profileKey: string | undefined): void {
         if (!profileKey || !this.rowerSettings().generalSettings.isRuntimeSettingsEnabled) {
@@ -344,73 +235,21 @@ export class RowingSettingsComponent implements OnInit {
             return;
         }
 
-        this.settingsForm.reset({
-            machineSettings: profileData.settings.machineSettings,
-            sensorSignalSettings: profileData.settings.sensorSignalSettings,
-            dragFactorSettings: profileData.settings.dragFactorSettings,
-            strokeDetectionSettings: profileData.settings.strokeDetectionSettings,
-        });
+        this.fields()().reset(createRowingSettingsModel(profileData.settings));
 
-        this._isProfileLoaded = true;
+        this.isProfileLoaded.set(true);
     }
 
     saveAsCustomProfile(): void {
-        if (this.settingsForm.dirty) {
-            this.rowingProfileService.saveAsCustomProfile(this.settingsForm.getRawValue());
-            this.availableProfiles.set(this.rowingProfileService.getAllProfiles());
+        if (!this.fields()().dirty()) {
+            return;
         }
+
+        this.rowingProfileService.saveAsCustomProfile(this.fields()().value());
+        this.availableProfiles.set(this.rowingProfileService.getAllProfiles());
     }
 
     formatPercent(value: number): string {
         return `${Math.floor(value * 100)}%`;
-    }
-
-    private updateDynamicFieldStates(strokeDetectionType: StrokeDetectionType): void {
-        if (!this.rowerSettings().generalSettings.isRuntimeSettingsEnabled || !this.isConnected()) {
-            return;
-        }
-
-        const minimumRecoverySlope =
-            this.settingsForm.controls.strokeDetectionSettings.controls.minimumRecoverySlope;
-
-        if (strokeDetectionType === StrokeDetectionType.Torque) {
-            minimumRecoverySlope.disable();
-
-            return;
-        }
-
-        minimumRecoverySlope.enable();
-    }
-
-    private maxDragFactorRecoveryPeriodCrossFieldValidator(): ValidatorFn {
-        return (formGroup: AbstractControl): ValidationErrors | null => {
-            const rotationDebounceTime = formGroup.get("sensorSignalSettings.rotationDebounceTime")?.value;
-            const maxDragFactorRecoveryPeriod = formGroup.get(
-                "dragFactorSettings.maxDragFactorRecoveryPeriod",
-            );
-
-            if (!rotationDebounceTime || !maxDragFactorRecoveryPeriod?.value) {
-                return null;
-            }
-
-            const possibleRecoveryDatapointCount =
-                (maxDragFactorRecoveryPeriod.value * 1000) / rotationDebounceTime;
-            const maxAllowedDatapoints = 1000;
-
-            if (possibleRecoveryDatapointCount > maxAllowedDatapoints) {
-                maxDragFactorRecoveryPeriod.markAsTouched();
-                maxDragFactorRecoveryPeriod.setErrors({
-                    max: true,
-                });
-
-                return {
-                    maxDragFactorRecoveryPeriodExceeded: true,
-                };
-            }
-
-            maxDragFactorRecoveryPeriod.setErrors(null);
-
-            return null;
-        };
     }
 }
