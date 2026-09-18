@@ -184,6 +184,14 @@ export class SettingsDialogComponent {
         (): boolean => this.settingsForm.display().valid() && this.settingsForm.display().dirty(),
     );
 
+    private readonly hasUnsavedChanges: Signal<boolean> = computed(
+        (): boolean =>
+            this.settingsForm.general().dirty() ||
+            this.settingsForm.display().dirty() ||
+            this.settingsForm.rowing().dirty() ||
+            this.rowingSettings().isProfileLoaded(),
+    );
+
     private readonly previousApiKey: string = this.configManager.getGroup("general").intervalsIcu.apiKey;
 
     private isSaving: boolean = false;
@@ -270,9 +278,7 @@ export class SettingsDialogComponent {
 
     async handleDialogClose(): Promise<void> {
         if (
-            (!this.settingsForm.rowing().dirty() &&
-                !this.settingsForm.general().dirty() &&
-                !this.settingsForm.display().dirty()) ||
+            !this.hasUnsavedChanges() ||
             (await firstValueFrom(
                 this.snackBar
                     .openFromComponent(SnackBarConfirmComponent, {

@@ -354,6 +354,26 @@ describe("SettingsDialogComponent", (): void => {
             expect(component.isSaveButtonEnabled()).toBe(true);
         });
 
+        it("should ask for confirmation before closing", (): void => {
+            setDialogFormsState(component, false, false, true);
+
+            component.handleDialogClose();
+
+            expect(mockSnackBar.openFromComponent).toHaveBeenCalled();
+            expect(mockMatDialogRef.close).not.toHaveBeenCalled();
+        });
+
+        it("should keep the dialog open when the close confirmation is dismissed", async (): Promise<void> => {
+            vi.mocked(mockSnackBar.openFromComponent).mockReturnValue({
+                onAction: vi.fn().mockReturnValue(of()),
+            } as unknown as MatSnackBarRef<TextOnlySnackBar>);
+            setDialogFormsState(component, false, false, true);
+
+            await component.handleDialogClose();
+
+            expect(mockMatDialogRef.close).not.toHaveBeenCalled();
+        });
+
         it("should save rowing settings even if not dirty", async (): Promise<void> => {
             component.settingsForm.rowing.machineSettings.flywheelInertia().value.set(0.06);
             component.rowingSettings().isProfileLoaded.set(true);
