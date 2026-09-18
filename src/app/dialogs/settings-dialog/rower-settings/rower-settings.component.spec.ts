@@ -1,7 +1,7 @@
 import { signal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { form } from "@angular/forms/signals";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, Mock, vi } from "vitest";
 
 import { IRowerSettings, ProfileData, StrokeDetectionType } from "../../../../common/common.interfaces";
 import { CUSTOM_PROFILE_KEY } from "../../../../common/data/standard-profiles";
@@ -19,6 +19,7 @@ describe("RowingSettingsComponent", (): void => {
     let component: RowingSettingsComponent;
     let fixture: ComponentFixture<RowingSettingsComponent>;
     let fields: RowingSettingsFields;
+    let profileAppliedSpy: Mock<() => void>;
     let mockRowingProfileService: ReturnType<typeof createMockRowingProfileService>;
 
     const mockRowerSettings: IRowerSettings = {
@@ -157,6 +158,8 @@ describe("RowingSettingsComponent", (): void => {
         fields = createFields();
         fixture = createComponent(fields);
         component = fixture.componentInstance;
+        profileAppliedSpy = vi.fn();
+        component.profileApplied.subscribe(profileAppliedSpy);
     });
 
     describe("as part of component creation", (): void => {
@@ -378,6 +381,13 @@ describe("RowingSettingsComponent", (): void => {
     });
 
     describe("as part of profile management", (): void => {
+        it("should list the profiles the service provides", (): void => {
+            expect(component.availableProfiles).toEqual({
+                "test-profile": mockProfileData,
+                [CUSTOM_PROFILE_KEY]: mockProfileData,
+            });
+        });
+
         describe("loadProfile", (): void => {
             it("should apply the profile values when the key is valid", (): void => {
                 component.loadProfile("test-profile");
@@ -385,23 +395,23 @@ describe("RowingSettingsComponent", (): void => {
                 expect(mockRowingProfileService.getProfile).toHaveBeenCalledWith("test-profile");
                 expect(fields.machineSettings.flywheelInertia().value()).toBe(0.06);
                 expect(fields.machineSettings.magicConstant().value()).toBe(3.0);
-                expect(component.isProfileLoaded()).toBe(true);
+                expect(profileAppliedSpy).toHaveBeenCalledOnce();
             });
 
-            it("should clear dirty so the dialog saves on the loaded flag alone", (): void => {
+            it("should clear dirty so an applied profile is not mistaken for an edit", (): void => {
                 fields.machineSettings().markAsDirty();
 
                 component.loadProfile("test-profile");
 
                 expect(fields().dirty()).toBe(false);
-                expect(component.isProfileLoaded()).toBe(true);
+                expect(profileAppliedSpy).toHaveBeenCalledOnce();
             });
 
             it("should not load a profile when profileKey is undefined", (): void => {
                 component.loadProfile(undefined);
 
                 expect(mockRowingProfileService.getProfile).not.toHaveBeenCalled();
-                expect(component.isProfileLoaded()).toBe(false);
+                expect(profileAppliedSpy).not.toHaveBeenCalled();
             });
 
             it("should not load a profile when isRuntimeSettingsEnabled is false", (): void => {
@@ -413,11 +423,13 @@ describe("RowingSettingsComponent", (): void => {
                     },
                 };
                 const lockedFixture = createComponent(createFields(lockedSettings), lockedSettings);
+                const lockedProfileAppliedSpy = vi.fn();
+                lockedFixture.componentInstance.profileApplied.subscribe(lockedProfileAppliedSpy);
 
                 lockedFixture.componentInstance.loadProfile("test-profile");
 
                 expect(mockRowingProfileService.getProfile).not.toHaveBeenCalled();
-                expect(lockedFixture.componentInstance.isProfileLoaded()).toBe(false);
+                expect(lockedProfileAppliedSpy).not.toHaveBeenCalled();
             });
 
             it("should not load a profile when profileData is not found", (): void => {
@@ -426,53 +438,7 @@ describe("RowingSettingsComponent", (): void => {
                 component.loadProfile("non-existent-profile");
 
                 expect(mockRowingProfileService.getProfile).toHaveBeenCalledWith("non-existent-profile");
-                expect(component.isProfileLoaded()).toBe(false);
-            });
-        });
-    });
-
-    describe("as part of custom profile saving", (): void => {
-        it("should save the current values when the tree is dirty", (): void => {
-            fields.machineSettings().markAsDirty();
-
-            component.saveAsCustomProfile();
-
-            expect(mockRowingProfileService.saveAsCustomProfile).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    machineSettings: expect.objectContaining({ flywheelInertia: 0.05 }),
-                }),
-            );
-            expect(mockRowingProfileService.getAllProfiles).toHaveBeenCalled();
-        });
-
-        it("should include the disabled minimumRecoverySlope value", (): void => {
-            expect(fields.strokeDetectionSettings.minimumRecoverySlope().disabled()).toBe(true);
-
-            fields.machineSettings().markAsDirty();
-
-            component.saveAsCustomProfile();
-
-            expect(mockRowingProfileService.saveAsCustomProfile).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    strokeDetectionSettings: expect.objectContaining({ minimumRecoverySlope: 0.1 }),
-                }),
-            );
-        });
-
-        it("should not save when the tree is clean", (): void => {
-            component.saveAsCustomProfile();
-
-            expect(mockRowingProfileService.saveAsCustomProfile).not.toHaveBeenCalled();
-        });
-
-        it("should refresh availableProfiles after saving", (): void => {
-            fields.machineSettings().markAsDirty();
-
-            component.saveAsCustomProfile();
-
-            expect(component.availableProfiles()).toEqual({
-                "test-profile": mockProfileData,
-                [CUSTOM_PROFILE_KEY]: mockProfileData,
+                expect(profileAppliedSpy).not.toHaveBeenCalled();
             });
         });
     });
@@ -563,19 +529,15 @@ describe("RowingSettingsComponent", (): void => {
     });
 
     describe("as part of edge case handling", (): void => {
-        it("should handle missing or malformed input data without throwing", (): void => {
-            expect((): void => {
-                component.loadProfile("");
-                component.saveAsCustomProfile();
-                component.formatPercent(NaN);
-            }).not.toThrow();
+        it("should ignore an empty string profileKey in loadProfile", (): void => {
+            component.loadProfile("");
+
+            expect(mockRowingProfileService.getProfile).not.toHaveBeenCalled();
+            expect(profileAppliedSpy).not.toHaveBeenCalled();
         });
 
-        it("should handle an empty string profileKey in loadProfile", (): void => {
-            expect((): void => {
-                component.loadProfile("");
-            }).not.toThrow();
-            expect(component.isProfileLoaded()).toBe(false);
+        it("should format a non-numeric value without throwing", (): void => {
+            expect(component.formatPercent(NaN)).toBe("NaN%");
         });
     });
 });

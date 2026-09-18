@@ -24,6 +24,7 @@
         >
             <app-rowing-settings
                 [fields]="settingsForm.rowing"
+                (profileApplied)="isRowingProfileLoaded.set(true)"
                 [rowerSettings]="data.rowerSettings"
                 [isSmallScreen]="(breakPoints$ | async) ?? false"
             >

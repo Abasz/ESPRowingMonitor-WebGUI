@@ -1,4 +1,6 @@
+import { ComponentFixture } from "@angular/core/testing";
 import { MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
+import { By } from "@angular/platform-browser";
 import { EMPTY, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +10,7 @@ import {
     DEFAULT_PORTRAIT_LAYOUT,
 } from "../../dashboard/dashboard-tile-definitions";
 
+import { RowingSettingsComponent } from "./rower-settings/rowing-settings.component";
 import { SettingsDialogComponent } from "./settings-dialog.component";
 import {
     createMockRowerSettings,
@@ -22,6 +25,7 @@ import {
 
 describe("SettingsDialogComponent saveSettings method", (): void => {
     let component: SettingsDialogComponent;
+    let fixture: ComponentFixture<SettingsDialogComponent>;
     let mockMatDialogRef: ISettingsDialogTestBedResult["mockMatDialogRef"];
     let mockConfigManagerService: ISettingsDialogTestBedResult["mockConfigManagerService"];
     let mockErgSettingsService: ISettingsDialogTestBedResult["mockErgSettingsService"];
@@ -33,6 +37,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
     const setupTestBed = async (options: ISettingsDialogTestBedOptions = {}): Promise<void> => {
         // eslint-disable-next-line @typescript-eslint/typedef -- There is a bug in ESLint wanting type annotation on this but that results in invalid TS syntax
         ({
+            fixture,
             component,
             mockMatDialogRef,
             mockConfigManagerService,
@@ -41,6 +46,16 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             mockRowingProfileService,
             mockSnackBar,
         } = await createSettingsDialogTestBed(options));
+    };
+
+    const getRowingSettings = async (): Promise<RowingSettingsComponent> => {
+        component.currentTabIndex.set(2);
+        fixture.detectChanges();
+        await fixture.whenStable();
+
+        return fixture.debugElement
+            .query(By.directive(RowingSettingsComponent))
+            .injector.get(RowingSettingsComponent);
     };
 
     const editEveryRowingGroup = (): void => {
@@ -316,9 +331,48 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
                 );
             });
 
-            it("without storing a custom profile when a loaded profile is saved unedited", async (): Promise<void> => {
-                component.rowingSettings().isProfileLoaded.set(true);
+            it("and store the disabled minimumRecoverySlope in the custom profile", async (): Promise<void> => {
+                expect(
+                    component.settingsForm.rowing.strokeDetectionSettings.minimumRecoverySlope().disabled(),
+                ).toBe(true);
 
+                editEveryRowingGroup();
+
+                await component.saveSettings();
+
+                expect(mockRowingProfileService.saveAsCustomProfile).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        strokeDetectionSettings: expect.objectContaining({ minimumRecoverySlope: 0.1 }),
+                    }),
+                );
+            });
+
+            it("without storing a custom profile when a device write fails", async (): Promise<void> => {
+                vi.mocked(mockErgSettingsService.changeDragFactorSettings).mockRejectedValue(
+                    new Error("write failed"),
+                );
+                editEveryRowingGroup();
+
+                await expect(component.saveSettings()).rejects.toThrow("write failed");
+
+                expect(mockRowingProfileService.saveAsCustomProfile).not.toHaveBeenCalled();
+            });
+
+            it("without storing a custom profile when rowing is clean", async (): Promise<void> => {
+                await component.saveSettings();
+
+                expect(mockRowingProfileService.saveAsCustomProfile).not.toHaveBeenCalled();
+            });
+
+            it("without storing a custom profile when a loaded profile is saved unedited", async (): Promise<void> => {
+                vi.mocked(mockRowingProfileService.getProfile).mockReturnValue({
+                    name: "Test Profile",
+                    profileId: "testProfile",
+                    settings: createMockRowerSettings().rowingSettings,
+                });
+                markRowingFormDirty(component);
+
+                (await getRowingSettings()).loadProfile("testProfile");
                 await component.saveSettings();
 
                 expect(mockErgSettingsService.changeMachineSettings).toHaveBeenCalled();
@@ -584,17 +638,15 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             await setupTestBed({ ergConnectionStatus: { status: "disconnected" } });
         });
 
-        it("should keep save disabled on the rowing tab after a profile is applied", (): void => {
+        it("should keep save disabled on the rowing tab after a profile is applied", async (): Promise<void> => {
             vi.mocked(mockRowingProfileService.getProfile).mockReturnValue({
                 name: "Test Profile",
                 profileId: "testProfile",
                 settings: createMockRowerSettings().rowingSettings,
             });
-            component.currentTabIndex.set(2);
+            (await getRowingSettings()).loadProfile("testProfile");
 
-            component.rowingSettings().loadProfile("testProfile");
-
-            expect(component.rowingSettings().isProfileLoaded()).toBe(true);
+            expect(component.isRowingProfileLoaded()).toBe(true);
             expect(component.isSaveButtonEnabled()).toBe(false);
         });
     });

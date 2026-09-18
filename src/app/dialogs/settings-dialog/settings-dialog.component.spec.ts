@@ -376,7 +376,7 @@ describe("SettingsDialogComponent", (): void => {
 
         it("should save rowing settings even if not dirty", async (): Promise<void> => {
             component.settingsForm.rowing.machineSettings.flywheelInertia().value.set(0.06);
-            component.rowingSettings().isProfileLoaded.set(true);
+            component.isRowingProfileLoaded.set(true);
 
             component.currentTabIndex.set(2);
 

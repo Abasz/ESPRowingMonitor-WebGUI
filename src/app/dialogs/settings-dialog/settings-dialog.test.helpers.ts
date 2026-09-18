@@ -6,6 +6,7 @@
 import { Provider } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { FieldState } from "@angular/forms/signals";
+import { MATERIAL_ANIMATIONS } from "@angular/material/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { SwUpdate } from "@angular/service-worker";
@@ -221,7 +222,7 @@ export const setDialogFormsState: (
         markRowingFormDirty(component);
     }
 
-    component.rowingSettings().isProfileLoaded.set(isProfileLoaded);
+    component.isRowingProfileLoaded.set(isProfileLoaded);
 };
 
 /**
@@ -458,6 +459,7 @@ export const createSettingsDialogTestBed = async (
             { provide: SwUpdate, useValue: mockSwUpdate },
             { provide: ErgConnectionService, useValue: mockErgConnectionService },
             { provide: RowingProfileService, useValue: mockRowingProfileService },
+            { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
             ...(options.extraProviders ?? []),
         ],
     });
@@ -472,9 +474,6 @@ export const createSettingsDialogTestBed = async (
 
     const fixture = TestBed.createComponent(SettingsDialogComponent);
     const component = fixture.componentInstance;
-
-    // rowingSettings is a viewChild, so the view has to exist before a spec reads it
-    fixture.detectChanges();
 
     return {
         fixture,

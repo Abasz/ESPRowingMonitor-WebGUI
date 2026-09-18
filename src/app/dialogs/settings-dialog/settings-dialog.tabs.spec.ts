@@ -1,5 +1,6 @@
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { MATERIAL_ANIMATIONS } from "@angular/material/core";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from "@angular/material/snack-bar";
 import { MatTabGroupHarness, MatTabHarness } from "@angular/material/tabs/testing";
@@ -109,6 +110,7 @@ describe("SettingsDialogComponent tabs", (): void => {
                 { provide: UtilsService, useValue: mockUtilsService },
                 { provide: SwUpdate, useValue: mockSwUpdate },
                 { provide: ErgConnectionService, useValue: mockErgConnectionService },
+                { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } },
             ],
         }).compileComponents();
 
@@ -125,7 +127,10 @@ describe("SettingsDialogComponent tabs", (): void => {
 
         expect(labels).toEqual(["General", "Display", "Rowing"]);
         expect(fixture.debugElement.query(By.directive(GeneralSettingsComponent))).not.toBeNull();
-        expect(component.rowingSettings()).toBeInstanceOf(RowingSettingsComponent);
+
+        await tabs[2].select();
+
+        expect(fixture.debugElement.query(By.directive(RowingSettingsComponent))).not.toBeNull();
     });
 
     describe("Rowing tab availability", (): void => {

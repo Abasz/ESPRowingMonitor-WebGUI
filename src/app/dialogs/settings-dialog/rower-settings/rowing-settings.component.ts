@@ -6,9 +6,9 @@ import {
     inject,
     input,
     InputSignal,
-    signal,
+    output,
+    OutputEmitterRef,
     Signal,
-    WritableSignal,
 } from "@angular/core";
 import {
     ChildFieldContext,
@@ -208,12 +208,10 @@ export class RowingSettingsComponent {
                 .getError("recoveryDatapointsExceeded"),
     );
 
-    readonly isProfileLoaded: WritableSignal<boolean> = signal<boolean>(false);
+    readonly profileApplied: OutputEmitterRef<void> = output<void>();
 
     selectedProfileKey: string | undefined;
-    readonly availableProfiles: WritableSignal<Record<string, ProfileData>> = signal(
-        this.rowingProfileService.getAllProfiles(),
-    );
+    readonly availableProfiles: Record<string, ProfileData> = this.rowingProfileService.getAllProfiles();
 
     profileCompareFn = (
         first: KeyValue<string, ProfileData>,
@@ -235,18 +233,10 @@ export class RowingSettingsComponent {
             return;
         }
 
-        this.fields()().reset(createRowingSettingsModel(profileData.settings));
+        const rowing = this.fields();
+        rowing().reset(createRowingSettingsModel(profileData.settings));
 
-        this.isProfileLoaded.set(true);
-    }
-
-    saveAsCustomProfile(): void {
-        if (!this.fields()().dirty()) {
-            return;
-        }
-
-        this.rowingProfileService.saveAsCustomProfile(this.fields()().value());
-        this.availableProfiles.set(this.rowingProfileService.getAllProfiles());
+        this.profileApplied.emit();
     }
 
     formatPercent(value: number): string {

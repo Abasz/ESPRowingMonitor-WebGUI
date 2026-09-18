@@ -7,7 +7,6 @@ import {
     inject,
     signal,
     Signal,
-    viewChild,
     WritableSignal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -31,6 +30,7 @@ import { ConfigManagerService } from "../../../common/services/config-manager.se
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
 import { ErgSettingsService } from "../../../common/services/ergometer/erg-settings.service";
+import { RowingProfileService } from "../../../common/services/rowing-profile.service";
 import { UtilsService } from "../../../common/services/utils.service";
 import { SnackBarConfirmComponent } from "../../../common/snack-bar-confirm/snack-bar-confirm.component";
 import { BulkUploadProgressDialogComponent } from "../bulk-upload-dialog/bulk-upload-progress-dialog.component";
@@ -135,11 +135,12 @@ export class SettingsDialogComponent {
     private readonly snackBar: MatSnackBar = inject(MatSnackBar);
     private readonly dialog: MatDialog = inject(MatDialog);
     private readonly settingsExportService: SettingsExportService = inject(SettingsExportService);
+    private readonly rowingProfileService: RowingProfileService = inject(RowingProfileService);
     readonly data: ISettingsDialogData = inject<ISettingsDialogData>(MAT_DIALOG_DATA);
 
     readonly SettingsTab: typeof SettingsTab = SettingsTab;
 
-    readonly rowingSettings: Signal<RowingSettingsComponent> = viewChild.required(RowingSettingsComponent);
+    readonly isRowingProfileLoaded: WritableSignal<boolean> = signal<boolean>(false);
 
     readonly settingsModel: WritableSignal<ISettingsModel> = signal<ISettingsModel>({
         general: createGeneralSettingsModel(
@@ -175,7 +176,7 @@ export class SettingsDialogComponent {
             // a disabled tree skips validation and reports valid, so it has to be excluded explicitly
             !this.settingsForm.rowing().disabled() &&
             this.settingsForm.rowing().valid() &&
-            (this.settingsForm.rowing().dirty() || this.rowingSettings().isProfileLoaded()),
+            (this.settingsForm.rowing().dirty() || this.isRowingProfileLoaded()),
     );
     private readonly isGeneralFormSaveable: Signal<boolean> = computed(
         (): boolean => this.settingsForm.general().valid() && this.settingsForm.general().dirty(),
@@ -189,7 +190,7 @@ export class SettingsDialogComponent {
             this.settingsForm.general().dirty() ||
             this.settingsForm.display().dirty() ||
             this.settingsForm.rowing().dirty() ||
-            this.rowingSettings().isProfileLoaded(),
+            this.isRowingProfileLoaded(),
     );
 
     private readonly previousApiKey: string = this.configManager.getGroup("general").intervalsIcu.apiKey;
@@ -376,9 +377,7 @@ export class SettingsDialogComponent {
 
     private async saveRowingSettings(): Promise<void> {
         const rowing = this.settingsForm.rowing;
-        const isProfileLoaded = this.rowingSettings().isProfileLoaded();
-
-        this.rowingSettings().saveAsCustomProfile();
+        const isProfileLoaded = this.isRowingProfileLoaded();
 
         if (isProfileLoaded || rowing.machineSettings().dirty()) {
             await this.ergSettingsService.changeMachineSettings(rowing.machineSettings().value());
@@ -393,6 +392,10 @@ export class SettingsDialogComponent {
         if (isProfileLoaded || rowing().dirty()) {
             await this.ergSettingsService.restartDevice();
             await this.ergConnectionService.reconnect();
+        }
+
+        if (rowing().dirty()) {
+            this.rowingProfileService.saveAsCustomProfile(rowing().value());
         }
     }
 
@@ -424,10 +427,10 @@ export class SettingsDialogComponent {
 
     private async handleSensorAndDragSettings(
         rowing: RowingSettingsFields,
-        isLoaded: boolean,
+        isProfileLoaded: boolean,
     ): Promise<void> {
-        const isSensorSettingsDirty = isLoaded || rowing.sensorSignalSettings().dirty();
-        const isDragSettingsDirty = isLoaded || rowing.dragFactorSettings().dirty();
+        const isSensorSettingsDirty = isProfileLoaded || rowing.sensorSignalSettings().dirty();
+        const isDragSettingsDirty = isProfileLoaded || rowing.dragFactorSettings().dirty();
 
         if (!isSensorSettingsDirty && !isDragSettingsDirty) {
             return;
