@@ -2,7 +2,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     padding: 4px 10px;
     background-color: var(--dnd-palette-tile-bg, #dfe3eb);
     color: var(--dnd-palette-tile-color, #43474e);
@@ -25,7 +25,11 @@
 }
 
 :host(.interaction-disabled) {
-    background-color: color-mix(in srgb, var(--mat-sys-on-surface, #1b1b1f) 12%, var(--mat-sys-surface, #fdfcff));
+    background-color: color-mix(
+        in srgb,
+        var(--mat-sys-on-surface, #1b1b1f) 12%,
+        var(--mat-sys-surface, #fdfcff)
+    );
     color: var(--dnd-disabled-color);
     cursor: default;
 }
