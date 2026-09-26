@@ -20,6 +20,7 @@ const createMockStroke = (overrides: Partial<ISessionStroke> = {}): ISessionStro
     heartRate: undefined,
     peakForce: 450,
     peakForcePositionNorm: 50,
+    avgForce: 230,
     driveLength: 1.35,
     handleForces: [100, 200, 450, 300, 100],
     ...overrides,

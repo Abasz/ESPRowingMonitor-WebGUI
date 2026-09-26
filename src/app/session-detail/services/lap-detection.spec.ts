@@ -25,6 +25,7 @@ const createStroke = (
     heartRate: undefined,
     peakForce: 200,
     peakForcePositionNorm: 50,
+    avgForce: 60,
     driveLength: 0.8,
     handleForces: [20, 60, 100, 80, 40],
     ...overrides,
@@ -307,6 +308,30 @@ describe("detectLaps", (): void => {
             const laps = detectLaps(strokes);
 
             expect(laps[0].powerBalance).toBeCloseTo(0.5);
+        });
+
+        it("should average pull force only over strokes with a force curve", (): void => {
+            const strokes = [
+                createStroke(0, 0, 24, { avgForce: 200 }),
+                createStroke(1, 2.5, 24, { avgForce: 300 }),
+                createStroke(2, 5, 24, { avgForce: 0, handleForces: [] }),
+            ];
+
+            const laps = detectLaps(strokes);
+
+            expect(laps[0].avgForce).toBe(250);
+        });
+
+        it("should leave pull force undefined when no stroke has a force curve", (): void => {
+            const strokes = [
+                createStroke(0, 0, 24, { avgForce: 0, handleForces: [] }),
+                createStroke(1, 2.5, 24, { avgForce: 0, handleForces: [] }),
+                createStroke(2, 5, 24, { avgForce: 0, handleForces: [] }),
+            ];
+
+            const laps = detectLaps(strokes);
+
+            expect(laps[0].avgForce).toBeUndefined();
         });
     });
 });

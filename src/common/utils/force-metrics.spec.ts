@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { computeMeanForce, computePeakForce } from "./force-metrics";
+import { computeAverageStrokeForce, computeMeanForce, computePeakForce } from "./force-metrics";
 
 describe("computePeakForce function", (): void => {
     it("should return the peak force and its normalised position", (): void => {
@@ -43,5 +43,33 @@ describe("computeMeanForce function", (): void => {
 
     it("should handle non-integer forces", (): void => {
         expect(computeMeanForce([10.5, 20.5])).toBe(15.5);
+    });
+});
+
+describe("computeAverageStrokeForce function", (): void => {
+    it("should average the per-stroke force means", (): void => {
+        expect(
+            computeAverageStrokeForce([
+                { avgForce: 200, handleForces: [100, 300] },
+                { avgForce: 300, handleForces: [200, 400] },
+            ]),
+        ).toBe(250);
+    });
+
+    it("should skip strokes without a force curve", (): void => {
+        expect(
+            computeAverageStrokeForce([
+                { avgForce: 200, handleForces: [100, 300] },
+                { avgForce: 0, handleForces: [] },
+            ]),
+        ).toBe(200);
+    });
+
+    it("should return undefined when no stroke has a force curve", (): void => {
+        expect(computeAverageStrokeForce([{ avgForce: 0, handleForces: [] }])).toBeUndefined();
+    });
+
+    it("should return undefined for an empty stroke list", (): void => {
+        expect(computeAverageStrokeForce([])).toBeUndefined();
     });
 });

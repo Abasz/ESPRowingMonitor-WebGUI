@@ -40,6 +40,7 @@ const createMockAnalysis = (): ISessionAnalysis => ({
             heartRate: { heartRate: 145, contactDetected: true },
             peakForce: 200,
             peakForcePositionNorm: 50,
+            avgForce: 60,
             driveLength: 0.8,
             distPerStroke: 10,
             driveDuration: 0.8,
@@ -65,6 +66,7 @@ const createMockAnalysis = (): ISessionAnalysis => ({
         avg: {
             speed: 2.5,
             strokePower: 150,
+            avgForce: 55,
             strokeRate: 24,
             distPerStroke: 10,
             driveLength: 0.8,
@@ -142,6 +144,7 @@ describe("SessionSummaryComponent", (): void => {
                 endTime: 10,
                 duration: 10,
                 avgPower: 150,
+                avgForce: 210,
                 avgStrokeRate: 24,
                 avgSpeed: 2.5,
                 avgDistPerStroke: 10,
@@ -155,6 +158,7 @@ describe("SessionSummaryComponent", (): void => {
                 endTime: 30,
                 duration: 10,
                 avgPower: 180,
+                avgForce: 240,
                 avgStrokeRate: 26,
                 avgSpeed: 2.8,
                 avgDistPerStroke: 11,
@@ -220,6 +224,9 @@ describe("SessionSummaryComponent", (): void => {
             expect(getMetricByLabel(avgCard!, "Pace")).toBeTruthy();
             expect(getMetricByLabel(avgCard!, "Speed")).toBeTruthy();
             expect(getMetricByLabel(avgCard!, "Power")).toBeTruthy();
+            expect(getMetricByLabel(avgCard!, "Pull Force")?.querySelector(".value")?.textContent).toContain(
+                "55",
+            );
         });
 
         it("should show heart rate metric in averages when HR data is available", (): void => {
@@ -237,6 +244,18 @@ describe("SessionSummaryComponent", (): void => {
             const avgCard = getCardByTitle("Averages");
 
             expect(getMetricByLabel(avgCard!, "Heart Rate")).toBeNull();
+        });
+
+        it("should hide pull force metric in averages when the session has no force data", (): void => {
+            const analysis = createMockAnalysis();
+            analysis.statistics.avg.avgForce = undefined;
+            fixture.componentRef.setInput("analysis", analysis);
+            fixture.detectChanges();
+
+            const avgCard = getCardByTitle("Averages");
+
+            expect(getMetricByLabel(avgCard!, "Pull Force")).toBeNull();
+            expect(getMetricByLabel(avgCard!, "Power")).toBeTruthy();
         });
     });
 
@@ -263,7 +282,7 @@ describe("SessionSummaryComponent", (): void => {
             fixture.componentRef.setInput("analysis", analysis);
             fixture.detectChanges();
 
-            expect(component.avgMetrics().length).toBe(9);
+            expect(component.avgMetrics().length).toBe(10);
         });
 
         it("should render max speed as km/h in the maximums card", (): void => {
@@ -282,13 +301,13 @@ describe("SessionSummaryComponent", (): void => {
     });
 
     describe("as part of chart rendering", (): void => {
-        it("should render 8 chart wrappers when HR data is present", (): void => {
+        it("should render 9 chart wrappers when HR data is present", (): void => {
             const chartWrappers = fixture.nativeElement.querySelectorAll(".chart-wrapper");
 
-            expect(chartWrappers.length).toBe(8);
+            expect(chartWrappers.length).toBe(9);
         });
 
-        it("should render 6 chart wrappers when HR data is absent", (): void => {
+        it("should render 8 chart wrappers when HR data is absent", (): void => {
             const analysis = createMockAnalysis();
             analysis.statistics.avg.heartRate = undefined;
             fixture.componentRef.setInput("analysis", analysis);
@@ -296,19 +315,33 @@ describe("SessionSummaryComponent", (): void => {
 
             const chartWrappers = fixture.nativeElement.querySelectorAll(".chart-wrapper");
 
-            expect(chartWrappers.length).toBe(7);
+            expect(chartWrappers.length).toBe(8);
+        });
+
+        it("should skip the pull force chart when the session has no force data", (): void => {
+            const analysis = createMockAnalysis();
+            analysis.statistics.avg.avgForce = undefined;
+            fixture.componentRef.setInput("analysis", analysis);
+            fixture.detectChanges();
+
+            const chartWrappers = fixture.nativeElement.querySelectorAll(".chart-wrapper");
+
+            expect(chartWrappers.length).toBe(8);
+            expect(getChartWrapperByTitle("Pull Force")).toBeNull();
+            expect(getChartWrapperByTitle("Stroke Power")).toBeTruthy();
         });
 
         it("should render chart headers with color circles", (): void => {
             const colorCircles = fixture.nativeElement.querySelectorAll(".chart-header span:nth-child(1)");
 
-            expect(colorCircles.length).toBe(8);
+            expect(colorCircles.length).toBe(9);
             expect(colorCircles[0].style.backgroundColor).toBeTruthy();
         });
 
         it("should render chart wrappers for all configured charts", (): void => {
             expect(getChartWrapperByTitle("Speed")).toBeTruthy();
             expect(getChartWrapperByTitle("Stroke Power")).toBeTruthy();
+            expect(getChartWrapperByTitle("Pull Force")).toBeTruthy();
             expect(getChartWrapperByTitle("Stroke Rate")).toBeTruthy();
             expect(getChartWrapperByTitle("Drive / Recovery")).toBeTruthy();
         });
@@ -324,6 +357,7 @@ describe("SessionSummaryComponent", (): void => {
             const chartTitleToYUnit: Record<string, string> = {
                 Speed: "km/h",
                 "Stroke Power": "W",
+                "Pull Force": "N",
                 "Stroke Rate": "spm",
                 "Dist/Stroke": "m",
             };
@@ -389,6 +423,7 @@ describe("SessionSummaryComponent", (): void => {
                 heartRate: undefined,
                 peakForce: 200,
                 peakForcePositionNorm: 0,
+                avgForce: 0,
                 driveLength: 0.8,
                 distPerStroke: 0,
                 driveDuration: 0.8,
@@ -403,6 +438,40 @@ describe("SessionSummaryComponent", (): void => {
             const points = distChart.data.datasets[0].data as Array<Point>;
 
             expect(points.every((point: Point): boolean => point.y !== 0)).toBe(true);
+        });
+
+        it("should place the pull force chart right after the stroke power chart", (): void => {
+            const titles = component.charts().map((chart: ChartConfig): string => chart.title);
+
+            expect(titles.indexOf("Pull Force")).toBe(titles.indexOf("Stroke Power") + 1);
+        });
+
+        it("should plot per-stroke pull force with the session average line", (): void => {
+            const forceChart = getChartConfig("Pull Force")!;
+            const points = forceChart.data.datasets[0].data as Array<Point>;
+            const averagePoints = forceChart.data.datasets[1].data as Array<Point>;
+
+            expect(points[0].y).toBe(60);
+            expect(forceChart.data.datasets[1].label).toBe("Average");
+            expect(averagePoints[0].y).toBe(55);
+        });
+
+        it("should leave a gap in the pull force chart for strokes without a force curve", (): void => {
+            const analysis = createMockAnalysis();
+            analysis.strokes.push({
+                ...analysis.strokes[0],
+                strokeIndex: 1,
+                elapsedTime: 5.0,
+                avgForce: 0,
+                handleForces: [],
+            });
+            fixture.componentRef.setInput("analysis", analysis);
+            fixture.detectChanges();
+
+            const points = getChartConfig("Pull Force")!.data.datasets[0].data as Array<Point>;
+
+            expect(points).toHaveLength(2);
+            expect(points[1].y).toBeNaN();
         });
 
         it("should include an average line as the second dataset in the speed chart", (): void => {
@@ -467,6 +536,7 @@ describe("SessionSummaryComponent", (): void => {
                         endTime: 10,
                         duration: 10,
                         avgPower: 150,
+                        avgForce: 210,
                         avgStrokeRate: 24,
                         avgSpeed: 2.5,
                         avgDistPerStroke: 10,

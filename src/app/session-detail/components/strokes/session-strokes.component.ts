@@ -27,6 +27,8 @@ import { StrokeInspectorComponent } from "./stroke-inspector.component";
 const FORCE_CURVE_COLOR = "#11a9ed";
 const HIGHLIGHT_COLOR = "#ff6b35";
 const PEAK_MARKER_COLOR = "#e53935";
+const AVERAGE_LINE_COLOR = "#888888";
+const FORCE_CURVE_DATASET_INDEX = 0;
 
 interface IContinuousForceCurveData {
     chartData: ChartData;
@@ -64,13 +66,34 @@ const buildSingleStrokeForceCurve = (stroke: ISessionStroke, chartMaxY: number):
                 fill: false,
                 label: "Peak Position",
                 datalabels: {
-                    display: (ctx: Context): boolean => ctx.dataIndex === 1,
+                    display: (context: Context): boolean => context.dataIndex === 1,
                     anchor: "end",
                     align: -45,
                     offset: 8,
                     formatter: (): string =>
                         `Peak: ${Math.round(stroke.peakForce)}N @ ${Math.round(stroke.peakForcePositionNorm)}%`,
                     color: PEAK_MARKER_COLOR,
+                    font: { size: 12, weight: "bold" },
+                },
+            },
+            {
+                data: [
+                    { x: 0, y: stroke.avgForce },
+                    { x: Math.max(0, stroke.handleForces.length - 1), y: stroke.avgForce },
+                ],
+                borderColor: AVERAGE_LINE_COLOR,
+                borderDash: [6, 3],
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false,
+                label: "Pull Force",
+                datalabels: {
+                    display: (context: Context): boolean => context.dataIndex === 0,
+                    anchor: "end",
+                    align: -45,
+                    offset: 4,
+                    formatter: (): string => `Avg: ${Math.round(stroke.avgForce)}N`,
+                    color: AVERAGE_LINE_COLOR,
                     font: { size: 12, weight: "bold" },
                 },
             },
@@ -167,7 +190,7 @@ export class SessionStrokesComponent {
             plugins: {
                 tooltip: {
                     filter: (tooltipItem: TooltipItem<keyof ChartTypeRegistry>): boolean =>
-                        tooltipItem.dataset.label !== "Peak Position",
+                        tooltipItem.datasetIndex === FORCE_CURVE_DATASET_INDEX,
                     callbacks: {
                         title: (): string => "",
                     },

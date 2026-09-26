@@ -14,6 +14,7 @@ const createMockLaps = (): Array<ILap> => [
         endTime: 25,
         duration: 25,
         avgPower: 150,
+        avgForce: 210,
         avgStrokeRate: 24,
         avgSpeed: 2.5,
         avgDistPerStroke: 10,
@@ -27,6 +28,7 @@ const createMockLaps = (): Array<ILap> => [
         endTime: 65,
         duration: 25,
         avgPower: 180,
+        avgForce: 240,
         avgStrokeRate: 26,
         avgSpeed: 2.8,
         avgDistPerStroke: 11,
@@ -53,7 +55,7 @@ describe("LapTableComponent", (): void => {
         it("should render header row", (): void => {
             const headerCells = fixture.nativeElement.querySelectorAll("mat-header-cell");
 
-            expect(headerCells.length).toBe(7);
+            expect(headerCells.length).toBe(8);
             expect(headerCells[0].textContent).toContain("Lap");
             expect(headerCells[1].textContent).toContain("Start");
             expect(headerCells[2].textContent).toContain("Duration");
@@ -84,6 +86,15 @@ describe("LapTableComponent", (): void => {
             expect(firstRowCells[4].textContent).toContain("W");
         });
 
+        it("should format pull force in newtons after power", (): void => {
+            const headerCells = fixture.nativeElement.querySelectorAll("mat-header-cell");
+            const firstRowCells = fixture.nativeElement.querySelectorAll("mat-row:first-child mat-cell");
+
+            expect(headerCells[5].textContent).toContain("Pull Force");
+            expect(firstRowCells[5].textContent).toContain("210");
+            expect(firstRowCells[5].textContent).toContain("N");
+        });
+
         it("should update when laps input changes", (): void => {
             fixture.componentRef.setInput("laps", [createMockLaps()[0]]);
             fixture.detectChanges();
@@ -101,6 +112,33 @@ describe("LapTableComponent", (): void => {
             const firstRowCells = fixture.nativeElement.querySelectorAll("mat-row:first-child mat-cell");
 
             expect(firstRowCells[3].textContent).toContain("--");
+        });
+
+        it("should hide the pull force column when no lap has force data", (): void => {
+            fixture.componentRef.setInput(
+                "laps",
+                createMockLaps().map((lap: ILap): ILap => ({ ...lap, avgForce: undefined })),
+            );
+            fixture.detectChanges();
+
+            const headerCells = fixture.nativeElement.querySelectorAll("mat-header-cell");
+            const headerTexts = Array.from(headerCells as NodeListOf<Element>).map(
+                (cell: Element): string => cell.textContent ?? "",
+            );
+
+            expect(headerTexts).toHaveLength(7);
+            expect(headerTexts.some((text: string): boolean => text.includes("Pull Force"))).toBe(false);
+        });
+
+        it("should display dash for pull force on a lap without force data when other laps have it", (): void => {
+            const [firstLap, secondLap]: Array<ILap> = createMockLaps();
+            fixture.componentRef.setInput("laps", [firstLap, { ...secondLap, avgForce: undefined }]);
+            fixture.detectChanges();
+
+            const secondRowCells = fixture.nativeElement.querySelectorAll("mat-row:nth-child(2) mat-cell");
+
+            expect(secondRowCells[5].textContent).toContain("--");
+            expect(secondRowCells[5].textContent).not.toContain("N");
         });
     });
 
@@ -140,7 +178,7 @@ describe("LapTableComponent", (): void => {
                 (cell: Element): string => cell.textContent ?? "",
             );
 
-            expect(headerCells.length).toBe(7);
+            expect(headerCells.length).toBe(8);
             expect(headerTexts.some((text: string): boolean => text.includes("Balance"))).toBe(false);
         });
 
@@ -153,7 +191,7 @@ describe("LapTableComponent", (): void => {
                 (cell: Element): string => cell.textContent ?? "",
             );
 
-            expect(headerCells.length).toBe(8);
+            expect(headerCells.length).toBe(9);
             expect(headerTexts.some((text: string): boolean => text.includes("Balance"))).toBe(true);
         });
 

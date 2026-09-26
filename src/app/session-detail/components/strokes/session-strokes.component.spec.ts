@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { ChartTypeRegistry, TooltipItem } from "chart.js";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { ILap, ISessionStroke } from "../../models/session-analysis.interfaces";
@@ -21,6 +22,7 @@ const createMockStrokes = (count: number): Array<ISessionStroke> =>
         heartRate: undefined,
         peakForce: 350,
         peakForcePositionNorm: 50,
+        avgForce: 190,
         driveLength: 1.3,
         handleForces: [100, 200, 350, 200, 100],
     }));
@@ -103,9 +105,10 @@ describe("SessionStrokesComponent", (): void => {
         it("should build single stroke force curve from current stroke", (): void => {
             const chartData = component.singleStrokeForceCurve();
 
-            expect(chartData.datasets).toHaveLength(2);
+            expect(chartData.datasets).toHaveLength(3);
             expect(chartData.datasets[0].data).toHaveLength(5);
             expect(chartData.datasets[1].label).toBe("Peak Position");
+            expect(chartData.datasets[2].label).toBe("Pull Force");
         });
 
         it("should update single stroke force curve when index changes", (): void => {
@@ -139,6 +142,33 @@ describe("SessionStrokesComponent", (): void => {
             expect(points[0].y).toBe(0);
             expect(points[1].x).toBe(2);
             expect(points[1].y).toBe(350);
+        });
+
+        it("should draw the pull force average as a horizontal line across the curve", (): void => {
+            const chartData = component.singleStrokeForceCurve();
+            const points = chartData.datasets[2].data as Array<{ x: number; y: number }>;
+
+            expect(points).toEqual([
+                { x: 0, y: 190 },
+                { x: 4, y: 190 },
+            ]);
+        });
+
+        it("should exclude the peak and pull force markers from the single stroke tooltip", (): void => {
+            const datasets = component.singleStrokeForceCurve().datasets;
+            const filter = component.singleStrokeChartOptions().plugins?.tooltip?.filter as (
+                tooltipItem: TooltipItem<keyof ChartTypeRegistry>,
+            ) => boolean;
+            const tooltipItemFor = (label: string): TooltipItem<keyof ChartTypeRegistry> =>
+                ({
+                    datasetIndex: datasets.findIndex(
+                        (dataset: (typeof datasets)[number]): boolean => dataset.label === label,
+                    ),
+                }) as TooltipItem<keyof ChartTypeRegistry>;
+
+            expect(filter(tooltipItemFor("Force"))).toBe(true);
+            expect(filter(tooltipItemFor("Peak Position"))).toBe(false);
+            expect(filter(tooltipItemFor("Pull Force"))).toBe(false);
         });
 
         it("should update highlight dataset when stroke index changes", (): void => {
@@ -271,6 +301,7 @@ describe("SessionStrokesComponent", (): void => {
                 endTime: 10,
                 duration: 10,
                 avgPower: 150,
+                avgForce: 210,
                 avgStrokeRate: 24,
                 avgSpeed: 2.5,
                 avgDistPerStroke: 10,
@@ -284,6 +315,7 @@ describe("SessionStrokesComponent", (): void => {
                 endTime: 22.5,
                 duration: 10,
                 avgPower: 155,
+                avgForce: 215,
                 avgStrokeRate: 24,
                 avgSpeed: 2.5,
                 avgDistPerStroke: 10,

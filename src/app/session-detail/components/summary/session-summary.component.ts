@@ -53,6 +53,7 @@ interface IAverageDataset {
 const CHART_COLORS = {
     speed: "#11a9ed",
     power: "#cf23b8",
+    avgForce: "#009688",
     strokeRate: "#ed7e00",
     heartRate: "#ff0035",
     distPerStroke: "#7cb5ec",
@@ -159,6 +160,33 @@ const buildPowerChartConfig = (strokes: Array<ISessionRecord>, stats: ISessionSt
             ],
         },
         options: { scales: { y: createYScale("W", powerPoints, powerAvg.data) } },
+    };
+};
+
+const buildPullForceChartConfig = (strokes: Array<ISessionStroke>, averageForce: number): IChartConfig => {
+    const forcePoints = strokes.map((stroke: ISessionStroke): Point => ({
+        x: stroke.elapsedTime,
+        y: stroke.handleForces.length > 0 ? stroke.avgForce : NaN,
+    }));
+    const forceNonNaNPoints = forcePoints.filter((point: Point): boolean => !Number.isNaN(point.y));
+    const forceAvg = createAverageDataset(strokes, averageForce);
+
+    return {
+        title: "Pull Force",
+        color: CHART_COLORS.avgForce,
+        unit: "N",
+        decimals: 0,
+        data: {
+            datasets: [
+                {
+                    data: forcePoints,
+                    borderColor: CHART_COLORS.avgForce,
+                    label: "Pull Force",
+                },
+                forceAvg,
+            ],
+        },
+        options: { scales: { y: createYScale("N", forceNonNaNPoints, forceAvg.data) } },
     };
 };
 
@@ -427,6 +455,9 @@ export class SessionSummaryComponent {
         const metrics: Array<IMetricItem> = [
             { label: "Speed", value: avg.speed * 3.6, format: "1.1-1", unit: "km/h" },
             { label: "Power", value: avg.strokePower, format: "1.0-0", unit: "W" },
+            ...(avg.avgForce !== undefined
+                ? [{ label: "Pull Force", value: avg.avgForce, format: "1.0-0", unit: "N" }]
+                : []),
             { label: "Stroke Rate", value: avg.strokeRate, format: "1.0-0", unit: "spm" },
             { label: "Peak Position", value: avg.peakForcePositionNorm, format: "1.0-0", unit: "%" },
             { label: "Dist/Stroke", value: avg.distPerStroke, format: "1.1-1", unit: "m" },
@@ -459,9 +490,11 @@ export class SessionSummaryComponent {
         const records = this.analysis().records;
         const strokes = this.analysis().strokes;
         const stats = this.stats();
+        const averageForce = stats.avg.avgForce;
         const configs: Array<IChartConfig> = [
             buildSpeedChartConfig(records, stats),
             buildPowerChartConfig(records, stats),
+            ...(averageForce !== undefined ? [buildPullForceChartConfig(strokes, averageForce)] : []),
             buildStrokeRateChartConfig(records, stats),
         ];
 

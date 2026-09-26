@@ -257,10 +257,12 @@ describe("SessionAnalysisService", (): void => {
             expect(result.strokes[0].strokeIndex).toBe(1);
             expect(result.strokes[0].peakForce).toBe(300);
             expect(result.strokes[0].peakForcePositionNorm).toBe(100);
+            expect(result.strokes[0].avgForce).toBe(200);
             expect(result.strokes[0].handleForces).toEqual([100, 300]);
             expect(result.strokes[1].strokeIndex).toBe(2);
             expect(result.strokes[1].peakForce).toBe(400);
             expect(result.strokes[1].peakForcePositionNorm).toBe(100);
+            expect(result.strokes[1].avgForce).toBe(275);
         });
 
         it("should default to zero values when handle forces are missing", async (): Promise<void> => {
@@ -269,6 +271,7 @@ describe("SessionAnalysisService", (): void => {
             const result = await service.loadSession(mockSessionId);
 
             expect(result.strokes[0].peakForce).toBe(0);
+            expect(result.strokes[0].avgForce).toBe(0);
             expect(result.strokes[0].driveLength).toBe(0);
             expect(result.strokes[0].handleForces).toEqual([]);
         });
@@ -549,6 +552,41 @@ describe("SessionAnalysisService", (): void => {
             expect(result.statistics.avg.peakForcePositionNorm).toBe(50);
         });
 
+        it("should average pull force only over strokes with a force curve", async (): Promise<void> => {
+            await seedSession(
+                [
+                    createMetricsEntity({ strokeCount: 1, timeStamp: mockSessionId + 1000 }),
+                    createMetricsEntity({ strokeCount: 2, timeStamp: mockSessionId + 2000 }),
+                    createMetricsEntity({ strokeCount: 3, timeStamp: mockSessionId + 3000 }),
+                ],
+                [
+                    createHandleForcesEntity({
+                        strokeId: 1,
+                        handleForces: [100, 200, 300],
+                        timeStamp: mockSessionId + 1000,
+                    }),
+                    createHandleForcesEntity({
+                        strokeId: 2,
+                        handleForces: [300, 400, 500],
+                        timeStamp: mockSessionId + 2000,
+                    }),
+                ],
+            );
+
+            const result = await service.loadSession(mockSessionId);
+
+            expect(result.strokes[2].avgForce).toBe(0);
+            expect(result.statistics.avg.avgForce).toBe(300);
+        });
+
+        it("should leave the pull force average undefined when no stroke has a force curve", async (): Promise<void> => {
+            await seedSession([createMetricsEntity({ strokeCount: 1, timeStamp: mockSessionId + 1000 })], []);
+
+            const result = await service.loadSession(mockSessionId);
+
+            expect(result.statistics.avg.avgForce).toBeUndefined();
+        });
+
         it("should return peakForcePositionNorm of 0 for single element handle forces", async (): Promise<void> => {
             await seedSession(
                 [createMetricsEntity({ strokeCount: 1, timeStamp: mockSessionId + 1000 })],
@@ -665,6 +703,8 @@ describe("SessionAnalysisService", (): void => {
             expect(result.strokes[0].speed).toBe(4.2);
             expect(result.strokes[0].strokeRate).toBe(24);
             expect(result.strokes[0].handleForces).toEqual([20, 60, 100, 80, 40]);
+            expect(result.strokes[0].avgForce).toBe(60);
+            expect(result.statistics.avg.avgForce).toBe(60);
         });
 
         it("should compute statistics from imported data", (): void => {

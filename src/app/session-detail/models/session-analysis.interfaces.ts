@@ -18,6 +18,7 @@ export interface ISessionRecord {
 export interface ISessionStroke extends ISessionRecord {
     peakForce: number;
     peakForcePositionNorm: number;
+    avgForce: number;
     driveLength: number;
     handleForces: Array<number>;
 }
@@ -36,6 +37,7 @@ export interface ISessionMaximums {
 export interface ISessionAverages {
     speed: number;
     strokePower: number;
+    avgForce: number | undefined;
     strokeRate: number;
     peakForcePositionNorm: number;
     distPerStroke: number;
@@ -62,6 +64,7 @@ export interface ILap {
     endTime: number;
     duration: number;
     avgPower: number;
+    avgForce: number | undefined;
     avgStrokeRate: number;
     avgSpeed: number;
     avgDistPerStroke: number;

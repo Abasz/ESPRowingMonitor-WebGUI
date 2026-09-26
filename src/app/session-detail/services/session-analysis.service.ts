@@ -13,7 +13,11 @@ import {
     MIN_BALANCE_PAIRS_FOR_CONSISTENCY,
     strokesToBalanceInput,
 } from "../../../common/utils/balance-metrics";
-import { computePeakForce } from "../../../common/utils/force-metrics";
+import {
+    computeAverageStrokeForce,
+    computeMeanForce,
+    computePeakForce,
+} from "../../../common/utils/force-metrics";
 import {
     ISessionAnalysis,
     ISessionAverages,
@@ -168,6 +172,7 @@ export class SessionAnalysisService {
             return {
                 ...record,
                 ...computePeakForce(forces),
+                avgForce: computeMeanForce(forces),
                 driveLength: handleForce?.driveLength ?? 0,
                 handleForces: forces,
             };
@@ -251,6 +256,7 @@ export class SessionAnalysisService {
         const avg: ISessionAverages = {
             speed: sumSpeed / count,
             strokePower: sumPower / count,
+            avgForce: computeAverageStrokeForce(strokes),
             strokeRate: sumStrokeRate / count,
             peakForcePositionNorm: sumPeakForcePositionNorm / count,
             distPerStroke: sumDistPerStroke / count,
@@ -288,6 +294,7 @@ export class SessionAnalysisService {
             avg: {
                 speed: 0,
                 strokePower: 0,
+                avgForce: undefined,
                 strokeRate: 0,
                 peakForcePositionNorm: 0,
                 distPerStroke: 0,

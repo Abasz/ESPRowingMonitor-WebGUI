@@ -40,6 +40,7 @@ const createMockAnalysis = (overrides?: Partial<ISessionAnalysis>): ISessionAnal
             heartRate: undefined,
             peakForce: 100,
             peakForcePositionNorm: 50,
+            avgForce: 60,
             driveLength: 0.8,
             distPerStroke: 10,
             driveDuration: 0.8,
@@ -64,6 +65,7 @@ const createMockAnalysis = (overrides?: Partial<ISessionAnalysis>): ISessionAnal
         },
         avg: {
             strokePower: 150,
+            avgForce: 60,
             strokeRate: 24,
             speed: 2.5,
             peakForcePositionNorm: 50,

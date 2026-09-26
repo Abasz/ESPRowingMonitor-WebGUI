@@ -1,5 +1,6 @@
 import { ILapEntity } from "../../../common/database.interfaces";
 import { computeBalanceMetrics, strokesToBalanceInput } from "../../../common/utils/balance-metrics";
+import { computeAverageStrokeForce } from "../../../common/utils/force-metrics";
 import { ILap, ISessionStroke } from "../models/session-analysis.interfaces";
 
 const STROKE_RATE_THRESHOLD = 2;
@@ -37,6 +38,7 @@ const computeLapMetrics = (
         endTime: lapStrokes[count - 1].elapsedTime,
         duration: lapStrokes[count - 1].elapsedTime - lapStrokes[0].elapsedTime,
         avgPower: sumPower / count,
+        avgForce: computeAverageStrokeForce(lapStrokes),
         avgStrokeRate: sumStrokeRate / count,
         avgSpeed: sumSpeed / count,
         avgDistPerStroke: sumDistPerStroke / count,

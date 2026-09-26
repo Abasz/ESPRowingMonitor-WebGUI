@@ -36,7 +36,8 @@ mat-cell {
     padding: 0 8px;
 
     @include flex-layout.xs {
-        &.mat-column-startTime {
+        &.mat-column-startTime,
+        &.mat-column-avgForce {
             display: none;
         }
         &.mat-column-lapNumber {

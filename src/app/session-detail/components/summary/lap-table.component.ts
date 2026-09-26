@@ -56,6 +56,17 @@ import { ILap } from "../../models/session-analysis.interfaces";
                 <mat-cell *matCellDef="let lap">{{ lap.avgPower | number: "1.0-0" }} W</mat-cell>
             </ng-container>
 
+            <ng-container matColumnDef="avgForce">
+                <mat-header-cell *matHeaderCellDef>Pull Force</mat-header-cell>
+                <mat-cell *matCellDef="let lap">
+                    @if (lap.avgForce !== undefined) {
+                        {{ lap.avgForce | number: "1.0-0" }} N
+                    } @else {
+                        --
+                    }
+                </mat-cell>
+            </ng-container>
+
             <ng-container matColumnDef="avgStrokeRate">
                 <mat-header-cell *matHeaderCellDef>Rate</mat-header-cell>
                 <mat-cell *matCellDef="let lap">{{ lap.avgStrokeRate | number: "1.0-0" }} spm</mat-cell>
@@ -114,10 +125,15 @@ export class LapTableComponent {
         "duration",
         "pace",
         "avgPower",
+        ...(this.hasForceData() ? ["avgForce"] : []),
         "avgStrokeRate",
         "avgDistPerStroke",
         ...(this.showBalanceColumn() ? ["powerBalance"] : []),
     ]);
+
+    private readonly hasForceData: Signal<boolean> = computed((): boolean =>
+        this.laps().some((lap: ILap): boolean => lap.avgForce !== undefined),
+    );
 
     trackByLapNumber(_: number, lap: ILap): number {
         return lap.lapNumber;

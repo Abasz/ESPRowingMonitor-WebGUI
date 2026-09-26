@@ -27,3 +27,20 @@ export function computeMeanForce(forces: ReadonlyArray<number>): number {
 
     return forces.reduce((sum: number, force: number): number => sum + force, 0) / forces.length;
 }
+
+export interface IStrokeForceCurve {
+    avgForce: number;
+    handleForces: ReadonlyArray<number>;
+}
+
+export function computeAverageStrokeForce(strokes: ReadonlyArray<IStrokeForceCurve>): number | undefined {
+    const strokeAverageForces: Array<number> = strokes
+        .filter((stroke: IStrokeForceCurve): boolean => stroke.handleForces.length > 0)
+        .map((stroke: IStrokeForceCurve): number => stroke.avgForce);
+
+    if (strokeAverageForces.length === 0) {
+        return undefined;
+    }
+
+    return computeMeanForce(strokeAverageForces);
+}
