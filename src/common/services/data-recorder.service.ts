@@ -19,6 +19,7 @@ import {
 } from "../database.interfaces";
 import { appDB } from "../utils/app-database";
 import { createSessionFitFile } from "../utils/fit-file/fit-file";
+import { computePeakForce } from "../utils/force-metrics";
 import { downloadFiles } from "../utils/utility.functions";
 
 @Service()
@@ -423,25 +424,8 @@ export class DataRecorderService {
 
                 const handleForces: Record<number, IExportHandleForces> = {};
                 for (const entity of handleForcesEntities) {
-                    const { peakForce, peakForceIndex }: { peakForce: number; peakForceIndex: number } =
-                        entity.handleForces.reduce(
-                            (
-                                accumulator: { peakForce: number; peakForceIndex: number },
-                                force: number,
-                                index: number,
-                            ): { peakForce: number; peakForceIndex: number } =>
-                                force > accumulator.peakForce
-                                    ? { peakForce: force, peakForceIndex: index }
-                                    : accumulator,
-                            { peakForce: 0, peakForceIndex: 0 },
-                        );
-
                     handleForces[entity.strokeId] = {
-                        peakForce,
-                        peakForcePositionNorm:
-                            entity.handleForces.length > 1
-                                ? (peakForceIndex / (entity.handleForces.length - 1)) * 100
-                                : 0,
+                        ...computePeakForce(entity.handleForces),
                         driveLength: entity.driveLength,
                         handleForces: entity.handleForces,
                     };

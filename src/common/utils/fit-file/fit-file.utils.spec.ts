@@ -6,7 +6,6 @@ import {
     buildLapSegments,
     computeForceStats,
     computeMaxCurvePointCount,
-    computeMeanForce,
     computeStats,
     getSegmentStartDistance,
     getSportConfig,
@@ -51,24 +50,6 @@ describe("getSportConfig function", (): void => {
         it("should default to rowing when deviceName is empty string", (): void => {
             expect(getSportConfig("").sport).toBe("rowing");
         });
-    });
-});
-
-describe("computeMeanForce function", (): void => {
-    it("should compute mean of a single-element array", (): void => {
-        expect(computeMeanForce([100])).toBe(100);
-    });
-
-    it("should compute mean of multiple forces", (): void => {
-        expect(computeMeanForce([100, 200, 300])).toBe(200);
-    });
-
-    it("should return 0 for an empty array", (): void => {
-        expect(computeMeanForce([])).toBe(0);
-    });
-
-    it("should handle non-integer forces", (): void => {
-        expect(computeMeanForce([10.5, 20.5])).toBe(15.5);
     });
 });
 

@@ -20,6 +20,7 @@ import {
     IHRConnectionStatus,
     IRawCalculatedMetrics,
 } from "../common.interfaces";
+import { computeMeanForce, computePeakForce } from "../utils/force-metrics";
 
 import { DataRecorderService } from "./data-recorder.service";
 import { ErgConnectionService } from "./ergometer/erg-connection.service";
@@ -161,18 +162,6 @@ export class MetricsService {
                         IExtendedMetrics,
                         Array<number>,
                     ] = metricsInput;
-                    const { peakForce, peakForceIndex }: { peakForce: number; peakForceIndex: number } =
-                        handleForces.reduce(
-                            (
-                                accumulator: { peakForce: number; peakForceIndex: number },
-                                force: number,
-                                index: number,
-                            ): { peakForce: number; peakForceIndex: number } =>
-                                force > accumulator.peakForce
-                                    ? { peakForce: force, peakForceIndex: index }
-                                    : accumulator,
-                            { peakForce: 0, peakForceIndex: 0 },
-                        );
 
                     return {
                         avgStrokePower: extendedMetrics.avgStrokePower,
@@ -182,9 +171,7 @@ export class MetricsService {
                         rawDistance: baseMetricsCurrent.distance,
                         rawStrokeCount: baseMetricsCurrent.strokeCount,
                         handleForces,
-                        peakForce,
-                        peakForcePositionNorm:
-                            handleForces.length > 1 ? (peakForceIndex / (handleForces.length - 1)) * 100 : 0,
+                        ...computePeakForce(handleForces),
                         strokeRate: this.calculateStrokeRate(baseMetricsPrevious, baseMetricsCurrent),
                         speed: this.calculateSpeed(baseMetricsPrevious, baseMetricsCurrent),
                         distPerStroke: this.calculateStrokeDistance(baseMetricsPrevious, baseMetricsCurrent),
@@ -230,16 +217,8 @@ export class MetricsService {
                     [IBaseMetrics, Array<number>],
                     [IBaseMetrics, Array<number>],
                 ]): number => {
-                    const meanA: number =
-                        sideAForces.length > 0
-                            ? sideAForces.reduce((sum: number, force: number): number => sum + force, 0) /
-                              sideAForces.length
-                            : 0;
-                    const meanB: number =
-                        sideBForces.length > 0
-                            ? sideBForces.reduce((sum: number, force: number): number => sum + force, 0) /
-                              sideBForces.length
-                            : 0;
+                    const meanA: number = computeMeanForce(sideAForces);
+                    const meanB: number = computeMeanForce(sideBForces);
                     const totalForce: number = meanA + meanB;
 
                     return totalForce > 0 ? meanA / totalForce : 0.5;

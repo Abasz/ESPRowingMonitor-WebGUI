@@ -1,6 +1,7 @@
 import { fit_messages } from "@markw65/fit-file-writer";
 
 import { IExportHandleForces, IExportRecord, ILapExport, LapType } from "../../database.interfaces";
+import { computeMeanForce } from "../force-metrics";
 import { isKayakErgometer } from "../utility.functions";
 
 // undocumented Garmin fields for split and split_summary messages
@@ -344,14 +345,6 @@ export function computeStats(
         avgDragFactor: dragFactorCount > 0 ? Math.round(dragFactorSum / dragFactorCount) : 0,
         force: computeForceStats(handleForces),
     };
-}
-
-export function computeMeanForce(forces: Array<number>): number {
-    if (forces.length === 0) {
-        return 0;
-    }
-
-    return forces.reduce((sum: number, force: number): number => sum + force, 0) / forces.length;
 }
 
 export function computeForceStats(

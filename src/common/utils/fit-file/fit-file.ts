@@ -1,12 +1,12 @@
 import { FitDevInfo, FitWriter } from "@markw65/fit-file-writer";
 
 import { IExportHandleForces, IExportRecord, IExportSession } from "../../database.interfaces";
+import { computeMeanForce } from "../force-metrics";
 
 import {
     APPLICATION_UUID,
     buildLapSegments,
     computeMaxCurvePointCount,
-    computeMeanForce,
     computeStats,
     DEVELOPER_FIELD_DEFS,
     DevFieldId,

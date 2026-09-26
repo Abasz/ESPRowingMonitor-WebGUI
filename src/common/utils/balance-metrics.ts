@@ -1,3 +1,5 @@
+import { computeMeanForce } from "./force-metrics";
+
 export interface BalanceMetrics {
     powerBalance: number;
     ratios: ReadonlyArray<number>;
@@ -28,9 +30,7 @@ export function strokesToBalanceInput(
         .filter((stroke: StrokeForces): boolean => stroke.handleForces.length > 0)
         .map((stroke: StrokeForces): { strokeCount: number; meanForce: number } => ({
             strokeCount: stroke.strokeIndex,
-            meanForce:
-                stroke.handleForces.reduce((sum: number, force: number): number => sum + force, 0) /
-                stroke.handleForces.length,
+            meanForce: computeMeanForce(stroke.handleForces),
         }));
 }
 

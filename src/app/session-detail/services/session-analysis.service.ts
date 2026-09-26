@@ -14,6 +14,7 @@ import {
     MIN_BALANCE_PAIRS_FOR_CONSISTENCY,
     strokesToBalanceInput,
 } from "../../../common/utils/balance-metrics";
+import { computePeakForce } from "../../../common/utils/force-metrics";
 import {
     ISessionAnalysis,
     ISessionAverages,
@@ -24,17 +25,6 @@ import {
 } from "../models/session-analysis.interfaces";
 
 import { buildLapsFromMarkers, detectLaps } from "./lap-detection";
-
-const findPeakForce = (forces: Array<number>): { peakForce: number; peakForceIndex: number } =>
-    forces.reduce(
-        (
-            accumulator: { peakForce: number; peakForceIndex: number },
-            force: number,
-            index: number,
-        ): { peakForce: number; peakForceIndex: number } =>
-            force > accumulator.peakForce ? { peakForce: force, peakForceIndex: index } : accumulator,
-        { peakForce: 0, peakForceIndex: 0 },
-    );
 
 @Service()
 export class SessionAnalysisService {
@@ -107,16 +97,10 @@ export class SessionAnalysisService {
                 const handleForce: IExportHandleForces | undefined =
                     exportSession.handleForces[record.strokeIndex];
                 const forces: Array<number> = handleForce?.handleForces ?? [];
-                const {
-                    peakForce: computedPeakForce,
-                    peakForceIndex,
-                }: { peakForce: number; peakForceIndex: number } = findPeakForce(forces);
 
                 return {
                     ...record,
-                    peakForce: computedPeakForce,
-                    peakForcePositionNorm:
-                        forces.length > 1 ? (peakForceIndex / (forces.length - 1)) * 100 : 0,
+                    ...computePeakForce(forces),
                     driveLength: handleForce?.driveLength ?? 0,
                     handleForces: forces,
                 };
@@ -197,8 +181,6 @@ export class SessionAnalysisService {
 
         return Array.from(uniqueByStrokeCount.values()).map((metric: IMetricsEntity): ISessionStroke => {
             const forces: Array<number> = handleForcesMap[metric.strokeCount]?.handleForces ?? [];
-            const { peakForce, peakForceIndex }: { peakForce: number; peakForceIndex: number } =
-                findPeakForce(forces);
 
             return {
                 strokeIndex: metric.strokeCount,
@@ -213,8 +195,7 @@ export class SessionAnalysisService {
                 recoveryDuration: metric.recoveryDuration,
                 dragFactor: metric.dragFactor,
                 heartRate: metric.heartRate,
-                peakForce,
-                peakForcePositionNorm: forces.length > 1 ? (peakForceIndex / (forces.length - 1)) * 100 : 0,
+                ...computePeakForce(forces),
                 driveLength: handleForcesMap[metric.strokeCount]?.driveLength ?? 0,
                 handleForces: forces,
             };
