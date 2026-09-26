@@ -1,7 +1,6 @@
 import { Service } from "@angular/core";
 
 import {
-    IExportHandleForces,
     IExportRecord,
     IExportSession,
     IHandleForcesEntity,
@@ -25,6 +24,8 @@ import {
 } from "../models/session-analysis.interfaces";
 
 import { buildLapsFromMarkers, detectLaps } from "./lap-detection";
+
+type StrokeHandleForces = Pick<IHandleForcesEntity, "handleForces" | "driveLength">;
 
 @Service()
 export class SessionAnalysisService {
@@ -50,7 +51,7 @@ export class SessionAnalysisService {
 
                 const handleForcesMap = this.buildHandleForcesMap(handleForcesEntities);
                 const records = this.buildRecords(metricsEntities);
-                const strokes = this.buildStrokes(metricsEntities, handleForcesMap);
+                const strokes = this.buildStrokes(records, handleForcesMap);
                 const statistics = this.computeStatistics(strokes);
 
                 return {
@@ -87,26 +88,7 @@ export class SessionAnalysisService {
             }),
         );
 
-        const uniqueRecords = new Map<number, ISessionRecord>();
-        for (const record of records) {
-            uniqueRecords.set(record.strokeIndex, record);
-        }
-
-        const strokes: Array<ISessionStroke> = Array.from(uniqueRecords.values()).map(
-            (record: ISessionRecord): ISessionStroke => {
-                const handleForce: IExportHandleForces | undefined =
-                    exportSession.handleForces[record.strokeIndex];
-                const forces: Array<number> = handleForce?.handleForces ?? [];
-
-                return {
-                    ...record,
-                    ...computePeakForce(forces),
-                    driveLength: handleForce?.driveLength ?? 0,
-                    handleForces: forces,
-                };
-            },
-        );
-
+        const strokes = this.buildStrokes(records, exportSession.handleForces);
         const sessionId = exportSession.sessionId;
         const statistics = this.computeStatistics(strokes);
         const exportedLaps = exportSession.laps ?? [];
@@ -171,32 +153,22 @@ export class SessionAnalysisService {
     }
 
     private buildStrokes(
-        metricsEntities: Array<IMetricsEntity>,
-        handleForcesMap: Record<number, IHandleForcesEntity>,
+        records: Array<ISessionRecord>,
+        handleForcesByStroke: Record<number, StrokeHandleForces>,
     ): Array<ISessionStroke> {
-        const uniqueByStrokeCount = new Map<number, IMetricsEntity>();
-        for (const metric of metricsEntities) {
-            uniqueByStrokeCount.set(metric.strokeCount, metric);
+        const uniqueByStrokeIndex = new Map<number, ISessionRecord>();
+        for (const record of records) {
+            uniqueByStrokeIndex.set(record.strokeIndex, record);
         }
 
-        return Array.from(uniqueByStrokeCount.values()).map((metric: IMetricsEntity): ISessionStroke => {
-            const forces: Array<number> = handleForcesMap[metric.strokeCount]?.handleForces ?? [];
+        return Array.from(uniqueByStrokeIndex.values()).map((record: ISessionRecord): ISessionStroke => {
+            const handleForce: StrokeHandleForces | undefined = handleForcesByStroke[record.strokeIndex];
+            const forces: Array<number> = handleForce?.handleForces ?? [];
 
             return {
-                strokeIndex: metric.strokeCount,
-                timeStamp: metric.timeStamp,
-                elapsedTime: metric.elapsedTime,
-                speed: metric.speed,
-                avgStrokePower: metric.avgStrokePower,
-                strokeRate: metric.strokeRate,
-                distPerStroke: metric.distPerStroke,
-                distance: metric.distance,
-                driveDuration: metric.driveDuration,
-                recoveryDuration: metric.recoveryDuration,
-                dragFactor: metric.dragFactor,
-                heartRate: metric.heartRate,
+                ...record,
                 ...computePeakForce(forces),
-                driveLength: handleForcesMap[metric.strokeCount]?.driveLength ?? 0,
+                driveLength: handleForce?.driveLength ?? 0,
                 handleForces: forces,
             };
         });
