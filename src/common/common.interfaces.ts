@@ -204,6 +204,7 @@ export interface ICalculatedMetrics extends Omit<IExtendedMetrics & IBaseMetrics
     strokeRate: number;
     peakForce: number;
     peakForcePositionNorm: number;
+    avgForce: number;
     distPerStroke: number;
     driveLength: number;
     handleForces: Array<number>;

@@ -172,6 +172,7 @@ export class MetricsService {
                         rawStrokeCount: baseMetricsCurrent.strokeCount,
                         handleForces,
                         ...computePeakForce(handleForces),
+                        avgForce: computeMeanForce(handleForces),
                         strokeRate: this.calculateStrokeRate(baseMetricsPrevious, baseMetricsCurrent),
                         speed: this.calculateSpeed(baseMetricsPrevious, baseMetricsCurrent),
                         distPerStroke: this.calculateStrokeDistance(baseMetricsPrevious, baseMetricsCurrent),

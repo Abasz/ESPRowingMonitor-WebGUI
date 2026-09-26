@@ -30,6 +30,7 @@ export const mockRawMetrics: IRawCalculatedMetrics = {
     handleForces: [],
     peakForce: 0,
     peakForcePositionNorm: 0,
+    avgForce: 0,
     strokeRate: 0,
     speed: 0,
     distPerStroke: 0,

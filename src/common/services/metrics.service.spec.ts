@@ -374,6 +374,48 @@ describe("MetricsService", (): void => {
         });
     });
 
+    describe("avgForce Calculation", (): void => {
+        beforeEach((): void => {
+            service = TestBed.inject(MetricsService);
+        });
+
+        it("should compute avgForce as the mean of the handle forces", async (): Promise<void> => {
+            const metricsPromise = firstValueFrom(service.rawMetrics$);
+
+            measurementSubject.next(mockBaseMetrics);
+            extendedSubject.next(mockExtendedMetrics);
+            handleForcesSubject.next([10, 50, 30, 70]);
+            measurementSubject.next({
+                revTime: mockBaseMetrics.revTime + 1000,
+                distance: mockBaseMetrics.distance + 100,
+                strokeTime: mockBaseMetrics.strokeTime + 1000,
+                strokeCount: mockBaseMetrics.strokeCount + 1,
+            });
+
+            const metrics = await metricsPromise;
+
+            expect(metrics.avgForce).toBe(40);
+        });
+
+        it("should return 0 for avgForce when handleForces is empty", async (): Promise<void> => {
+            const metricsPromise = firstValueFrom(service.rawMetrics$);
+
+            measurementSubject.next(mockBaseMetrics);
+            extendedSubject.next(mockExtendedMetrics);
+            handleForcesSubject.next([]);
+            measurementSubject.next({
+                revTime: mockBaseMetrics.revTime + 1000,
+                distance: mockBaseMetrics.distance + 100,
+                strokeTime: mockBaseMetrics.strokeTime + 1000,
+                strokeCount: mockBaseMetrics.strokeCount + 1,
+            });
+
+            const metrics = await metricsPromise;
+
+            expect(metrics.avgForce).toBe(0);
+        });
+    });
+
     describe("Data Recording Integration", (): void => {
         beforeEach((): void => {
             service = TestBed.inject(MetricsService);

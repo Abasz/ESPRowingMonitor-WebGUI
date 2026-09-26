@@ -9,6 +9,7 @@ export interface IMetricsEntity extends Omit<
     ISessionData,
     | "peakForce"
     | "peakForcePositionNorm"
+    | "avgForce"
     | "handleForces"
     | "driveLength"
     | "totalWork"
@@ -52,6 +53,7 @@ export type IExportRecord = Omit<
     ISessionData,
     | "peakForce"
     | "peakForcePositionNorm"
+    | "avgForce"
     | "handleForces"
     | "driveLength"
     | "powerBalance"

@@ -62,6 +62,7 @@ const ALL_AVERAGEABLE_METRIC_KEYS: ReadonlyArray<AverageableMetricKey> = [
     "dragFactor",
     "peakForce",
     "peakForcePositionNorm",
+    "avgForce",
     "distPerStroke",
     "driveLength",
 ];
@@ -76,6 +77,7 @@ const ZERO_METRICS: ICalculatedMetrics = {
     handleForces: [],
     peakForce: 0,
     peakForcePositionNorm: 0,
+    avgForce: 0,
     strokeRate: 0,
     speed: 0,
     distPerStroke: 0,

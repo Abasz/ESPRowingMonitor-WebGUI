@@ -20,6 +20,7 @@ import { PeakForcePositionTileComponent } from "./tiles/peak-force-position-tile
 import { PeakForceTileComponent } from "./tiles/peak-force-tile.component";
 import { PowerBalanceTileComponent } from "./tiles/power-balance-tile.component";
 import { PowerTileComponent } from "./tiles/power-tile.component";
+import { PullForceTileComponent } from "./tiles/pull-force-tile.component";
 import { RecoveryTileComponent } from "./tiles/recovery-tile.component";
 import { SpeedTileComponent } from "./tiles/speed-tile.component";
 import { StrokeRateTileComponent } from "./tiles/stroke-rate-tile.component";
@@ -228,6 +229,17 @@ const TILE_REGISTRY = {
         minRowSpan: 1,
         minColumnSpan: 1,
         component: PeakForceTileComponent,
+        context: ["rowingData"],
+    },
+    PullForce: {
+        id: "pullForce" as const,
+        label: "Pull Force",
+        icon: "bolt",
+        defaultRowSpan: 1,
+        defaultColumnSpan: 1,
+        minRowSpan: 1,
+        minColumnSpan: 1,
+        component: PullForceTileComponent,
         context: ["rowingData"],
     },
     PeakForcePositionNorm: {
