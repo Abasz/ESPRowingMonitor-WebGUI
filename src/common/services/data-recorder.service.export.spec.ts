@@ -638,6 +638,7 @@ describe("DataRecorderService export methods", (): void => {
             expect(content).toContain("Heart Rate");
             expect(content).toContain("Drive Length (m)");
             expect(content).toContain("Peak Force Position (%)");
+            expect(content).toContain("Pull Force (N)");
             expect(content).toContain("Handle Forces (N)");
         });
 
@@ -678,6 +679,44 @@ describe("DataRecorderService export methods", (): void => {
             const dataRow = rows[1].split(",");
             const header = rows[0].split(",").indexOf("Peak Force Position (%)");
             expect(dataRow[header]).toBe("100.0");
+        });
+
+        it("should include the pull force as the mean of the handle forces in CSV row", async (): Promise<void> => {
+            await service.exportSessionToCsv(testSessionId);
+
+            const blobArg = createObjectURLSpy.mock.calls[0][0] as Blob;
+            const content = await blobArg.text();
+            const rows = content.trim().split("\n");
+            const dataRow = rows[1].split(",");
+            const header = rows[0].split(",").indexOf("Pull Force (N)");
+            expect(dataRow[header]).toBe("200.50");
+        });
+
+        it("should export zero pull force for a stroke without handle forces", async (): Promise<void> => {
+            await appDB.sessionData.add({
+                sessionId: testSessionId,
+                timeStamp: testSessionId + 3000,
+                avgStrokePower: 150,
+                distance: 5800,
+                distPerStroke: 8,
+                dragFactor: 110,
+                driveDuration: 0.8,
+                recoveryDuration: 1.2,
+                speed: 4.2,
+                strokeCount: 51,
+                strokeRate: 24,
+                heartRate: undefined,
+                elapsedTime: 3,
+            });
+
+            await service.exportSessionToCsv(testSessionId);
+
+            const blobArg = createObjectURLSpy.mock.calls[0][0] as Blob;
+            const content = await blobArg.text();
+            const rows = content.trim().split("\n");
+            const dataRow = rows[2].split(",");
+            const header = rows[0].split(",").indexOf("Pull Force (N)");
+            expect(dataRow[header]).toBe("0.00");
         });
 
         it("should export session data with deltaTimes when available", async (): Promise<void> => {

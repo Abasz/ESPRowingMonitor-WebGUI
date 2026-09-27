@@ -19,7 +19,7 @@ import {
 } from "../database.interfaces";
 import { appDB } from "../utils/app-database";
 import { createSessionFitFile } from "../utils/fit-file/fit-file";
-import { computePeakForce } from "../utils/force-metrics";
+import { computeMeanForce, computePeakForce } from "../utils/force-metrics";
 import { downloadFiles } from "../utils/utility.functions";
 
 @Service()
@@ -307,6 +307,7 @@ export class DataRecorderService {
             "Drag Factor",
             "Peak Force (N)",
             "Peak Force Position (%)",
+            "Pull Force (N)",
             "Handle Forces (N)",
         ].join(",");
 
@@ -355,6 +356,7 @@ export class DataRecorderService {
                 data.dragFactor.toString(),
                 handleForce.peakForce.toFixed(2),
                 handleForce.peakForcePositionNorm.toFixed(1),
+                computeMeanForce(handleForce.handleForces).toFixed(2),
                 handleForcesFormatted,
             ].join(",");
 
