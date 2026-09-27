@@ -23,7 +23,7 @@ describe("createSessionFitFile function", (): void => {
 
         it("should produce a valid FIT file that decodes without errors", (): void => {
             const fitData = createSessionFitFile(testSession);
-            const stream = Stream.fromArrayBuffer(fitData as ArrayBuffer);
+            const stream = Stream.fromArrayBuffer(fitData);
             const decoder = new Decoder(stream);
 
             expect(decoder.isFIT()).toBe(true);

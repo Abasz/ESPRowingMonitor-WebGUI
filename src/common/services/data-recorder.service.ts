@@ -157,7 +157,7 @@ export class DataRecorderService {
         const exportSession = await this.buildExportSession(sessionId);
         const fitData = createSessionFitFile(exportSession);
 
-        return new Blob([fitData as ArrayBuffer], { type: "application/vnd.ant.fit" });
+        return new Blob([fitData], { type: "application/vnd.ant.fit" });
     }
 
     async exportSessionToFit(sessionId: number): Promise<void> {

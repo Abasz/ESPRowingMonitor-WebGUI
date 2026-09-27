@@ -1,58 +1,6 @@
-import { fit_messages } from "@markw65/fit-file-writer";
-
 import { IExportHandleForces, IExportRecord, ILapExport, LapType } from "../../database.interfaces";
 import { computeMeanForce } from "../force-metrics";
 import { isKayakErgometer } from "../utility.functions";
-
-// undocumented Garmin fields for split and split_summary messages
-// TODO: we may remove these once they are included in the fit-file-writer library
-export const SPLIT_USER_MESSAGES = {
-    split: {
-        fields: {
-            lap_index: {
-                ...fit_messages.session.fields.first_lap_index,
-                name: "lap_index" as const,
-                num: 67 as const,
-            },
-            avg_cadence: {
-                ...fit_messages.session.fields.first_lap_index,
-                name: "avg_cadence" as const,
-                num: 29 as const,
-                scale: 128,
-                offset: 0,
-                units: "rpm",
-            },
-            max_cadence: {
-                ...fit_messages.session.fields.first_lap_index,
-                name: "max_cadence" as const,
-                num: 30 as const,
-                scale: 128,
-                offset: 0,
-                units: "rpm",
-            },
-        },
-    },
-    split_summary: {
-        fields: {
-            avg_cadence: {
-                ...fit_messages.session.fields.first_lap_index,
-                name: "avg_cadence" as const,
-                num: 14 as const,
-                scale: 128,
-                offset: 0,
-                units: "rpm",
-            },
-            max_cadence: {
-                ...fit_messages.session.fields.first_lap_index,
-                name: "max_cadence" as const,
-                num: 15 as const,
-                scale: 128,
-                offset: 0,
-                units: "rpm",
-            },
-        },
-    },
-};
 
 export const enum DevFieldId {
     DriveLength = 0,

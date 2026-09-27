@@ -6,8 +6,8 @@ import { IExportSession } from "../../database.interfaces";
 // sdk types every message array as optional; specs assert presence explicitly, so optionality is dropped here rather than at each access site
 export type DecodedMessages = { [Key in keyof FitMessages]-?: FitMessages[Key] };
 
-export function decodeValidMessages(fitData: ArrayBufferLike): DecodedMessages {
-    const stream = Stream.fromArrayBuffer(fitData as ArrayBuffer);
+export function decodeValidMessages(fitData: ArrayBuffer): DecodedMessages {
+    const stream = Stream.fromArrayBuffer(fitData);
     const decoder = new Decoder(stream);
     const result: ReturnType<Decoder["read"]> = decoder.read({ includeUnknownData: true });
     expect(result.errors).toHaveLength(0);

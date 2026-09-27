@@ -34,7 +34,7 @@
         "@angular/platform-browser": "^22.1.6",
         "@angular/router": "^22.1.6",
         "@angular/service-worker": "^22.1.6",
-        "@markw65/fit-file-writer": "^0.1.9",
+        "@markw65/fit-file-writer": "^0.2.0",
         "@zakj/no-sleep": "^0.13.6",
         "chart.js": "^4.5.1",
         "chartjs-plugin-datalabels": "^2.2.0",

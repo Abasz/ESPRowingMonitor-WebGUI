@@ -15,7 +15,6 @@ import {
     getSportConfig,
     LapSegment,
     SessionStats,
-    SPLIT_USER_MESSAGES,
     SplitType,
     SportConfig,
 } from "./fit-file.utils";
@@ -79,7 +78,7 @@ export class FitFileBuilder {
         });
     }
 
-    build(): ArrayBufferLike {
+    build(): ArrayBuffer {
         this.writeFileHeader();
         this.writeDeveloperFieldDescriptions();
         this.writeRecords();
@@ -409,34 +408,29 @@ export class FitFileBuilder {
                 { sum: 0, max: 0, count: 0 },
             );
 
-            this.fitWriter.writeCustomMessage(
-                SPLIT_USER_MESSAGES,
-                "split_summary",
-                {
-                    timestamp: this.startDateTime,
-                    message_index: { value: messageIndex },
-                    split_type: splitType,
-                    num_splits: segmentIndices.length,
-                    total_timer_time: totalTimerTime,
-                    total_distance: totalDistance,
-                    avg_speed: totalTimerTime > 0 ? totalDistance / totalTimerTime : 0,
-                    max_speed: Math.max(
-                        ...segmentIndices.map(
-                            (segmentIndex: number): number => this.segmentStats[segmentIndex].maxSpeed,
-                        ),
-                        0,
+            this.fitWriter.writeMessage("split_summary", {
+                timestamp: this.startDateTime,
+                message_index: { value: messageIndex },
+                split_type: splitType,
+                num_splits: segmentIndices.length,
+                total_timer_time: totalTimerTime,
+                total_distance: totalDistance,
+                avg_speed: totalTimerTime > 0 ? totalDistance / totalTimerTime : 0,
+                max_speed: Math.max(
+                    ...segmentIndices.map(
+                        (segmentIndex: number): number => this.segmentStats[segmentIndex].maxSpeed,
                     ),
-                    ...(heartRate.count > 0 && {
-                        avg_heart_rate: Math.round(heartRate.sum / heartRate.count),
-                        max_heart_rate: heartRate.max,
-                    }),
-                    ...(cadence.count > 0 && {
-                        avg_cadence: Math.round(cadence.sum / cadence.count),
-                        max_cadence: cadence.max,
-                    }),
-                },
-                [],
-            );
+                    0,
+                ),
+                ...(heartRate.count > 0 && {
+                    avg_heart_rate: Math.round(heartRate.sum / heartRate.count),
+                    max_heart_rate: heartRate.max,
+                }),
+                ...(cadence.count > 0 && {
+                    avg_cadence: Math.round(cadence.sum / cadence.count),
+                    max_cadence: cadence.max,
+                }),
+            });
         }
     }
 
@@ -447,8 +441,7 @@ export class FitFileBuilder {
             const startTimestamp = this.fitWriter.time(new Date(segment.startTimeMs));
             const endTimestamp = this.fitWriter.time(new Date(segment.endTimeMs));
 
-            this.fitWriter.writeCustomMessage(
-                SPLIT_USER_MESSAGES,
+            this.fitWriter.writeMessage(
                 "split",
                 {
                     timestamp: this.startDateTime,
@@ -540,6 +533,6 @@ export class FitFileBuilder {
     }
 }
 
-export function createSessionFitFile(exportSession: IExportSession): ArrayBufferLike {
+export function createSessionFitFile(exportSession: IExportSession): ArrayBuffer {
     return new FitFileBuilder(exportSession).build();
 }
