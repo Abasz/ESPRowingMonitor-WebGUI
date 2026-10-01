@@ -272,7 +272,7 @@ describe("SettingsBarComponent", (): void => {
             const logbookButton = await Promise.all(
                 buttons.map(async (btn: MatButtonHarness): Promise<boolean> => {
                     try {
-                        await btn.getHarness(MatIconHarness.with({ name: "sports_score" }));
+                        await btn.getHarness(MatIconHarness.with({ name: "book" }));
 
                         return true;
                     } catch {
@@ -725,7 +725,7 @@ describe("SettingsBarComponent", (): void => {
             it("should trigger openLogbook method", async (): Promise<void> => {
                 vi.spyOn(component, "openLogbook");
 
-                const buttons = await loader.getHarness(MatButtonHarness.with({ text: "sports_score" }));
+                const buttons = await loader.getHarness(MatButtonHarness.with({ text: "book" }));
                 expect(buttons).not.toBeNull();
 
                 await buttons.click();
@@ -733,7 +733,7 @@ describe("SettingsBarComponent", (): void => {
             });
 
             it("should have correct tooltip", async (): Promise<void> => {
-                const button = await loader.getHarness(MatButtonHarness.with({ text: "sports_score" }));
+                const button = await loader.getHarness(MatButtonHarness.with({ text: "book" }));
                 expect(button).not.toBeNull();
 
                 const tooltip = await button.host();
