@@ -220,6 +220,36 @@ describe("GeneralSettingsComponent", (): void => {
                 });
             });
 
+            describe("when service worker is supported but disabled", (): void => {
+                let localFixture: ComponentFixture<GeneralSettingsComponent>;
+
+                beforeEach(async (): Promise<void> => {
+                    vi.spyOn(navigator, "serviceWorker", "get").mockReturnValue(
+                        {} as unknown as ServiceWorkerContainer,
+                    );
+                    vi.spyOn(mockSwUpdate, "isEnabled", "get").mockReturnValue(false);
+
+                    localFixture = createComponent(createFields());
+                    await localFixture.whenStable();
+                });
+
+                afterEach((): void => {
+                    vi.restoreAllMocks();
+                });
+
+                it("should not display the update button", (): void => {
+                    const guiUpdateButton = localFixture.nativeElement.querySelector(
+                        "div.tab-content > div[versionInfo] button mat-icon",
+                    );
+
+                    expect(guiUpdateButton).toBeNull();
+                });
+
+                it("should have isServiceWorkerAvailable set to false", (): void => {
+                    expect(localFixture.componentInstance.isServiceWorkerAvailable).toBe(false);
+                });
+            });
+
             describe("when service worker is available", (): void => {
                 let localFixture: ComponentFixture<GeneralSettingsComponent>;
                 let localLoader: HarnessLoader;

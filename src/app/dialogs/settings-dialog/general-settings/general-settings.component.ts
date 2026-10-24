@@ -160,7 +160,8 @@ export class GeneralSettingsComponent {
     readonly LogLevel: typeof LogLevel = LogLevel;
 
     readonly isAntSupported: boolean = "usb" in navigator && !!navigator.usb;
-    readonly isServiceWorkerAvailable: boolean = "serviceWorker" in navigator && !!navigator.serviceWorker;
+    readonly isServiceWorkerAvailable: boolean =
+        "serviceWorker" in navigator && !!navigator.serviceWorker && this.swUpdate.isEnabled;
 
     readonly fields: InputSignal<GeneralSettingsFields> = input.required<GeneralSettingsFields>();
     readonly deviceInfo: InputSignal<IDeviceInformation> = input.required<IDeviceInformation>();
