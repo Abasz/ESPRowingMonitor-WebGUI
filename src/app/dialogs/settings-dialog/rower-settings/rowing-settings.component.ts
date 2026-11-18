@@ -95,7 +95,7 @@ export const rowingSettingsSchema =
         addBoundedNumberRules(schemaPath.machineSettings.sprocketRadius, 1 / 1000, 65535 / 1000);
         addBoundedNumberRules(schemaPath.machineSettings.impulsePerRevolution, 1, 12);
 
-        addBoundedNumberRules(schemaPath.sensorSignalSettings.rotationDebounceTime, 0, 255);
+        addBoundedNumberRules(schemaPath.sensorSignalSettings.rotationDebounceTime, 0, 65);
         addBoundedNumberRules(schemaPath.sensorSignalSettings.rowingStoppedThreshold, 4, 255);
 
         addBoundedNumberRules(schemaPath.dragFactorSettings.goodnessOfFitThreshold, 0, 1);
