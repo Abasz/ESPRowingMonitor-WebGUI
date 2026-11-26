@@ -10,6 +10,10 @@
 
 mat-icon.battery-level {
     padding: 0px 8px;
+
+    &.low-battery {
+        --mat-icon-color: var(--mat-sys-error);
+    }
 }
 
 mat-toolbar {

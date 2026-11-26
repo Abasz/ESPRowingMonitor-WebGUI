@@ -6,7 +6,6 @@ import {
     concatWith,
     defer,
     distinctUntilChanged,
-    filter,
     finalize,
     from,
     map,
@@ -73,14 +72,9 @@ export class ErgGenericDataService {
 
     streamMonitorBatteryLevel$(): Observable<number> {
         return this.ergConnectionService.batteryCharacteristic$.pipe(
-            filter(
-                (
-                    batteryCharacteristic: BluetoothRemoteGATTCharacteristic | undefined,
-                ): batteryCharacteristic is BluetoothRemoteGATTCharacteristic =>
-                    batteryCharacteristic !== undefined,
-            ),
-            switchMap((batteryCharacteristic: BluetoothRemoteGATTCharacteristic): Observable<number> =>
-                this.observeBattery$(batteryCharacteristic),
+            switchMap(
+                (batteryCharacteristic: BluetoothRemoteGATTCharacteristic | undefined): Observable<number> =>
+                    batteryCharacteristic === undefined ? of(0) : this.observeBattery$(batteryCharacteristic),
             ),
             retry({
                 count: 4,

@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIconHarness } from "@angular/material/icon/testing";
+import { MatSnackBar } from "@angular/material/snack-bar";
 import { MatToolbarHarness } from "@angular/material/toolbar/testing";
 import { MatTooltipHarness } from "@angular/material/tooltip/testing";
 import { BehaviorSubject, of } from "rxjs";
@@ -52,6 +53,7 @@ describe("SettingsBarComponent", (): void => {
     let mockErgGenericDataService: Pick<ErgGenericDataService, "streamMonitorBatteryLevel$">;
     let mockErgSettingsService: Pick<ErgSettingsService, "rowerSettings">;
     let mockMatDialog: Pick<MatDialog, "open">;
+    let mockMatSnackBar: Pick<MatSnackBar, "open">;
     let mockUtilsService: Pick<UtilsService, "mainSpinner">;
     let mockConfigManagerService: Pick<ConfigManagerService, "configChanged$">;
     let mockHeartRateService: Pick<HeartRateService, "discover">;
@@ -184,6 +186,9 @@ describe("SettingsBarComponent", (): void => {
         vi.mocked(mockErgGenericDataService.streamMonitorBatteryLevel$).mockReturnValue(
             batteryLevelSubject.asObservable(),
         );
+        mockMatSnackBar = {
+            open: vi.fn(),
+        };
         vi.mocked(mockUtilsService.mainSpinner).mockReturnValue({
             open: vi.fn(),
             close: vi.fn(),
@@ -199,6 +204,7 @@ describe("SettingsBarComponent", (): void => {
                 { provide: ErgGenericDataService, useValue: mockErgGenericDataService },
                 { provide: ErgSettingsService, useValue: mockErgSettingsService },
                 { provide: MatDialog, useValue: mockMatDialog },
+                { provide: MatSnackBar, useValue: mockMatSnackBar },
                 { provide: UtilsService, useValue: mockUtilsService },
                 { provide: ConfigManagerService, useValue: mockConfigManagerService },
                 { provide: HeartRateService, useValue: mockHeartRateService },
@@ -381,6 +387,126 @@ describe("SettingsBarComponent", (): void => {
 
                 expect(hasEmptyServiceSpan).toBe(true);
             });
+        });
+    });
+
+    describe("battery icon low battery state", (): void => {
+        const batteryIcon = (): HTMLElement => fixture.nativeElement.querySelector(".battery-level");
+
+        it("should not be marked as low before a level is received", async (): Promise<void> => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(component.isBatteryLow()).toBe(false);
+            expect(batteryIcon().classList).not.toContain("low-battery");
+        });
+
+        it.each([1, 29])(
+            "should be marked as low at a level of %i",
+            async (batteryLevel: number): Promise<void> => {
+                batteryLevelSubject.next(batteryLevel);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(component.isBatteryLow()).toBe(true);
+                expect(batteryIcon().classList).toContain("low-battery");
+            },
+        );
+
+        it.each([30, 75])(
+            "should not be marked as low at a level of %i",
+            async (batteryLevel: number): Promise<void> => {
+                batteryLevelSubject.next(batteryLevel);
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(component.isBatteryLow()).toBe(false);
+                expect(batteryIcon().classList).not.toContain("low-battery");
+            },
+        );
+
+        it("should override the icon colour when the battery is low", async (): Promise<void> => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const regularIconColor = getComputedStyle(batteryIcon()).getPropertyValue("--mat-icon-color");
+
+            batteryLevelSubject.next(20);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(getComputedStyle(batteryIcon()).getPropertyValue("--mat-icon-color")).not.toBe(
+                regularIconColor,
+            );
+        });
+
+        it("should clear the low state when the level recovers", async (): Promise<void> => {
+            batteryLevelSubject.next(20);
+            fixture.detectChanges();
+            await fixture.whenStable();
+            batteryLevelSubject.next(60);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(batteryIcon().classList).not.toContain("low-battery");
+        });
+    });
+
+    describe("low battery notification", (): void => {
+        const emitBatteryLevel = async (batteryLevel: number): Promise<void> => {
+            batteryLevelSubject.next(batteryLevel);
+            fixture.detectChanges();
+            await fixture.whenStable();
+        };
+
+        beforeEach(async (): Promise<void> => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+        });
+
+        it("should open a dismissible snackbar when the level drops below the threshold", async (): Promise<void> => {
+            await emitBatteryLevel(29);
+
+            expect(mockMatSnackBar.open).toHaveBeenCalledExactlyOnceWith(
+                "Ergometer battery is low (29%)",
+                "Dismiss",
+                { duration: 20000 },
+            );
+        });
+
+        it.each([0, 30, 75])(
+            "should not open a snackbar at a level of %i",
+            async (batteryLevel: number): Promise<void> => {
+                await emitBatteryLevel(batteryLevel);
+
+                expect(mockMatSnackBar.open).not.toHaveBeenCalled();
+            },
+        );
+
+        it("should notify again with the new level when a low level changes", async (): Promise<void> => {
+            await emitBatteryLevel(25);
+            await emitBatteryLevel(20);
+
+            expect(mockMatSnackBar.open).toHaveBeenCalledTimes(2);
+            expect(mockMatSnackBar.open).toHaveBeenLastCalledWith(
+                "Ergometer battery is low (20%)",
+                "Dismiss",
+                { duration: 20000 },
+            );
+        });
+
+        it("should not notify again when the same low level is emitted", async (): Promise<void> => {
+            await emitBatteryLevel(25);
+            await emitBatteryLevel(25);
+
+            expect(mockMatSnackBar.open).toHaveBeenCalledOnce();
+        });
+
+        it("should notify again after the level was cleared on disconnect", async (): Promise<void> => {
+            await emitBatteryLevel(25);
+            await emitBatteryLevel(0);
+            await emitBatteryLevel(25);
+
+            expect(mockMatSnackBar.open).toHaveBeenCalledTimes(2);
         });
     });
 

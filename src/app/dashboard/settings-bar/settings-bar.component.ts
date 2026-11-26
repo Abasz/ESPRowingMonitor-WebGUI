@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, Signal } from "@angular/core";
+import {
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    effect,
+    inject,
+    Signal,
+} from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIcon } from "@angular/material/icon";
+import { MatSnackBar } from "@angular/material/snack-bar";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
 import { combineLatest, interval, map, take } from "rxjs";
@@ -26,6 +35,7 @@ import { IntervalsIcuService } from "../../../common/services/intervals-icu.serv
 import { SessionManagerService } from "../../../common/services/session-manager.service";
 import { UtilsService } from "../../../common/services/utils.service";
 import { BatteryLevelPipe } from "../../../common/utils/battery-level.pipe";
+import { isLowBatteryLevel } from "../../../common/utils/utility.functions";
 import { LogbookDialogComponent } from "../../dialogs/logbook-dialog/logbook-dialog.component";
 import { ConnectErgButtonComponent } from "../toolbar-buttons/connect-erg-button.component";
 import { ConnectHeartRateButtonComponent } from "../toolbar-buttons/connect-heart-rate-button.component";
@@ -58,6 +68,7 @@ export class SettingsBarComponent {
     private readonly utils: UtilsService = inject(UtilsService);
     private readonly destroyRef: DestroyRef = inject(DestroyRef);
     private readonly intervalsIcuService: IntervalsIcuService = inject(IntervalsIcuService);
+    private readonly snackBar: MatSnackBar = inject(MatSnackBar);
 
     readonly BleServiceFlag: typeof BleServiceFlag = BleServiceFlag;
     readonly BleServiceNames: typeof BleServiceNames = BleServiceNames;
@@ -68,6 +79,7 @@ export class SettingsBarComponent {
             initialValue: 0,
         },
     );
+    readonly isBatteryLow: Signal<boolean> = computed((): boolean => isLowBatteryLevel(this.batteryLevel()));
 
     readonly ergConnectionStatus: Signal<IErgConnectionStatus> = toSignal(
         this.ergConnectionService.connectionStatus$(),
@@ -104,6 +116,16 @@ export class SettingsBarComponent {
 
         return new Intl.DateTimeFormat(undefined, options);
     });
+
+    constructor() {
+        effect((): void => {
+            if (this.isBatteryLow()) {
+                this.snackBar.open(`Ergometer battery is low (${this.batteryLevel()}%)`, "Dismiss", {
+                    duration: 20000,
+                });
+            }
+        });
+    }
 
     openLogbook(): void {
         this.utils.mainSpinner().open();

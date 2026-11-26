@@ -424,6 +424,21 @@ describe("ErgGenericDataService", (): void => {
             expect(batteryLevel).toEqual(42);
         });
 
+        it("should emit 0 when the battery characteristic is cleared", async (): Promise<void> => {
+            const results: Array<number> = [];
+            const mockCharacteristic = createMockCharacteristic(mockBluetoothDevice);
+            vi.mocked(mockCharacteristic.readValue).mockResolvedValue(createBatteryDataView(42));
+            batteryCharacteristicSubject.next(mockCharacteristic);
+            ergGenericDataService.streamMonitorBatteryLevel$().subscribe((batteryLevel: number): void => {
+                results.push(batteryLevel);
+            });
+            await vi.runAllTimersAsync();
+
+            batteryCharacteristicSubject.next(undefined);
+
+            expect(results).toEqual([42, 0]);
+        });
+
         it("should retry on error and eventually emit after retry", async (): Promise<void> => {
             const results: Array<number> = [];
             batteryCharacteristicSubject.next(undefined);
@@ -449,7 +464,7 @@ describe("ErgGenericDataService", (): void => {
             await vi.advanceTimersByTimeAsync(5000);
             batteryCharacteristicSubject.next(mockCharacteristic);
             await vi.runAllTimersAsync();
-            expect(results).toEqual([55, 50]);
+            expect(results).toEqual([0, 55, 50]);
             expect(vi.mocked(ergConnectionServiceSpy.connectToBattery)).toHaveBeenCalled();
         });
 
@@ -462,9 +477,9 @@ describe("ErgGenericDataService", (): void => {
             });
             vi.mocked(ergConnectionServiceSpy.readBatteryCharacteristic).mockReturnValue(mockCharacteristic);
 
+            batteryCharacteristicSubject.next(mockCharacteristic);
             const batteryLevel = firstValueFrom(ergGenericDataService.streamMonitorBatteryLevel$());
 
-            batteryCharacteristicSubject.next(mockCharacteristic);
             for (let i = 0; i < 4; i++) {
                 await vi.advanceTimersByTimeAsync(5000);
                 batteryCharacteristicSubject.next(mockCharacteristic);

@@ -176,3 +176,9 @@ export function isKayakErgometer(deviceName: string | undefined): boolean {
 
     return KAYAK_DEVICE_PATTERNS.some((pattern: string): boolean => name.includes(pattern));
 }
+
+export const LOW_BATTERY_LEVEL_THRESHOLD = 30;
+
+export function isLowBatteryLevel(batteryLevel: number): boolean {
+    return batteryLevel > 0 && batteryLevel < LOW_BATTERY_LEVEL_THRESHOLD;
+}

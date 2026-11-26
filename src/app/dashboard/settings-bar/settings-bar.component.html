@@ -1,9 +1,13 @@
 <mat-toolbar>
     <div class="flex-row items-center justify-center">
         <div class="flex-row justify-center">
-            <mat-icon class="battery-level" matTooltipShowDelay="1000" [matTooltip]="batteryLevel() + '%'">{{
-                batteryLevel() | batteryLevel
-            }}</mat-icon>
+            <mat-icon
+                class="battery-level"
+                [class.low-battery]="isBatteryLow()"
+                matTooltipShowDelay="1000"
+                [matTooltip]="batteryLevel() + '%'"
+                >{{ batteryLevel() | batteryLevel }}</mat-icon
+            >
         </div>
         <button matTooltipShowDelay="1000" matTooltip="Logbook" (click)="openLogbook()" mat-icon-button>
             <mat-icon>book</mat-icon>
