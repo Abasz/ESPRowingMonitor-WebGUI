@@ -1,6 +1,5 @@
 import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { DatePipe } from "@angular/common";
 import { signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatButtonHarness } from "@angular/material/button/testing";
@@ -336,12 +335,14 @@ describe("SettingsBarComponent", (): void => {
 
         it("should display time of day", async (): Promise<void> => {
             await fixture.whenStable();
-            const datePipe = new DatePipe("en-US");
             const timeSpan = fixture.nativeElement.querySelector(".time-of-day");
             expect(timeSpan).toBeTruthy();
 
-            const expectedTime = datePipe.transform(Date.now(), "HH:mm");
-            expect(timeSpan.textContent.trim()).toContain(expectedTime);
+            const expectedTime = new Intl.DateTimeFormat(undefined, {
+                hour: "numeric",
+                minute: "2-digit",
+            }).format(component.timeOfDay());
+            expect(timeSpan.textContent.trim()).toBe(expectedTime);
         });
 
         it("should display title", (): void => {
@@ -484,14 +485,14 @@ describe("SettingsBarComponent", (): void => {
 
         it("should display updated time in template", async (): Promise<void> => {
             // create a writable signal and assign it to the component via a typed unknown cast. This is a workaround for the interval() rxjs operator not emitting in a zoneless app (even in a fakeAsync)
-            const datePipe = new DatePipe("en-US");
+            const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
             const start = Date.now();
             const writable = signal(start);
             (component as unknown as { timeOfDay: WritableSignal<number> }).timeOfDay = writable;
             await fixture.whenStable();
 
             const initialDisplay: string = fixture.nativeElement.querySelector(".time-of-day").textContent;
-            const formattedInitial = datePipe.transform(start, "HH:mm") as string;
+            const formattedInitial = timeFormatter.format(start);
             expect(initialDisplay.trim()).toBe(formattedInitial);
 
             const later = start + 61_000 * 2;
@@ -499,7 +500,7 @@ describe("SettingsBarComponent", (): void => {
             await fixture.whenStable();
 
             const updatedDisplay: string = fixture.nativeElement.querySelector(".time-of-day").textContent;
-            const formattedLater = datePipe.transform(later, "HH:mm") as string;
+            const formattedLater = timeFormatter.format(later);
 
             expect(updatedDisplay.trim()).toBe(formattedLater);
             expect(updatedDisplay).not.toBe(initialDisplay);
