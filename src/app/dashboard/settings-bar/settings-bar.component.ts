@@ -1,5 +1,4 @@
-import { DatePipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, DestroyRef, Signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, Signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
@@ -39,7 +38,6 @@ import { OpenSettingsButtonComponent } from "../toolbar-buttons/open-settings-bu
         MatIcon,
         MatTooltip,
         MatIconButton,
-        DatePipe,
         BatteryLevelPipe,
         ConnectErgButtonComponent,
         ConnectHeartRateButtonComponent,
@@ -68,6 +66,14 @@ export class SettingsBarComponent {
     readonly settings: Signal<IRowerSettings> = this.ergSettingsService.rowerSettings;
     readonly timeOfDay: Signal<number> = toSignal(interval(1000).pipe(map((): number => Date.now())), {
         initialValue: Date.now(),
+    });
+    readonly timeOfDayText: Signal<string> = computed((): string =>
+        this.timeFormatter.format(this.timeOfDay()),
+    );
+
+    private readonly timeFormatter: Intl.DateTimeFormat = new Intl.DateTimeFormat(undefined, {
+        hour: "numeric",
+        minute: "2-digit",
     });
 
     constructor(
