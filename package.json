@@ -25,15 +25,15 @@
     },
     "private": true,
     "dependencies": {
-        "@angular/cdk": "^22.1.6",
-        "@angular/common": "^22.1.6",
-        "@angular/compiler": "^22.1.6",
-        "@angular/core": "^22.1.6",
-        "@angular/forms": "^22.1.6",
-        "@angular/material": "^22.1.6",
-        "@angular/platform-browser": "^22.1.6",
-        "@angular/router": "^22.1.6",
-        "@angular/service-worker": "^22.1.6",
+        "@angular/cdk": "^22.3.2",
+        "@angular/common": "^22.3.2",
+        "@angular/compiler": "^22.3.2",
+        "@angular/core": "^22.3.2",
+        "@angular/forms": "^22.3.2",
+        "@angular/material": "^22.3.2",
+        "@angular/platform-browser": "^22.3.2",
+        "@angular/router": "^22.3.2",
+        "@angular/service-worker": "^22.3.2",
         "@markw65/fit-file-writer": "^0.2.0",
         "@zakj/no-sleep": "^0.13.6",
         "chart.js": "^4.5.1",
@@ -50,16 +50,16 @@
         "web-ant-plus": "~2.0.0"
     },
     "devDependencies": {
-        "@angular/build": "^22.1.7",
-        "@angular/cli": "^22.1.7",
-        "@angular/compiler-cli": "^22.1.6",
+        "@angular/build": "^22.3.0",
+        "@angular/cli": "^22.3.0",
+        "@angular/compiler-cli": "^22.3.2",
         "@eslint/js": "^10.0.1",
         "@garmin/fitsdk": "^21.214.0",
         "@types/js-md5": "^0.8.0",
         "@types/node": "^25.9.6",
         "@types/w3c-web-usb": "^1.0.13",
         "@types/web-bluetooth": "^0.0.21",
-        "@vitest/browser-playwright": "^4.1.0",
+        "@vitest/browser-playwright": "^5.1.0",
         "angular-eslint": "^22.5.0",
         "eslint": "^10.10.0",
         "eslint-config-prettier": "^10.1.8",
@@ -75,6 +75,6 @@
         "prettier": "^3.8.1",
         "typescript": "~6.0.3",
         "typescript-eslint": "^8.70.0",
-        "vitest": "^4.1.0"
+        "vitest": "^5.1.0"
     }
 }
