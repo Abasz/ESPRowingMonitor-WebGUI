@@ -20,7 +20,7 @@ import { SpinnerOverlayRef } from "./spinner-overlay-ref";
 export class SpinnerOverlayComponent {
     readonly dialogRef: SpinnerOverlayRef = inject(SpinnerOverlayRef);
 
-    readonly animationState: WritableSignal<"void" | "enter" | "leave"> = signal("void");
+    readonly animationState: WritableSignal<"enter" | "leave"> = signal("enter");
     readonly animationStateChanged: EventEmitter<AnimationEvent> = new EventEmitter<AnimationEvent>();
 
     onAnimationDone(event: AnimationEvent): void {
