@@ -1,10 +1,7 @@
 import { Service } from "@angular/core";
 import { BehaviorSubject, Observable, shareReplay } from "rxjs";
 
-import {
-    DEFAULT_LANDSCAPE_LAYOUT,
-    DEFAULT_PORTRAIT_LAYOUT,
-} from "../../app/dashboard/dashboard-tile-definitions";
+import { DEFAULT_LANDSCAPE_LAYOUT, DEFAULT_PORTRAIT_LAYOUT } from "../../app/dashboard/dashboard-layouts";
 import { AutoSessionMode, Config, HeartRateMonitorMode } from "../common.interfaces";
 
 @Service()

@@ -23,15 +23,17 @@ import { SessionManagerService } from "../../common/services/session-manager.ser
 import { UtilsService } from "../../common/services/utils.service";
 
 import {
-    DASHBOARD_TILE_DEFINITIONS,
-    DashboardTileDefinition,
-    DashboardTileId,
     DEFAULT_LANDSCAPE_LAYOUT,
     DEFAULT_PORTRAIT_LAYOUT,
     LANDSCAPE_GRID_COLUMNS,
     LANDSCAPE_GRID_ROWS,
     PORTRAIT_GRID_COLUMNS,
     PORTRAIT_GRID_ROWS,
+} from "./dashboard-layouts";
+import {
+    DASHBOARD_TILE_DEFINITIONS,
+    DashboardTileDefinition,
+    DashboardTileId,
 } from "./dashboard-tile-definitions";
 import { DashboardComponent } from "./dashboard.component";
 import { PlacedDashboardTile } from "./dashboard.interfaces";

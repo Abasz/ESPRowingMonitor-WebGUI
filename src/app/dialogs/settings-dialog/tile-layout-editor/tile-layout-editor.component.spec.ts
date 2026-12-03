@@ -4,11 +4,8 @@ import { By } from "@angular/platform-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IDashboardLayoutConfig } from "../../../../common/common.interfaces";
-import {
-    DASHBOARD_TILE_DEFINITIONS,
-    DashboardTileId,
-    DEFAULT_LANDSCAPE_LAYOUT,
-} from "../../../dashboard/dashboard-tile-definitions";
+import { DEFAULT_LANDSCAPE_LAYOUT } from "../../../dashboard/dashboard-layouts";
+import { DASHBOARD_TILE_DEFINITIONS, DashboardTileId } from "../../../dashboard/dashboard-tile-definitions";
 import { DashboardTileDefinition, PlacedDashboardTile } from "../../../dashboard/dashboard.interfaces";
 
 import { DndStateService } from "./services/dnd-state.service";

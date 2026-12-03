@@ -16,7 +16,7 @@ import {
     LANDSCAPE_GRID_ROWS,
     PORTRAIT_GRID_COLUMNS,
     PORTRAIT_GRID_ROWS,
-} from "../../../dashboard/dashboard-tile-definitions";
+} from "../../../dashboard/dashboard-layouts";
 import { createMockConfig } from "../settings-dialog.test.helpers";
 import { TileLayoutEditorComponent } from "../tile-layout-editor/tile-layout-editor.component";
 

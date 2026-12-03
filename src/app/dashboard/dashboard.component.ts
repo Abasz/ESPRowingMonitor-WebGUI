@@ -30,15 +30,17 @@ import { SessionManagerService } from "../../common/services/session-manager.ser
 import { UtilsService } from "../../common/services/utils.service";
 
 import {
+    LANDSCAPE_GRID_COLUMNS,
+    LANDSCAPE_GRID_ROWS,
+    PORTRAIT_GRID_COLUMNS,
+    PORTRAIT_GRID_ROWS,
+} from "./dashboard-layouts";
+import {
     DASHBOARD_TILE_DEFINITIONS,
     DashboardContext,
     DashboardContextKey,
     DashboardTileComponent,
     DashboardTileId,
-    LANDSCAPE_GRID_COLUMNS,
-    LANDSCAPE_GRID_ROWS,
-    PORTRAIT_GRID_COLUMNS,
-    PORTRAIT_GRID_ROWS,
     TileComponentInputs,
 } from "./dashboard-tile-definitions";
 import { DashboardTileDefinition, PlacedDashboardTile } from "./dashboard.interfaces";

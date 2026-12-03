@@ -371,6 +371,25 @@ export default defineConfig([
         },
     },
     {
+        files: ["src/common/**/*.ts", "src/app/dashboard/dashboard-layouts.ts"],
+        ignores: ["**/*.spec.ts", "**/*.test.helpers.ts"],
+        rules: {
+            "@typescript-eslint/no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            group: ["**/dashboard-tile-definitions"],
+                            allowTypeImports: true,
+                            message:
+                                "The tile registry imports every tile component and chart.js; eagerly loaded code takes layouts from dashboard-layouts.ts.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         files: ["**/*.html"],
         extends: [angular.configs.templateRecommended],
         rules: {
