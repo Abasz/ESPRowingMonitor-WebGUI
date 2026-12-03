@@ -15,8 +15,6 @@ html {
             density: 0,
         )
     );
-    @include mat.elevation-classes();
-
     @include mat.core-overrides(
         (
             option-selected-state-layer-color: var(--mat-sys-primary-container),
@@ -66,27 +64,18 @@ body {
     }
 
     .small-icon-button {
-        width: 24px !important;
-        height: 24px !important;
-        padding: 0px !important;
-        display: inline-flex !important;
-        align-items: center;
-        justify-content: center;
+        @include mat.icon-button-overrides(
+            (
+                state-layer-size: 24px,
+                icon-size: 16px,
+                touch-target-size: 24px,
+            )
+        );
 
-        & > *[role="img"] {
+        mat-icon {
             width: 16px;
             height: 16px;
             font-size: 16px;
-
-            svg {
-                width: 16px;
-                height: 16px;
-            }
-        }
-
-        .mat-mdc-button-touch-target {
-            width: 24px !important;
-            height: 24px !important;
         }
     }
 }
