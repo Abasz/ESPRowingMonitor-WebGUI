@@ -42,7 +42,7 @@ export { DndTileDefDirective } from "./dnd-tile-def.directive";
     selector: "dnd-tile-grid",
     template: `
         @for (cell of gridCells(); track cell.row + "-" + cell.column) {
-            <dnd-grid-cell [cell]="cell"></dnd-grid-cell>
+            <dnd-grid-cell [cell]="cell" />
         }
         @for (tile of displayTiles(); track tile.id) {
             <dnd-tile-drag [tile]="tile">
@@ -51,7 +51,7 @@ export { DndTileDefDirective } from "./dnd-tile-def.directive";
                         tileDefinitionDirective()?.templateRef ?? null;
                         context: tileContext(tile)
                     "
-                ></ng-container>
+                />
             </dnd-tile-drag>
         }
     `,

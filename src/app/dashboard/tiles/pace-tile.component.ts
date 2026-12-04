@@ -12,7 +12,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="500 / rowingData().speed | secondsToTime: 'pace'"
             unit="/500m"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, SecondsToTimePipe],
 })

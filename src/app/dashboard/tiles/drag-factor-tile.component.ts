@@ -7,11 +7,7 @@ import { MetricComponent } from "../metric/metric.component";
 @Component({
     selector: "app-drag-factor-tile",
     template: `
-        <app-metric
-            [title]="label()"
-            [icon]="icon()"
-            [value]="rowingData().dragFactor | roundNumber"
-        ></app-metric>
+        <app-metric [title]="label()" [icon]="icon()" [value]="rowingData().dragFactor | roundNumber" />
     `,
     imports: [MetricComponent, RoundNumberPipe],
 })

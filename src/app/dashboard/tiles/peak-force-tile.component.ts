@@ -5,9 +5,7 @@ import { MetricComponent } from "../metric/metric.component";
 
 @Component({
     selector: "app-peak-force-tile",
-    template: `
-        <app-metric [title]="label()" [icon]="icon()" [value]="rowingData().peakForce" unit="N"></app-metric>
-    `,
+    template: ` <app-metric [title]="label()" [icon]="icon()" [value]="rowingData().peakForce" unit="N" /> `,
     imports: [MetricComponent],
 })
 export class PeakForceTileComponent {

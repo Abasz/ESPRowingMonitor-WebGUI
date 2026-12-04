@@ -23,7 +23,7 @@
                 <mat-button-toggle value="portrait">Portrait</mat-button-toggle>
             </mat-button-toggle-group>
         </div>
-        <mat-divider></mat-divider>
+        <mat-divider />
         <h4>Metrics Averaging</h4>
         <div class="general-container">
             <label>Mode:</label>
@@ -42,14 +42,14 @@
                 <input matSliderThumb [formField]="fields().averaging.windowSize" />
             </mat-slider>
         </div>
-        <mat-divider></mat-divider>
+        <mat-divider />
         <h4>Dashboard Layout</h4>
         <app-tile-layout-editor
             #layoutEditor
             [formField]="currentLayoutField()"
             [dndColumns]="editorGridColumns()"
             [dndRows]="editorGridRows()"
-        ></app-tile-layout-editor>
+        />
         <div class="layout-actions">
             <button
                 type="button"
@@ -79,7 +79,7 @@
                 </mat-button-toggle-group>
             }
         </div>
-        <mat-divider></mat-divider>
+        <mat-divider />
         <h4>Force Curve</h4>
         <mat-checkbox [formField]="fields().forceCurve.showPeakForceInTitle"
             >Show peak force in title</mat-checkbox

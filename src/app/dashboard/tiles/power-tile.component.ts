@@ -12,7 +12,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="(rowingData().avgStrokePower | number: '0.0-0') ?? '--'"
             unit="watt"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, DecimalPipe],
 })

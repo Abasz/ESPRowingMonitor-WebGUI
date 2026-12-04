@@ -12,7 +12,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="rowingData().driveDuration | roundNumber: 2"
             unit="sec"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, RoundNumberPipe],
 })

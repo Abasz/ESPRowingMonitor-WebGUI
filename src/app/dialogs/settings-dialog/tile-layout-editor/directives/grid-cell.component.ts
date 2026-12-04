@@ -10,7 +10,7 @@ import { TileHighlightManager } from "../services/tile-highlight-manager.service
  */
 @Component({
     selector: "dnd-grid-cell",
-    template: "<ng-content></ng-content>",
+    template: "<ng-content />",
     styleUrl: "./grid-cell.component.scss",
     host: {
         "[style.grid-row-start]": "cell().row",

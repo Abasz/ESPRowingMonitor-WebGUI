@@ -1,10 +1,7 @@
 <h1 mat-dialog-title>Upgrading database&hellip;</h1>
 <div mat-dialog-content>
     <p>Do not start rowing until this completes.</p>
-    <mat-progress-bar
-        [mode]="etaSec() === 0 ? 'indeterminate' : 'determinate'"
-        [value]="progressPercent()"
-    ></mat-progress-bar>
+    <mat-progress-bar [mode]="etaSec() === 0 ? 'indeterminate' : 'determinate'" [value]="progressPercent()" />
     <div
         class="xs-flex-col gt-xs-flex-row gt- xs-items-center gt-xs-justify-space-between gt-xs-gap-16 progress"
     >

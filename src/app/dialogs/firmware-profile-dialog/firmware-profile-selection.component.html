@@ -14,7 +14,7 @@
     }
 </mat-selection-list>
 @if (isDownloading()) {
-    <mat-progress-bar [mode]="progressMode()" [value]="downloadProgress()"></mat-progress-bar>
+    <mat-progress-bar [mode]="progressMode()" [value]="downloadProgress()" />
     @if (progressMode() === "determinate") {
         Downloading...
     } @else if (progressMode() === "indeterminate" && downloadProgress() === 100) {
@@ -25,6 +25,7 @@
 }
 <div class="flex-row gap-16">
     <button
+        type="button"
         class="flex-auto"
         matButton="filled"
         (click)="startUpdate(selectedProfile())"
@@ -32,7 +33,13 @@
     >
         Update
     </button>
-    <button class="flex-auto" matButton="filled" (click)="cancel()" [disabled]="isDownloading()">
+    <button
+        type="button"
+        class="flex-auto"
+        matButton="filled"
+        (click)="cancel()"
+        [disabled]="isDownloading()"
+    >
         Cancel
     </button>
 </div>

@@ -12,7 +12,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="rowingData().strokeRate | roundNumber"
             unit="stk/min"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, RoundNumberPipe],
 })

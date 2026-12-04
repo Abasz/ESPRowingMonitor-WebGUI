@@ -10,12 +10,11 @@
                 [fields]="settingsForm.general"
                 [deviceInfo]="data.deviceInfo"
                 [isConnected]="data.ergConnectionStatus.status === 'connected'"
-            >
-            </app-general-settings>
+            />
         </mat-tab>
 
         <mat-tab label="Display">
-            <app-display-settings [fields]="settingsForm.display"></app-display-settings>
+            <app-display-settings [fields]="settingsForm.display" />
         </mat-tab>
 
         <mat-tab
@@ -27,8 +26,7 @@
                 (profileApplied)="isRowingProfileLoaded.set(true)"
                 [rowerSettings]="data.rowerSettings"
                 [isSmallScreen]="(breakPoints$ | async) ?? false"
-            >
-            </app-rowing-settings>
+            />
         </mat-tab>
     </mat-tab-group>
 </div>
@@ -37,10 +35,12 @@
         currentTabIndex() === SettingsTab.Rowing &&
         data.rowerSettings.generalSettings.isRuntimeSettingsEnabled
     ) {
-        <button (click)="exportProfile()" matButton="elevated" class="export-profile-button">
+        <button type="button" (click)="exportProfile()" matButton="elevated" class="export-profile-button">
             Export Profile
         </button>
     }
-    <button (click)="saveSettings()" matButton="elevated" [disabled]="!isSaveButtonEnabled()">Save</button>
-    <button (click)="handleDialogClose()" matButton="elevated">Cancel</button>
+    <button type="button" (click)="saveSettings()" matButton="elevated" [disabled]="!isSaveButtonEnabled()">
+        Save
+    </button>
+    <button type="button" (click)="handleDialogClose()" matButton="elevated">Cancel</button>
 </div>

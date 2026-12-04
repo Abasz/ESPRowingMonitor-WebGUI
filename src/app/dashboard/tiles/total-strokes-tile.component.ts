@@ -6,12 +6,7 @@ import { MetricComponent } from "../metric/metric.component";
 @Component({
     selector: "app-total-strokes-tile",
     template: `
-        <app-metric
-            [title]="label()"
-            [icon]="icon()"
-            unit="stk"
-            [value]="rowingData().strokeCount"
-        ></app-metric>
+        <app-metric [title]="label()" [icon]="icon()" unit="stk" [value]="rowingData().strokeCount" />
     `,
     imports: [MetricComponent],
 })

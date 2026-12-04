@@ -23,7 +23,7 @@ import { TileDefinition } from "../utils/tile-layout.interfaces";
  */
 @Component({
     selector: "dnd-palette-drag",
-    template: "<ng-content></ng-content>",
+    template: "<ng-content />",
     styleUrl: "./palette-drag.component.scss",
     host: {
         "[class.dragging]": "isDragging()",

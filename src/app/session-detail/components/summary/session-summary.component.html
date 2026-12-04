@@ -102,7 +102,7 @@
         <div class="flex-row items-center justify-space-between">
             <h3>Laps</h3>
             @if (selectedLap()) {
-                <button matButton (click)="onShowFullSession()">Show Full Session</button>
+                <button type="button" matButton (click)="onShowFullSession()">Show Full Session</button>
             }
         </div>
         <app-lap-table

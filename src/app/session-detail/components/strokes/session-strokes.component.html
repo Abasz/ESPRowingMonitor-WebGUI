@@ -13,6 +13,7 @@
 
 <div class="navigation flex-row items-center gap-8">
     <button
+        type="button"
         matIconButton
         (click)="onPrevious()"
         [disabled]="currentStrokeIndex() === 0"
@@ -35,7 +36,7 @@
                         type="button"
                         [style.left.%]="(lap.startIndex / maxIndex()) * 100"
                         (click)="onLapSelected(lap.lapNumber)"
-                        [matTooltip]="'Lap ' + lap.lapNumber"
+                        [matTooltip]="`Lap ${lap.lapNumber}`"
                         matTooltipShowDelay="0"
                     ></button>
                 }
@@ -43,6 +44,7 @@
         }
     </div>
     <button
+        type="button"
         matIconButton
         (click)="onNext()"
         [disabled]="currentStrokeIndex() === maxIndex()"

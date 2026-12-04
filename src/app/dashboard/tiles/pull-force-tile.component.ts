@@ -12,7 +12,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="(rowingData().avgForce | number: '0.0-0') ?? '--'"
             unit="N"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, DecimalPipe],
 })

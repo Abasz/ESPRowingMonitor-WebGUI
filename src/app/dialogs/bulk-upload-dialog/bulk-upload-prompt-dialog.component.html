@@ -13,7 +13,7 @@
     </p>
 </div>
 <div mat-dialog-actions class="flex-col gap-8">
-    <button matButton="filled" (click)="onPrimaryAction()">
+    <button type="button" matButton="filled" (click)="onPrimaryAction()">
         @if (data.isFirstSetup) {
             Upload all sessions
         } @else {
@@ -21,7 +21,7 @@
         }
     </button>
     @if (!data.isFirstSetup) {
-        <button matButton (click)="onSecondaryAction()">Only upload new sessions</button>
+        <button type="button" matButton (click)="onSecondaryAction()">Only upload new sessions</button>
     }
-    <button matButton (click)="onSkipAction()">Skip</button>
+    <button type="button" matButton (click)="onSkipAction()">Skip</button>
 </div>

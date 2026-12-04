@@ -1,5 +1,6 @@
 @if (isBleAvailable) {
     <button
+        type="button"
         [matTooltip]="
             ergConnectionStatus().deviceName ??
             (ergConnectionStatus().status === 'searching' ? 'Searching' : 'Connect ESPRM')

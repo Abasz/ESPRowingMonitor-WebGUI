@@ -17,7 +17,7 @@
             }
         </p>
     }
-    <mat-progress-bar [mode]="progressMode()" [value]="progressPercent()"></mat-progress-bar>
+    <mat-progress-bar [mode]="progressMode()" [value]="progressPercent()" />
     <div class="counters flex-row gap-16">
         <span>Uploaded: {{ uploaded() }}</span>
         <span>Failed: {{ failed() }}</span>
@@ -25,8 +25,8 @@
 </div>
 <div mat-dialog-actions>
     @if (result() === undefined) {
-        <button matButton (click)="onCancel()">Cancel</button>
+        <button type="button" matButton (click)="onCancel()">Cancel</button>
     } @else {
-        <button matButton="filled" (click)="onClose()">Close</button>
+        <button type="button" matButton="filled" (click)="onClose()">Close</button>
     }
 </div>

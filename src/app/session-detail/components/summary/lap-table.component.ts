@@ -79,12 +79,12 @@ import { ILap } from "../../models/session-analysis.interfaces";
                 </mat-cell>
             </ng-container>
 
-            <mat-header-row *matHeaderRowDef="displayedColumns()"></mat-header-row>
+            <mat-header-row *matHeaderRowDef="displayedColumns()" />
             <mat-row
                 *matRowDef="let lap; columns: displayedColumns()"
                 [class.selected]="selectedLap()?.lapNumber === lap.lapNumber"
                 (click)="onRowClick(lap)"
-            ></mat-row>
+            />
         </table>
     `,
     styleUrl: "./lap-table.component.scss",

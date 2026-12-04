@@ -33,7 +33,7 @@ import {
     selector: "dnd-tile-drag",
     template: `
         <div class="content">
-            <ng-content></ng-content>
+            <ng-content />
         </div>
         <div class="resize-controls">
             @for (handle of resizeHandleConfigs; track handle.key) {

@@ -37,10 +37,10 @@ export { DndPaletteTileDefDirective } from "./dnd-palette-tile-def.directive";
                         paletteTileDef()?.templateRef ?? null;
                         context: { $implicit: tileDefinition }
                     "
-                ></ng-container>
+                />
             </dnd-palette-drag>
         }
-        <ng-content></ng-content>
+        <ng-content />
     `,
     styleUrl: "./tile-palette.component.scss",
     imports: [PaletteDragComponent, NgTemplateOutlet],

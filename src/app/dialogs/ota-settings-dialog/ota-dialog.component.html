@@ -4,7 +4,7 @@
     <mat-progress-bar
         [mode]="progress() === 0 || data.firmwareSize === progress() ? 'indeterminate' : 'determinate'"
         [value]="(progress() / data.firmwareSize) * 100"
-    ></mat-progress-bar>
+    />
     <div class="flex-row items-center justify-space-between gap-8">
         <span
             >ETA:
@@ -18,5 +18,5 @@
     </div>
 </div>
 <div mat-dialog-actions>
-    <button matButton (click)="cancelUpdate()">Cancel</button>
+    <button type="button" matButton (click)="cancelUpdate()">Cancel</button>
 </div>

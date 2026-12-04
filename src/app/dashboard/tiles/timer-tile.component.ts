@@ -6,11 +6,7 @@ import { MetricComponent } from "../metric/metric.component";
 @Component({
     selector: "app-timer-tile",
     template: `
-        <app-metric
-            [title]="label()"
-            [icon]="icon()"
-            [value]="elapseTime() | secondsToTime: 'pace'"
-        ></app-metric>
+        <app-metric [title]="label()" [icon]="icon()" [value]="elapseTime() | secondsToTime: 'pace'" />
     `,
     imports: [MetricComponent, SecondsToTimePipe],
 })

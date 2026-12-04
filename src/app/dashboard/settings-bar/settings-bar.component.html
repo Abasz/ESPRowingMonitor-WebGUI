@@ -4,39 +4,39 @@
             <mat-icon
                 class="battery-level"
                 [class.low-battery]="isBatteryLow()"
-                [matTooltip]="batteryLevel() + '%'"
+                [matTooltip]="`${batteryLevel()}%`"
                 >{{ batteryLevel() | batteryLevel }}</mat-icon
             >
         </div>
-        <button matTooltip="Logbook" (click)="openLogbook()" matIconButton>
+        <button type="button" matTooltip="Logbook" (click)="openLogbook()" matIconButton>
             <mat-icon>book</mat-icon>
         </button>
-        <app-open-settings-button></app-open-settings-button>
+        <app-open-settings-button />
         @if (sessionState() !== "running" && sessionState() !== "paused") {
-            <button matTooltip="Start" (click)="startSession()" matIconButton>
+            <button type="button" matTooltip="Start" (click)="startSession()" matIconButton>
                 <mat-icon>play_circle</mat-icon>
             </button>
         }
         @if (sessionState() === "paused") {
-            <button matTooltip="Resume" (click)="startSession()" matIconButton>
+            <button type="button" matTooltip="Resume" (click)="startSession()" matIconButton>
                 <mat-icon>play_circle</mat-icon>
             </button>
         }
         @if (sessionState() === "running") {
-            <button matTooltip="Pause" (click)="pauseSession()" matIconButton>
+            <button type="button" matTooltip="Pause" (click)="pauseSession()" matIconButton>
                 <mat-icon>pause_circle</mat-icon>
             </button>
-            <button matTooltip="Lap" (click)="addLap()" matIconButton>
+            <button type="button" matTooltip="Lap" (click)="addLap()" matIconButton>
                 <mat-icon>laps</mat-icon>
             </button>
         }
         @if (sessionState() === "running" || sessionState() === "paused") {
-            <button matTooltip="Stop" (click)="stopSession()" matIconButton>
+            <button type="button" matTooltip="Stop" (click)="stopSession()" matIconButton>
                 <mat-icon>stop_circle</mat-icon>
             </button>
         }
-        <app-connect-heart-rate-button></app-connect-heart-rate-button>
-        <app-connect-erg-button></app-connect-erg-button>
+        <app-connect-heart-rate-button />
+        <app-connect-erg-button />
         <span>{{
             ergConnectionStatus().status !== "connected"
                 ? ""

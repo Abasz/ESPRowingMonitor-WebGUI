@@ -17,7 +17,7 @@ import { MetricComponent } from "../metric/metric.component";
                     : ((distPerStroke() | number: '0.0-1') ?? '--')
             "
             [unit]="unitSystem() === 'imperial' ? 'ft/stk' : 'm/stk'"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, DecimalPipe, MetersToFeetPipe],
 })

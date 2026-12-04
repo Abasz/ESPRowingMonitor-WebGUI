@@ -6,7 +6,7 @@ import { MetricComponent } from "../metric/metric.component";
 
 @Component({
     selector: "app-power-balance-tile",
-    template: ` <app-metric [title]="label()" [icon]="icon()" [value]="displayValue()"></app-metric> `,
+    template: ` <app-metric [title]="label()" [icon]="icon()" [value]="displayValue()" /> `,
     styles: ":host { --metric-value-font-size: 0.5em; }",
     imports: [MetricComponent],
 })

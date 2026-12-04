@@ -15,7 +15,7 @@ const msToMph = 2.23694;
             [icon]="icon()"
             [value]="(speed() | number: '0.2-2') ?? '--'"
             [unit]="unitSystem() === 'imperial' ? 'mph' : 'km/h'"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, DecimalPipe],
 })

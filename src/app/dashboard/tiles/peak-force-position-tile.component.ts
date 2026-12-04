@@ -12,7 +12,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="rowingData().peakForcePositionNorm | roundNumber"
             unit="%"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, RoundNumberPipe],
 })

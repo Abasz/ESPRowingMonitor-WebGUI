@@ -149,6 +149,7 @@
             <span>FW Version: {{ deviceInfo().firmwareNumber ?? "unknown" }}</span>
             @if (isConnected()) {
                 <button
+                    type="button"
                     matTooltip="Upload firmware"
                     class="small-icon-button"
                     matIconButton
@@ -166,6 +167,7 @@
                 @if (firmwareUpdateManagerService.isUpdateAvailable() === true) {
                     @if (isSupportedDevice()) {
                         <button
+                            type="button"
                             matTooltip="Firmware update available"
                             class="small-icon-button"
                             matIconButton
@@ -189,6 +191,7 @@
                 }
                 @if (firmwareUpdateManagerService.isUpdateAvailable() === false && isSupportedDevice()) {
                     <button
+                        type="button"
                         matTooltip="Reflash firmware"
                         class="small-icon-button"
                         matIconButton
@@ -204,6 +207,7 @@
         <span>GUI Version: {{ compileDate | date: "yyMMddHHmmss" }}</span>
         @if (isServiceWorkerAvailable) {
             <button
+                type="button"
                 matTooltip="{{ isGuiUpdateInProgress() ? 'Checking' : 'Check' }} for update"
                 class="small-icon-button"
                 matIconButton

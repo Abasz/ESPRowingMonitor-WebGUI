@@ -12,7 +12,7 @@ import { MetricComponent } from "../metric/metric.component";
             [icon]="icon()"
             [value]="(totalWorkKj() | number: '0.0-1') ?? '--'"
             unit="kJ"
-        ></app-metric>
+        />
     `,
     imports: [MetricComponent, DecimalPipe],
 })
