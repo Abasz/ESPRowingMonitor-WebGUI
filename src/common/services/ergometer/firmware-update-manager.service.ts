@@ -5,8 +5,6 @@ import { MatBottomSheet } from "@angular/material/bottom-sheet";
 import { MatDialog } from "@angular/material/dialog";
 import { firstValueFrom, Observable } from "rxjs";
 
-import { FirmwareProfileSelectionComponent } from "../../../app/dialogs/firmware-profile-dialog/firmware-profile-selection.component";
-import { OtaDialogComponent } from "../../../app/dialogs/ota-settings-dialog/ota-dialog.component";
 import { IDeviceInformation } from "../../ble.interfaces";
 import { FirmwareAsset } from "../../common.interfaces";
 import { versionInfo } from "../../data/version";
@@ -114,6 +112,9 @@ export class FirmwareUpdateManagerService {
     }
 
     async openFirmwareSelector(hardwareRevision: string): Promise<void> {
+        const FirmwareProfileSelectionComponent = (
+            await import("../../../app/dialogs/firmware-profile-dialog/firmware-profile-selection.component")
+        ).FirmwareProfileSelectionComponent;
         const bottomSheetRef = this.bottomSheet.open(FirmwareProfileSelectionComponent, {
             data: this.getAvailableFirmwareProfiles(hardwareRevision),
             autoFocus: false,
@@ -121,6 +122,9 @@ export class FirmwareUpdateManagerService {
 
         const result = await firstValueFrom(bottomSheetRef.afterDismissed());
         if (result?.firmwareFile && result?.profile) {
+            const OtaDialogComponent = (
+                await import("../../../app/dialogs/ota-settings-dialog/ota-dialog.component")
+            ).OtaDialogComponent;
             this.dialog.open(OtaDialogComponent, {
                 autoFocus: false,
                 disableClose: true,

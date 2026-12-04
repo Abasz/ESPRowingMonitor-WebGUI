@@ -383,6 +383,12 @@ export default defineConfig([
                             message:
                                 "The tile registry imports every tile component and chart.js; eagerly loaded code takes layouts from dashboard-layouts.ts.",
                         },
+                        {
+                            group: ["**/app/dialogs/**"],
+                            allowTypeImports: true,
+                            message:
+                                "A static dialog import puts the dialog and its Material modules in the initial bundle; load it with import() where it opens.",
+                        },
                     ],
                 },
             ],

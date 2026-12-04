@@ -4,6 +4,8 @@ import { TestBed } from "@angular/core/testing";
 import { BehaviorSubject, Observable, of } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FirmwareProfileSelectionComponent } from "../../../app/dialogs/firmware-profile-dialog/firmware-profile-selection.component";
+import { OtaDialogComponent } from "../../../app/dialogs/ota-settings-dialog/ota-dialog.component";
 import { IDeviceInformation } from "../../ble.interfaces";
 import { FirmwareAsset } from "../../common.interfaces";
 import { versionInfo } from "../../data/version";
@@ -431,7 +433,7 @@ describe("FirmwareUpdateManagerService", (): void => {
             await service.openFirmwareSelector("devkit-v1");
 
             expect(mockBottomSheet.open).toHaveBeenCalledWith(
-                expect.any(Function),
+                FirmwareProfileSelectionComponent,
                 expect.objectContaining({
                     autoFocus: false,
                 }),
@@ -444,7 +446,7 @@ describe("FirmwareUpdateManagerService", (): void => {
             await service.openFirmwareSelector(hardwareRevision);
 
             expect(mockBottomSheet.open).toHaveBeenCalledWith(
-                expect.any(Function),
+                FirmwareProfileSelectionComponent,
                 expect.objectContaining({
                     data: expect.any(Array),
                 }),
@@ -498,7 +500,7 @@ describe("FirmwareUpdateManagerService", (): void => {
 
             await service.openFirmwareSelector("devkit-v1");
 
-            expect(mockDialog.open).toHaveBeenCalledWith(expect.any(Function), expect.any(Object));
+            expect(mockDialog.open).toHaveBeenCalledWith(OtaDialogComponent, expect.any(Object));
         });
 
         it("should configure OtaDialog with correct options", async (): Promise<void> => {
@@ -521,7 +523,7 @@ describe("FirmwareUpdateManagerService", (): void => {
             await service.openFirmwareSelector("devkit-v1");
 
             expect(mockDialog.open).toHaveBeenCalledWith(
-                expect.any(Function),
+                OtaDialogComponent,
                 expect.objectContaining({
                     autoFocus: false,
                     disableClose: true,
@@ -549,7 +551,7 @@ describe("FirmwareUpdateManagerService", (): void => {
             await service.openFirmwareSelector("devkit-v1");
 
             expect(mockDialog.open).toHaveBeenCalledWith(
-                expect.any(Function),
+                OtaDialogComponent,
                 expect.objectContaining({
                     data: expect.objectContaining({
                         firmwareSize: 2,

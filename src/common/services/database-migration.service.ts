@@ -1,6 +1,7 @@
 import { inject, Service, signal, WritableSignal } from "@angular/core";
 import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- the migration overlay is shown during startup, so it belongs in the initial bundle
 import { MigrationOverlayComponent } from "../../app/dialogs/migration-update-dialog/migration-dialog.component";
 import { IMigrationProgress } from "../common.interfaces";
 import { AppDB, appDB } from "../utils/app-database";
