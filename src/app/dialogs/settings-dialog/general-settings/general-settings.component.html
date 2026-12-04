@@ -89,7 +89,7 @@
                 autocomplete="off"
             />
             <button
-                mat-icon-button
+                matIconButton
                 matSuffix
                 type="button"
                 (click)="showApiKey.set(!showApiKey())"
@@ -98,7 +98,7 @@
                 <mat-icon>{{ showApiKey() ? "visibility_off" : "visibility" }}</mat-icon>
             </button>
             <button
-                mat-icon-button
+                matIconButton
                 matSuffix
                 type="button"
                 (click)="showAthleteId.set(!showAthleteId())"
@@ -151,7 +151,7 @@
                 <button
                     matTooltip="Upload firmware"
                     class="small-icon-button"
-                    mat-icon-button
+                    matIconButton
                     (click)="fileInput.click()"
                 >
                     <mat-icon>upload_file</mat-icon>
@@ -168,7 +168,7 @@
                         <button
                             matTooltip="Firmware update available"
                             class="small-icon-button"
-                            mat-icon-button
+                            matIconButton
                             (click)="onFirmwareUpdateClick()"
                         >
                             <mat-icon>deployed_code_update</mat-icon>
@@ -177,7 +177,7 @@
                         <a
                             matTooltip="Firmware update available - View on GitHub"
                             class="small-icon-button"
-                            mat-icon-button
+                            matIconButton
                             [href]="firmwareReleaseUrl"
                             target="_blank"
                             rel="noopener noreferrer"
@@ -191,7 +191,7 @@
                     <button
                         matTooltip="Reflash firmware"
                         class="small-icon-button"
-                        mat-icon-button
+                        matIconButton
                         (click)="onFirmwareUpdateClick()"
                     >
                         <mat-icon>compare_arrows</mat-icon>
@@ -206,7 +206,7 @@
             <button
                 matTooltip="{{ isGuiUpdateInProgress() ? 'Checking' : 'Check' }} for update"
                 class="small-icon-button"
-                mat-icon-button
+                matIconButton
                 (click)="checkForUpdates()"
             >
                 <mat-icon [class.rotating]="isGuiUpdateInProgress()">refresh</mat-icon>

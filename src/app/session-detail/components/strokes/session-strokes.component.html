@@ -13,7 +13,7 @@
 
 <div class="navigation flex-row items-center gap-8">
     <button
-        mat-icon-button
+        matIconButton
         (click)="onPrevious()"
         [disabled]="currentStrokeIndex() === 0"
         aria-label="Previous stroke"
@@ -43,7 +43,7 @@
         }
     </div>
     <button
-        mat-icon-button
+        matIconButton
         (click)="onNext()"
         [disabled]="currentStrokeIndex() === maxIndex()"
         aria-label="Next stroke"

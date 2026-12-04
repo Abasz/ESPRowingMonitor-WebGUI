@@ -19,7 +19,7 @@ $toolbar-text: var(--mat-toolbar-container-text-color);
 mat-toolbar {
     flex-shrink: 0;
 
-    button[mat-icon-button] {
+    button[matIconButton] {
         color: $toolbar-text;
     }
 

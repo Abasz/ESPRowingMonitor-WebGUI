@@ -203,9 +203,9 @@ describe("OpenSettingsButtonComponent", (): void => {
                 await fixture.whenStable();
             });
 
-            it("should render button element", (): void => {
-                const button = fixture.nativeElement.querySelector("button[mat-icon-button]");
-                expect(button).toBeTruthy();
+            it("should render an icon button", async (): Promise<void> => {
+                const button = await loader.getHarness(MatButtonHarness);
+                expect(await button.getVariant()).toBe("icon");
             });
 
             it("should render mat-icon element", (): void => {

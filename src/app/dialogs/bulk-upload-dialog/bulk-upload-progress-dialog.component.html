@@ -25,8 +25,8 @@
 </div>
 <div mat-dialog-actions>
     @if (result() === undefined) {
-        <button mat-button (click)="onCancel()">Cancel</button>
+        <button matButton (click)="onCancel()">Cancel</button>
     } @else {
-        <button mat-flat-button (click)="onClose()">Close</button>
+        <button matButton="filled" (click)="onClose()">Close</button>
     }
 </div>

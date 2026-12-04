@@ -8,7 +8,7 @@
             </mat-select>
         </mat-form-field>
         <button
-            mat-raised-button
+            matButton="elevated"
             type="button"
             [disabled]="!selectedProfileKey || !rowerSettings().generalSettings.isRuntimeSettingsEnabled"
             (click)="loadProfile(selectedProfileKey)"

@@ -3,6 +3,7 @@ import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { signal, WritableSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { form } from "@angular/forms/signals";
+import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatButtonToggleGroupHarness, MatButtonToggleHarness } from "@angular/material/button-toggle/testing";
 import { MatOptionHarness } from "@angular/material/core/testing";
 import { MatDialog } from "@angular/material/dialog";
@@ -396,37 +397,23 @@ describe("GeneralSettingsComponent", (): void => {
                 fixture.componentRef.setInput("isConnected", true);
                 await fixture.whenStable();
 
-                const btns = Array.from(
-                    fixture.debugElement.nativeElement.querySelectorAll(
-                        "button.small-icon-button[mat-icon-button]",
-                    ),
-                ) as Array<HTMLElement>;
-                const uploadBtn = btns.find(
-                    (btn: HTMLElement): boolean =>
-                        btn.querySelector("mat-icon")?.textContent?.trim() === "upload_file",
+                const loader = TestbedHarnessEnvironment.loader(fixture);
+                const uploadButton = await loader.getHarness(
+                    MatButtonHarness.with({ iconName: "upload_file" }),
                 );
 
-                expect(uploadBtn).toBeDefined();
-                if (uploadBtn) {
-                    expect((uploadBtn as HTMLButtonElement).disabled).toBe(false);
-                }
+                expect(await uploadButton.isDisabled()).toBe(false);
             });
 
             it("should be hidden when not connected", async (): Promise<void> => {
                 fixture.componentRef.setInput("isConnected", false);
                 await fixture.whenStable();
 
-                const btns = Array.from(
-                    fixture.debugElement.nativeElement.querySelectorAll(
-                        "button.small-icon-button[mat-icon-button]",
-                    ),
-                ) as Array<HTMLElement>;
-                const uploadBtn = btns.find(
-                    (btn: HTMLElement): boolean =>
-                        btn.querySelector("mat-icon")?.textContent?.trim() === "upload_file",
-                );
+                const loader = TestbedHarnessEnvironment.loader(fixture);
 
-                expect(uploadBtn).toBeUndefined();
+                expect(
+                    await loader.getHarnessOrNull(MatButtonHarness.with({ iconName: "upload_file" })),
+                ).toBeNull();
             });
         });
 
@@ -443,9 +430,8 @@ describe("GeneralSettingsComponent", (): void => {
                 });
 
                 it("should display firmware update link with deployed_code_update icon", (): void => {
-                    const firmwareUpdateLink: HTMLAnchorElement | null = fixture.nativeElement.querySelector(
-                        ".erg-info a[mat-icon-button]",
-                    );
+                    const firmwareUpdateLink: HTMLAnchorElement | null =
+                        fixture.nativeElement.querySelector(".erg-info a");
 
                     expect(firmwareUpdateLink).toBeTruthy();
                     expect(firmwareUpdateLink?.getAttribute("href")).toBe(
@@ -498,7 +484,7 @@ describe("GeneralSettingsComponent", (): void => {
                 });
 
                 it("should not show GitHub link", (): void => {
-                    const githubLink = fixture.nativeElement.querySelector(".erg-info a[mat-icon-button]");
+                    const githubLink = fixture.nativeElement.querySelector(".erg-info a");
 
                     expect(githubLink).toBeFalsy();
                 });

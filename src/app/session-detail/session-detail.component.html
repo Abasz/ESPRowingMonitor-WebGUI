@@ -1,5 +1,5 @@
 <mat-toolbar class="gap-8">
-    <button mat-icon-button (click)="goBack()" aria-label="Back to dashboard">
+    <button matIconButton (click)="goBack()" aria-label="Back to dashboard">
         <mat-icon>arrow_back</mat-icon>
     </button>
 
@@ -25,7 +25,7 @@
         </mat-autocomplete>
     </mat-form-field>
 
-    <button mat-icon-button (click)="fileInput.click()" aria-label="Open JSON file">
+    <button matIconButton (click)="fileInput.click()" aria-label="Open JSON file">
         <mat-icon>upload_file</mat-icon>
     </button>
     <input #fileInput hidden type="file" accept=".json" (change)="onFileSelected($event)" />
@@ -44,7 +44,7 @@
 } @else if (error(); as errorMessage) {
     <div class="error-container flex-col items-center justify-center gap-16">
         <p>{{ errorMessage }}</p>
-        <button mat-raised-button (click)="goBack()">Back to Dashboard</button>
+        <button matButton="elevated" (click)="goBack()">Back to Dashboard</button>
     </div>
 } @else if (analysis(); as data) {
     <mat-tab-group class="flex-1">

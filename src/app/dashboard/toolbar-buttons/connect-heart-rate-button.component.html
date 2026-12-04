@@ -6,7 +6,7 @@
                 (hrConnectionStatus().status === 'searching' ? 'Searching' : 'Connect HRM')
             "
             (click)="heartRateMonitorDiscovery()"
-            mat-icon-button
+            matIconButton
         >
             <mat-icon [class]="hrConnectionStatus().status === 'connecting' ? 'blink' : ''">{{
                 hrConnectionStatus().status === "disconnected" ? "favorite" : "ecg_heart"

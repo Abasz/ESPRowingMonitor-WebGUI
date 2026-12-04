@@ -53,7 +53,7 @@
         <div class="layout-actions">
             <button
                 type="button"
-                mat-stroked-button
+                matButton="outlined"
                 [disabled]="layoutEditor.isEditingBlocked()"
                 (click)="layoutEditor.setLayout(getInitialEditorLayout())"
             >
@@ -62,7 +62,7 @@
             </button>
             <button
                 type="button"
-                mat-stroked-button
+                matButton="outlined"
                 [disabled]="layoutEditor.isEditingBlocked()"
                 (click)="layoutEditor.setLayout({ tiles: [] })"
             >

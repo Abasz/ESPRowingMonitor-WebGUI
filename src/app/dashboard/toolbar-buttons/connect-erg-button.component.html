@@ -5,7 +5,7 @@
             (ergConnectionStatus().status === 'searching' ? 'Searching' : 'Connect ESPRM')
         "
         (click)="ergoMonitorDiscovery()"
-        mat-icon-button
+        matIconButton
     >
         <mat-icon [class]="ergConnectionStatus().status === 'connecting' ? 'blink' : ''">{{
             BleConnectionStatusIcons[ergConnectionStatus().status]

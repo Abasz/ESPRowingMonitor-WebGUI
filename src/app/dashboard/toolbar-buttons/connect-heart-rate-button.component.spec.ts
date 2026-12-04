@@ -129,11 +129,11 @@ describe("ConnectHeartRateButtonComponent", (): void => {
                 loader = TestbedHarnessEnvironment.loader(fixture);
             });
 
-            it("and heart rate monitor mode is off should not render button", (): void => {
+            it("and heart rate monitor mode is off should not render button", async (): Promise<void> => {
                 configSubject.next(withHeartRateMode("off"));
+                await fixture.whenStable();
 
-                const button = fixture.nativeElement.querySelector("button[mat-icon-button]");
-                expect(button).toBeNull();
+                expect(await loader.getHarnessOrNull(MatButtonHarness)).toBeNull();
             });
 
             describe("and heart rate monitor mode is not off", (): void => {
@@ -143,9 +143,9 @@ describe("ConnectHeartRateButtonComponent", (): void => {
                     await fixture.whenStable();
                 });
 
-                it("should render button element", (): void => {
-                    const button = fixture.nativeElement.querySelector("button[mat-icon-button]");
-                    expect(button).toBeTruthy();
+                it("should render an icon button", async (): Promise<void> => {
+                    const button = await loader.getHarness(MatButtonHarness);
+                    expect(await button.getVariant()).toBe("icon");
                 });
 
                 it("should render mat-icon element", (): void => {
@@ -344,14 +344,12 @@ describe("ConnectHeartRateButtonComponent", (): void => {
                 configSubject.next(withHeartRateMode("ant"));
                 await fixture.whenStable();
 
-                let button = fixture.nativeElement.querySelector("button[mat-icon-button]");
-                expect(button).toBeTruthy();
+                await loader.getHarness(MatButtonHarness);
 
                 configSubject.next(withHeartRateMode("off"));
                 await fixture.whenStable();
 
-                button = fixture.nativeElement.querySelector("button[mat-icon-button]");
-                expect(button).toBeNull();
+                expect(await loader.getHarnessOrNull(MatButtonHarness)).toBeNull();
             });
 
             it("should reflect in template when mode changes to on", async (): Promise<void> => {
@@ -363,15 +361,14 @@ describe("ConnectHeartRateButtonComponent", (): void => {
                 loader = TestbedHarnessEnvironment.loader(fixture);
 
                 configSubject.next(withHeartRateMode("off"));
+                await fixture.whenStable();
 
-                let button = fixture.nativeElement.querySelector("button[mat-icon-button]");
-                expect(button).toBeNull();
+                expect(await loader.getHarnessOrNull(MatButtonHarness)).toBeNull();
 
                 configSubject.next(withHeartRateMode("ant"));
                 await fixture.whenStable();
 
-                button = fixture.nativeElement.querySelector("button[mat-icon-button]");
-                expect(button).toBeTruthy();
+                await loader.getHarness(MatButtonHarness);
             });
         });
 

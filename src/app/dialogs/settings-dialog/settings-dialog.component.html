@@ -37,10 +37,10 @@
         currentTabIndex() === SettingsTab.Rowing &&
         data.rowerSettings.generalSettings.isRuntimeSettingsEnabled
     ) {
-        <button (click)="exportProfile()" mat-raised-button class="export-profile-button">
+        <button (click)="exportProfile()" matButton="elevated" class="export-profile-button">
             Export Profile
         </button>
     }
-    <button (click)="saveSettings()" mat-raised-button [disabled]="!isSaveButtonEnabled()">Save</button>
-    <button (click)="handleDialogClose()" mat-raised-button>Cancel</button>
+    <button (click)="saveSettings()" matButton="elevated" [disabled]="!isSaveButtonEnabled()">Save</button>
+    <button (click)="handleDialogClose()" matButton="elevated">Cancel</button>
 </div>

@@ -48,19 +48,19 @@
         <ng-container matColumnDef="actions">
             <mat-header-cell *matHeaderCellDef class="actions justify-center">Actions</mat-header-cell>
             <mat-cell *matCellDef="let sessionData" class="actions justify-center">
-                <button (click)="openSession(sessionData.sessionId)" mat-icon-button>
+                <button (click)="openSession(sessionData.sessionId)" matIconButton>
                     <mat-icon>bar_chart</mat-icon>
                 </button>
                 <button
                     [matMenuTriggerFor]="menu"
                     [matMenuTriggerData]="{ sessionId: sessionData.sessionId }"
-                    mat-icon-button
+                    matIconButton
                 >
                     <mat-icon>download</mat-icon>
                 </button>
                 @if (hasApiKey && !uploadedSessionIds().has(sessionData.sessionId)) {
                     <button
-                        mat-icon-button
+                        matIconButton
                         matTooltip="Upload to Intervals.icu"
                         [disabled]="uploadingSessionId() === sessionData.sessionId"
                         (click)="uploadToIntervals(sessionData.sessionId)"
@@ -69,7 +69,7 @@
                         <mat-icon>cloud_upload</mat-icon>
                     </button>
                 }
-                <button class="delete-button" (click)="deleteSession(sessionData.sessionId)" mat-icon-button>
+                <button class="delete-button" (click)="deleteSession(sessionData.sessionId)" matIconButton>
                     <mat-icon>delete</mat-icon>
                 </button>
             </mat-cell>
@@ -80,10 +80,14 @@
 </div>
 
 <div mat-dialog-actions align="start">
-    <button mat-raised-button [disabled]="importExportProgress() !== undefined" (click)="export()">
+    <button matButton="elevated" [disabled]="importExportProgress() !== undefined" (click)="export()">
         Export
     </button>
-    <button mat-raised-button [disabled]="importExportProgress() !== undefined" (click)="fileInput.click()">
+    <button
+        matButton="elevated"
+        [disabled]="importExportProgress() !== undefined"
+        (click)="fileInput.click()"
+    >
         Import
     </button>
     <input #fileInput hidden accept="application/json" type="file" id="file" (change)="import($event)" />

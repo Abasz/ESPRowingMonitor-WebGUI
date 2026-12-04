@@ -100,7 +100,7 @@ const DEFAULT_CHART_OPTIONS: ChartOptions = {
     template: `
         <div>
             <canvas baseChart [data]="chartData()" [options]="mergedOptions()" [type]="chartType()"></canvas>
-            <button mat-icon-button class="reset-zoom-button" (click)="resetZoom()" aria-label="Reset zoom">
+            <button matIconButton class="reset-zoom-button" (click)="resetZoom()" aria-label="Reset zoom">
                 <mat-icon>zoom_out_map</mat-icon>
             </button>
         </div>

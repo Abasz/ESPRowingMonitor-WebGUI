@@ -1,5 +1,8 @@
+import { HarnessLoader } from "@angular/cdk/testing";
+import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { DebugElement } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { MatButtonHarness } from "@angular/material/button/testing";
 import { By } from "@angular/platform-browser";
 import { Point } from "chart.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -85,6 +88,9 @@ const createMockAnalysis = (): ISessionAnalysis => ({
 describe("SessionSummaryComponent", (): void => {
     let component: SessionSummaryComponent;
     let fixture: ComponentFixture<SessionSummaryComponent>;
+    let loader: HarnessLoader;
+
+    const showFullSessionButton = MatButtonHarness.with({ text: "Show Full Session" });
 
     const getCardByTitle = (title: string): Element | null => {
         for (const card of Array.from(
@@ -175,6 +181,7 @@ describe("SessionSummaryComponent", (): void => {
         }).compileComponents();
 
         fixture = TestBed.createComponent(SessionSummaryComponent);
+        loader = TestbedHarnessEnvironment.loader(fixture);
         component = fixture.componentInstance;
         fixture.componentRef.setInput("analysis", createMockAnalysis());
         fixture.detectChanges();
@@ -582,7 +589,7 @@ describe("SessionSummaryComponent", (): void => {
             expect(component.selectedLap()).toBeUndefined();
         });
 
-        it("should show Show Full Session button when a lap is selected", (): void => {
+        it("should show Show Full Session button when a lap is selected", async (): Promise<void> => {
             const analysis = createAnalysisWithLaps();
             fixture.componentRef.setInput("analysis", analysis);
             fixture.detectChanges();
@@ -590,18 +597,14 @@ describe("SessionSummaryComponent", (): void => {
             component.onLapSelected(analysis.laps[0]);
             fixture.detectChanges();
 
-            const button = fixture.nativeElement.querySelector("button[mat-button]");
-
-            expect(button?.textContent).toContain("Show Full Session");
+            await loader.getHarness(showFullSessionButton);
         });
 
-        it("should hide Show Full Session button when no lap is selected", (): void => {
+        it("should hide Show Full Session button when no lap is selected", async (): Promise<void> => {
             fixture.componentRef.setInput("analysis", createAnalysisWithLaps());
             fixture.detectChanges();
 
-            const button = fixture.nativeElement.querySelector("button[mat-button]");
-
-            expect(button).toBeNull();
+            expect(await loader.getHarnessOrNull(showFullSessionButton)).toBeNull();
         });
     });
 
@@ -658,7 +661,7 @@ describe("SessionSummaryComponent", (): void => {
             expect(component.selectedLap()).toBeUndefined();
         });
 
-        it("should hide the Show Full Session button after analysis changes", (): void => {
+        it("should hide the Show Full Session button after analysis changes", async (): Promise<void> => {
             const analysis = createAnalysisWithLaps();
             fixture.componentRef.setInput("analysis", analysis);
             fixture.detectChanges();
@@ -666,14 +669,12 @@ describe("SessionSummaryComponent", (): void => {
             component.onLapSelected(analysis.laps[0]);
             fixture.detectChanges();
 
-            const buttonBefore = fixture.nativeElement.querySelector("button[mat-button]");
-            expect(buttonBefore).not.toBeNull();
+            await loader.getHarness(showFullSessionButton);
 
             fixture.componentRef.setInput("analysis", { ...analysis });
             fixture.detectChanges();
 
-            const buttonAfter = fixture.nativeElement.querySelector("button[mat-button]");
-            expect(buttonAfter).toBeNull();
+            expect(await loader.getHarnessOrNull(showFullSessionButton)).toBeNull();
         });
     });
 

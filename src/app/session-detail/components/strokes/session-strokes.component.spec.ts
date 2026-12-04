@@ -1,4 +1,6 @@
+import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { MatButtonHarness } from "@angular/material/button/testing";
 import { ChartTypeRegistry, TooltipItem } from "chart.js";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -207,11 +209,11 @@ describe("SessionStrokesComponent", (): void => {
     });
 
     describe("as part of template rendering", (): void => {
-        it("should render navigation buttons", (): void => {
-            const buttons = fixture.nativeElement.querySelectorAll("button[mat-icon-button]");
+        it("should render navigation buttons", async (): Promise<void> => {
+            const loader = TestbedHarnessEnvironment.loader(fixture);
 
-            // 2 nav buttons + 2 reset zoom buttons from session charts
-            expect(buttons.length).toBeGreaterThanOrEqual(2);
+            await loader.getHarness(MatButtonHarness.with({ selector: "[aria-label='Previous stroke']" }));
+            await loader.getHarness(MatButtonHarness.with({ selector: "[aria-label='Next stroke']" }));
         });
 
         it("should disable previous button at first stroke", (): void => {
