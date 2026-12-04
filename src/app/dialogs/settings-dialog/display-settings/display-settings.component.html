@@ -2,20 +2,26 @@
     <form [formRoot]="fields()" class="flex-col">
         <h4>General</h4>
         <div class="general-container">
-            <label>Units:</label>
-            <mat-button-toggle-group [formField]="fields().general.unitSystem">
+            <span class="setting-label" id="units-label">Units:</span>
+            <mat-button-toggle-group [formField]="fields().general.unitSystem" aria-labelledby="units-label">
                 <mat-button-toggle value="metric">Metric</mat-button-toggle>
                 <mat-button-toggle value="imperial">Imperial</mat-button-toggle>
             </mat-button-toggle-group>
-            <label>Clock format:</label>
-            <mat-button-toggle-group [formField]="fields().general.clockFormat">
-                <mat-button-toggle value="auto">Auto</mat-button-toggle>
+            <span class="setting-label" id="clock-format-label">Clock format:</span>
+            <mat-button-toggle-group
+                [formField]="fields().general.clockFormat"
+                aria-labelledby="clock-format-label"
+            >
+                <mat-button-toggle value="auto" matTooltip="Follows browser language" matTooltipShowDelay="0"
+                    >Auto</mat-button-toggle
+                >
                 <mat-button-toggle value="24h">24-hour</mat-button-toggle>
                 <mat-button-toggle value="12h">12-hour</mat-button-toggle>
             </mat-button-toggle-group>
-            <label>Orientation:</label>
+            <span class="setting-label" id="orientation-label">Orientation:</span>
             <mat-button-toggle-group
                 [formField]="fields().layout.orientationLock"
+                aria-labelledby="orientation-label"
                 (change)="onOrientationLockChange($event.value)"
             >
                 <mat-button-toggle value="auto">Auto</mat-button-toggle>
@@ -26,8 +32,11 @@
         <mat-divider />
         <h4>Metrics Averaging</h4>
         <div class="general-container">
-            <label>Mode:</label>
-            <mat-button-toggle-group [formField]="fields().averaging.mode">
+            <span class="setting-label" id="averaging-mode-label">Mode:</span>
+            <mat-button-toggle-group
+                [formField]="fields().averaging.mode"
+                aria-labelledby="averaging-mode-label"
+            >
                 <mat-button-toggle value="off">Off</mat-button-toggle>
                 <mat-button-toggle
                     value="performance"
@@ -37,9 +46,13 @@
                 >
                 <mat-button-toggle value="all">All</mat-button-toggle>
             </mat-button-toggle-group>
-            <label>Window size:</label>
+            <span class="setting-label" id="window-size-label">Window size:</span>
             <mat-slider min="2" max="6" step="1" discrete>
-                <input matSliderThumb [formField]="fields().averaging.windowSize" />
+                <input
+                    matSliderThumb
+                    [formField]="fields().averaging.windowSize"
+                    aria-labelledby="window-size-label"
+                />
             </mat-slider>
         </div>
         <mat-divider />

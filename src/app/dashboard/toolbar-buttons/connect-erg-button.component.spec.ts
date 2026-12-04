@@ -190,6 +190,12 @@ describe("ConnectErgButtonComponent", (): void => {
                     expect(tooltipText).toBe("Test Device");
                 });
 
+                it("should name the button after the device", async (): Promise<void> => {
+                    await fixture.whenStable();
+                    const button: HTMLButtonElement = fixture.nativeElement.querySelector("button");
+                    expect(button.getAttribute("aria-label")).toBe("Test Device");
+                });
+
                 it("should not have blink CSS class", (): void => {
                     const matIcon = fixture.nativeElement.querySelector("mat-icon");
                     expect(matIcon.classList.contains("blink")).toBe(false);

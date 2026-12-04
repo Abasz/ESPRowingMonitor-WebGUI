@@ -1,4 +1,4 @@
-import { Component, inject, Signal } from "@angular/core";
+import { Component, computed, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -40,6 +40,14 @@ export class ConnectHeartRateButtonComponent {
             requireSync: true,
         },
     );
+    readonly buttonLabel: Signal<string> = computed((): string => {
+        const connectionStatus: IHRConnectionStatus = this.hrConnectionStatus();
+
+        return (
+            connectionStatus.deviceName ??
+            (connectionStatus.status === "searching" ? "Searching" : "Connect HRM")
+        );
+    });
     readonly isBleAvailable: boolean = isSecureContext === true && navigator.bluetooth !== undefined;
 
     async heartRateMonitorDiscovery(): Promise<void> {

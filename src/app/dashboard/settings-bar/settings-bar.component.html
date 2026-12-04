@@ -8,30 +8,48 @@
                 >{{ batteryLevel() | batteryLevel }}</mat-icon
             >
         </div>
-        <button type="button" matTooltip="Logbook" (click)="openLogbook()" matIconButton>
+        <button aria-label="Logbook" type="button" matTooltip="Logbook" (click)="openLogbook()" matIconButton>
             <mat-icon>book</mat-icon>
         </button>
         <app-open-settings-button />
         @if (sessionState() !== "running" && sessionState() !== "paused") {
-            <button type="button" matTooltip="Start" (click)="startSession()" matIconButton>
+            <button
+                aria-label="Start"
+                type="button"
+                matTooltip="Start"
+                (click)="startSession()"
+                matIconButton
+            >
                 <mat-icon>play_circle</mat-icon>
             </button>
         }
         @if (sessionState() === "paused") {
-            <button type="button" matTooltip="Resume" (click)="startSession()" matIconButton>
+            <button
+                aria-label="Resume"
+                type="button"
+                matTooltip="Resume"
+                (click)="startSession()"
+                matIconButton
+            >
                 <mat-icon>play_circle</mat-icon>
             </button>
         }
         @if (sessionState() === "running") {
-            <button type="button" matTooltip="Pause" (click)="pauseSession()" matIconButton>
+            <button
+                aria-label="Pause"
+                type="button"
+                matTooltip="Pause"
+                (click)="pauseSession()"
+                matIconButton
+            >
                 <mat-icon>pause_circle</mat-icon>
             </button>
-            <button type="button" matTooltip="Lap" (click)="addLap()" matIconButton>
+            <button aria-label="Lap" type="button" matTooltip="Lap" (click)="addLap()" matIconButton>
                 <mat-icon>laps</mat-icon>
             </button>
         }
         @if (sessionState() === "running" || sessionState() === "paused") {
-            <button type="button" matTooltip="Stop" (click)="stopSession()" matIconButton>
+            <button aria-label="Stop" type="button" matTooltip="Stop" (click)="stopSession()" matIconButton>
                 <mat-icon>stop_circle</mat-icon>
             </button>
         }

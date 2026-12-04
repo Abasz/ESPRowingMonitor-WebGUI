@@ -2,10 +2,8 @@
     @if (heartRateMonitorMode() !== "off") {
         <button
             type="button"
-            [matTooltip]="
-                hrConnectionStatus().deviceName ??
-                (hrConnectionStatus().status === 'searching' ? 'Searching' : 'Connect HRM')
-            "
+            [matTooltip]="buttonLabel()"
+            [attr.aria-label]="buttonLabel()"
             (click)="heartRateMonitorDiscovery()"
             matIconButton
         >

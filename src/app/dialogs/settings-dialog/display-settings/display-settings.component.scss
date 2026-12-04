@@ -32,9 +32,9 @@ mat-divider {
         margin-right: 24px;
     }
 
-    label {
+    .setting-label {
         font-weight: 500;
-        color: rgba(0, 0, 0, 0.87);
+        color: var(--mat-sys-on-surface);
     }
 }
 

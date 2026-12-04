@@ -1,4 +1,4 @@
-import { Component, inject, Signal } from "@angular/core";
+import { Component, computed, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -36,6 +36,15 @@ export class ConnectErgButtonComponent {
             requireSync: true,
         },
     );
+
+    readonly buttonLabel: Signal<string> = computed((): string => {
+        const connectionStatus: IErgConnectionStatus = this.ergConnectionStatus();
+
+        return (
+            connectionStatus.deviceName ??
+            (connectionStatus.status === "searching" ? "Searching" : "Connect ESPRM")
+        );
+    });
 
     readonly isBleAvailable: boolean = isSecureContext === true && navigator.bluetooth !== undefined;
 

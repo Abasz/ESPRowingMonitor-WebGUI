@@ -132,6 +132,10 @@ body {
         text-align: left;
         gap: 0.5em;
 
+        p {
+            margin: 0;
+        }
+
         pre {
             white-space: pre-wrap;
             background: #ffebee;

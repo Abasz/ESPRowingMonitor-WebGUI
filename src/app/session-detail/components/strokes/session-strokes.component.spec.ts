@@ -353,6 +353,21 @@ describe("SessionStrokesComponent", (): void => {
             expect(lapMarkers.length).toBe(2);
         });
 
+        it("should name each lap marker after its lap", (): void => {
+            fixture.componentRef.setInput("laps", mockLaps);
+            fixture.detectChanges();
+
+            const lapMarkers: Array<HTMLButtonElement> = Array.from(
+                fixture.nativeElement.querySelectorAll(".lap-markers button"),
+            );
+
+            expect(
+                lapMarkers.map((marker: HTMLButtonElement): string | null =>
+                    marker.getAttribute("aria-label"),
+                ),
+            ).toEqual(mockLaps.map((lap: ILap): string => `Lap ${lap.lapNumber}`));
+        });
+
         it("should not render lap markers when single lap", (): void => {
             fixture.componentRef.setInput("laps", [mockLaps[0]]);
             fixture.detectChanges();

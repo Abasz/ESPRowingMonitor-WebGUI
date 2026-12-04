@@ -8,9 +8,9 @@
                 Preparing upload&hellip;
             }
         </p>
-    } @else {
+    } @else if (result(); as uploadResult) {
         <p>
-            @if (result()!.cancelled) {
+            @if (uploadResult.cancelled) {
                 Upload cancelled.
             } @else {
                 Upload complete.

@@ -163,6 +163,20 @@ describe("GeneralSettingsComponent", (): void => {
     });
 
     describe("as part of template rendering", (): void => {
+        it("should label each setting control with its visible label", async (): Promise<void> => {
+            await fixture.whenStable();
+            const host: HTMLElement = fixture.nativeElement;
+            const controls: Array<Element> = Array.from(
+                host.querySelectorAll(".general-container [aria-labelledby]"),
+            );
+
+            const labelTexts = controls.map((control: Element): string | undefined =>
+                host.querySelector(`#${control.getAttribute("aria-labelledby")}`)?.textContent?.trim(),
+            );
+
+            expect(labelTexts).toEqual(["BLE Mode:", "Heart Rate Monitor:", "Auto Session:", "Auto Lap:"]);
+        });
+
         it("should display the compile date in the template", async (): Promise<void> => {
             await fixture.whenStable();
             const nativeElement = fixture.debugElement.nativeElement;
@@ -627,7 +641,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should display ANT option in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[aria-label="Heart Rate Monitor"]',
+                            selector: '[aria-labelledby="heart-rate-monitor-label"]',
                         }),
                     );
 
@@ -644,7 +658,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should have three options in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[aria-label="Heart Rate Monitor"]',
+                            selector: '[aria-labelledby="heart-rate-monitor-label"]',
                         }),
                     );
 
@@ -683,7 +697,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should not display ANT option in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[aria-label="Heart Rate Monitor"]',
+                            selector: '[aria-labelledby="heart-rate-monitor-label"]',
                         }),
                     );
 
@@ -700,7 +714,7 @@ describe("GeneralSettingsComponent", (): void => {
                 it("should have only two options in heart rate monitor toggle group", async (): Promise<void> => {
                     const toggleGroup = await localLoader.getHarness(
                         MatButtonToggleGroupHarness.with({
-                            selector: '[aria-label="Heart Rate Monitor"]',
+                            selector: '[aria-labelledby="heart-rate-monitor-label"]',
                         }),
                     );
 
@@ -723,7 +737,7 @@ describe("GeneralSettingsComponent", (): void => {
             const loader = TestbedHarnessEnvironment.loader(fixture);
             const toggleGroup = await loader.getHarness(
                 MatButtonToggleGroupHarness.with({
-                    selector: '[aria-label="Auto Session"]',
+                    selector: '[aria-labelledby="auto-session-label"]',
                 }),
             );
             const toggles = await toggleGroup.getToggles();
@@ -741,7 +755,7 @@ describe("GeneralSettingsComponent", (): void => {
             const loader = TestbedHarnessEnvironment.loader(fixture);
             const toggleGroup = await loader.getHarness(
                 MatButtonToggleGroupHarness.with({
-                    selector: '[aria-label="Auto Lap"]',
+                    selector: '[aria-labelledby="auto-lap-label"]',
                 }),
             );
             const toggles = await toggleGroup.getToggles();

@@ -201,6 +201,20 @@ describe("DisplaySettingsComponent", (): void => {
     });
 
     describe("as part of template rendering", (): void => {
+        it("should label each setting control with its visible label", async (): Promise<void> => {
+            await fixture.whenStable();
+            const host: HTMLElement = fixture.nativeElement;
+            const controls: Array<Element> = Array.from(
+                host.querySelectorAll(".general-container [aria-labelledby]"),
+            );
+
+            const labelTexts = controls.map((control: Element): string | undefined =>
+                host.querySelector(`#${control.getAttribute("aria-labelledby")}`)?.textContent?.trim(),
+            );
+
+            expect(labelTexts).toEqual(["Units:", "Clock format:", "Orientation:", "Mode:", "Window size:"]);
+        });
+
         it("should render the checkbox", async (): Promise<void> => {
             const checkbox = await loader.getHarness(MatCheckboxHarness);
 

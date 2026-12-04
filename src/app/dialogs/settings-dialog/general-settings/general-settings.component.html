@@ -1,8 +1,8 @@
 <div class="tab-content">
     <form [formRoot]="fields()" class="flex-col">
         <div class="general-container">
-            <label>BLE Mode:</label>
-            <mat-button-toggle-group [formField]="fields().bleMode" aria-label="BLE Mode">
+            <span class="setting-label" id="ble-mode-label">BLE Mode:</span>
+            <mat-button-toggle-group [formField]="fields().bleMode" aria-labelledby="ble-mode-label">
                 @for (
                     flag of [
                         BleServiceFlag.CpsService,
@@ -20,16 +20,19 @@
                     </mat-button-toggle>
                 }
             </mat-button-toggle-group>
-            <label>Heart Rate Monitor:</label>
-            <mat-button-toggle-group [formField]="fields().heartRateMonitor" aria-label="Heart Rate Monitor">
+            <span class="setting-label" id="heart-rate-monitor-label">Heart Rate Monitor:</span>
+            <mat-button-toggle-group
+                [formField]="fields().heartRateMonitor"
+                aria-labelledby="heart-rate-monitor-label"
+            >
                 <mat-button-toggle value="off">Off</mat-button-toggle>
                 <mat-button-toggle value="ble">BLE</mat-button-toggle>
                 @if (isAntSupported) {
                     <mat-button-toggle value="ant">ANT</mat-button-toggle>
                 }
             </mat-button-toggle-group>
-            <label>Auto Session:</label>
-            <mat-button-toggle-group [formField]="fields().autoSession" aria-label="Auto Session">
+            <span class="setting-label" id="auto-session-label">Auto Session:</span>
+            <mat-button-toggle-group [formField]="fields().autoSession" aria-labelledby="auto-session-label">
                 <mat-button-toggle value="off">Off</mat-button-toggle>
                 <mat-button-toggle
                     matTooltip="Start session on new stroke"
@@ -44,11 +47,11 @@
                     >On Start & Pause</mat-button-toggle
                 >
             </mat-button-toggle-group>
-            <label>Auto Lap:</label>
+            <span class="setting-label" id="auto-lap-label">Auto Lap:</span>
             <div class="grid items-center gap-16 auto-lap-settings">
                 <mat-button-toggle-group
                     [formField]="fields().autoLap"
-                    aria-label="Auto Lap"
+                    aria-labelledby="auto-lap-label"
                     (change)="onAutoLapModeChange($event.value)"
                 >
                     <mat-button-toggle value="off">Off</mat-button-toggle>
@@ -149,6 +152,7 @@
             <span>FW Version: {{ deviceInfo().firmwareNumber ?? "unknown" }}</span>
             @if (isConnected()) {
                 <button
+                    aria-label="Upload firmware"
                     type="button"
                     matTooltip="Upload firmware"
                     class="small-icon-button"
@@ -157,16 +161,11 @@
                 >
                     <mat-icon>upload_file</mat-icon>
                 </button>
-                <input
-                    #fileInput
-                    accept=".bin"
-                    style="display: none"
-                    type="file"
-                    (change)="otaUpdate($event)"
-                />
+                <input #fileInput accept=".bin" hidden type="file" (change)="otaUpdate($event)" />
                 @if (firmwareUpdateManagerService.isUpdateAvailable() === true) {
                     @if (isSupportedDevice()) {
                         <button
+                            aria-label="Update firmware"
                             type="button"
                             matTooltip="Firmware update available"
                             class="small-icon-button"
@@ -191,6 +190,7 @@
                 }
                 @if (firmwareUpdateManagerService.isUpdateAvailable() === false && isSupportedDevice()) {
                     <button
+                        aria-label="Reflash firmware"
                         type="button"
                         matTooltip="Reflash firmware"
                         class="small-icon-button"
@@ -207,6 +207,7 @@
         <span>GUI Version: {{ compileDate | date: "yyMMddHHmmss" }}</span>
         @if (isServiceWorkerAvailable) {
             <button
+                aria-label="Check for update"
                 type="button"
                 matTooltip="{{ isGuiUpdateInProgress() ? 'Checking' : 'Check' }} for update"
                 class="small-icon-button"

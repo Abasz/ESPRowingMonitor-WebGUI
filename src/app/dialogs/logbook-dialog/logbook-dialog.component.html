@@ -18,7 +18,7 @@
             >
             <mat-cell *matCellDef="let sessionData" class="date flex-col justify-center items-start">
                 <span>{{ sessionData.sessionId | date: "yyyy-MM-dd" }}</span>
-                <span style="font-size: 0.75rem">{{ sessionData.sessionId | date: "HH:mm:ss" }}</span>
+                <span class="session-time">{{ sessionData.sessionId | date: "HH:mm:ss" }}</span>
             </mat-cell>
         </ng-container>
         <ng-container matColumnDef="time">
@@ -48,10 +48,16 @@
         <ng-container matColumnDef="actions">
             <mat-header-cell *matHeaderCellDef class="actions justify-center">Actions</mat-header-cell>
             <mat-cell *matCellDef="let sessionData" class="actions justify-center">
-                <button type="button" (click)="openSession(sessionData.sessionId)" matIconButton>
+                <button
+                    aria-label="Open session analysis"
+                    type="button"
+                    (click)="openSession(sessionData.sessionId)"
+                    matIconButton
+                >
                     <mat-icon>bar_chart</mat-icon>
                 </button>
                 <button
+                    aria-label="Download session"
                     type="button"
                     [matMenuTriggerFor]="menu"
                     [matMenuTriggerData]="{ sessionId: sessionData.sessionId }"
@@ -72,6 +78,7 @@
                     </button>
                 }
                 <button
+                    aria-label="Delete session"
                     type="button"
                     class="delete-button"
                     (click)="deleteSession(sessionData.sessionId)"

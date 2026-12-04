@@ -228,6 +228,11 @@ describe("ConnectHeartRateButtonComponent", (): void => {
                         const tooltipText = await tooltipHarness.getTooltipText();
                         expect(tooltipText).toBe("Heart Rate Device");
                     });
+
+                    it("should name the button after the device", (): void => {
+                        const button: HTMLButtonElement = fixture.nativeElement.querySelector("button");
+                        expect(button.getAttribute("aria-label")).toBe("Heart Rate Device");
+                    });
                 });
 
                 describe("with searching status", (): void => {

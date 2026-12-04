@@ -16,10 +16,11 @@ import {
 
 @Component({
     template: `
-        <div class="tile" style="position: relative; width: 200px; height: 100px;">
+        <div class="tile">
             <div [dndTileResizeHandle]="directions" [tile]="placedTile">⋮</div>
         </div>
     `,
+    styles: ".tile { position: relative; width: 200px; height: 100px; }",
     imports: [TileResizeHandleDirective],
 })
 class TestHostComponent {
