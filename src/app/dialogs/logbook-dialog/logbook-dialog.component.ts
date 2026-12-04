@@ -1,7 +1,6 @@
 import { DatePipe, Location } from "@angular/common";
 import {
     AfterViewInit,
-    ChangeDetectionStrategy,
     Component,
     DestroyRef,
     inject,
@@ -55,8 +54,7 @@ import { SecondsToTimePipe } from "../../../common/utils/seconds-to-time.pipe";
 @Component({
     selector: "app-logbook-dialog",
     templateUrl: "./logbook-dialog.component.html",
-    styleUrls: ["./logbook-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./logbook-dialog.component.scss",
     imports: [
         MatDialogTitle,
         DialogCloseButtonComponent,

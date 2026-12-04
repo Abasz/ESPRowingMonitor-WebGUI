@@ -1,5 +1,5 @@
 import { DecimalPipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signal } from "@angular/core";
+import { Component, computed, input, InputSignal, Signal } from "@angular/core";
 import { MatCard } from "@angular/material/card";
 
 import { SecondsToTimePipe } from "../../../../common/utils/seconds-to-time.pipe";
@@ -17,8 +17,7 @@ const secondsToTimePipe = new SecondsToTimePipe();
 @Component({
     selector: "app-stroke-inspector",
     templateUrl: "./stroke-inspector.component.html",
-    styleUrls: ["./stroke-inspector.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./stroke-inspector.component.scss",
     imports: [MatCard, SecondsToTimePipe, DecimalPipe],
 })
 export class StrokeInspectorComponent {

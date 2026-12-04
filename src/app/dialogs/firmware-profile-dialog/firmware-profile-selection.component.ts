@@ -1,5 +1,5 @@
 import { HttpEvent, HttpEventType, HttpResponse } from "@angular/common/http";
-import { ChangeDetectionStrategy, Component, inject, signal, WritableSignal } from "@angular/core";
+import { Component, inject, signal, WritableSignal } from "@angular/core";
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from "@angular/material/bottom-sheet";
 import { MatButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -17,8 +17,7 @@ import { FirmwareUpdateManagerService } from "../../../common/services/ergometer
 @Component({
     selector: "app-firmware-profile-selection",
     templateUrl: "./firmware-profile-selection.component.html",
-    styleUrls: ["./firmware-profile-selection.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./firmware-profile-selection.component.scss",
     imports: [MatSelectionList, MatListOption, MatButton, MatIcon, MatProgressBar],
 })
 export class FirmwareProfileSelectionComponent {

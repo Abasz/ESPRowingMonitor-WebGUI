@@ -1,6 +1,5 @@
 import {
     afterNextRender,
-    ChangeDetectionStrategy,
     Component,
     computed,
     inject,
@@ -138,8 +137,7 @@ const VIEWPORT_STROKE_COUNT = 15;
 @Component({
     selector: "app-session-strokes",
     templateUrl: "./session-strokes.component.html",
-    styleUrls: ["./session-strokes.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./session-strokes.component.scss",
     imports: [
         MatIconButton,
         MatIcon,

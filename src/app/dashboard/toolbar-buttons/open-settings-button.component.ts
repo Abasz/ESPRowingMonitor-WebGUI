@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, Signal } from "@angular/core";
+import { Component, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
@@ -17,8 +17,7 @@ import { SettingsDialogComponent } from "../../dialogs/settings-dialog/settings-
 @Component({
     selector: "app-open-settings-button",
     templateUrl: "./open-settings-button.component.html",
-    styleUrls: ["./open-settings-button.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./open-settings-button.component.scss",
     imports: [MatIcon, MatTooltip, MatIconButton],
 })
 export class OpenSettingsButtonComponent {

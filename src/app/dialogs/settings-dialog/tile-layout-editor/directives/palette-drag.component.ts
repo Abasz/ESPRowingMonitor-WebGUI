@@ -1,12 +1,4 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    input,
-    InputSignal,
-    Signal,
-} from "@angular/core";
+import { Component, computed, inject, input, InputSignal, Signal } from "@angular/core";
 
 import { DndStateService } from "../services/dnd-state.service";
 import { DragCoordinator } from "../services/drag-coordinator.service";
@@ -32,8 +24,7 @@ import { TileDefinition } from "../utils/tile-layout.interfaces";
 @Component({
     selector: "dnd-palette-drag",
     template: "<ng-content></ng-content>",
-    styleUrls: ["./palette-drag.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./palette-drag.component.scss",
     host: {
         "[class.dragging]": "isDragging()",
         "(mousedown)": "onMouseDown($event)",

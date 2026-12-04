@@ -1,12 +1,4 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    input,
-    InputSignal,
-    Signal,
-} from "@angular/core";
+import { Component, computed, inject, input, InputSignal, Signal } from "@angular/core";
 
 import { DndStateService } from "../services/dnd-state.service";
 import { DragCoordinator } from "../services/drag-coordinator.service";
@@ -51,8 +43,7 @@ import {
             }
         </div>
     `,
-    styleUrls: ["./tile-drag.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./tile-drag.component.scss",
     imports: [TileResizeHandleDirective],
     host: {
         "[class.dragging]": "isDragging()",

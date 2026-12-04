@@ -1,12 +1,4 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    Signal,
-    signal,
-    WritableSignal,
-} from "@angular/core";
+import { Component, computed, inject, Signal, signal, WritableSignal } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -26,8 +18,7 @@ interface IBulkUploadProgressDialogData {
 @Component({
     selector: "app-bulk-upload-progress-dialog",
     templateUrl: "./bulk-upload-progress-dialog.component.html",
-    styleUrls: ["./bulk-upload-progress-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./bulk-upload-progress-dialog.component.scss",
     imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatButton, MatProgressBar],
 })
 export class BulkUploadProgressDialogComponent {

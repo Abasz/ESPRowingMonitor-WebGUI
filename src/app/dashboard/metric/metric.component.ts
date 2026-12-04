@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, InputSignal } from "@angular/core";
+import { Component, input, InputSignal } from "@angular/core";
 import { MatCard } from "@angular/material/card";
 import { MatIcon } from "@angular/material/icon";
 import { MatTooltip } from "@angular/material/tooltip";
@@ -6,8 +6,7 @@ import { MatTooltip } from "@angular/material/tooltip";
 @Component({
     selector: "app-metric",
     templateUrl: "./metric.component.html",
-    styleUrls: ["./metric.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./metric.component.scss",
     imports: [MatCard, MatIcon, MatTooltip],
 })
 export class MetricComponent {

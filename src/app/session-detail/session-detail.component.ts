@@ -1,6 +1,5 @@
 import { DatePipe, DecimalPipe } from "@angular/common";
 import {
-    ChangeDetectionStrategy,
     Component,
     computed,
     effect,
@@ -41,8 +40,7 @@ const datePipe: DatePipe = new DatePipe("en-US");
 @Component({
     selector: "app-session-detail",
     templateUrl: "./session-detail.component.html",
-    styleUrls: ["./session-detail.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./session-detail.component.scss",
     imports: [
         DatePipe,
         DecimalPipe,

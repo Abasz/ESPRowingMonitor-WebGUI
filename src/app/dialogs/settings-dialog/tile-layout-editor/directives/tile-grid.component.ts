@@ -1,7 +1,6 @@
 import { NgTemplateOutlet } from "@angular/common";
 import {
     booleanAttribute,
-    ChangeDetectionStrategy,
     Component,
     computed,
     contentChild,
@@ -56,8 +55,7 @@ export { DndTileDefDirective } from "./dnd-tile-def.directive";
             </dnd-tile-drag>
         }
     `,
-    styleUrls: ["./tile-grid.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./tile-grid.component.scss",
     imports: [GridCellComponent, TileDragComponent, NgTemplateOutlet],
     host: {
         "[class.invalid-dropzone]": "coordinator.isDropInvalid()",

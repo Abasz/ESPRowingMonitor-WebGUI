@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, InputSignal } from "@angular/core";
+import { Component, input, InputSignal } from "@angular/core";
 
 import { ICalculatedMetrics } from "../../../common/common.interfaces";
 import { RoundNumberPipe } from "../../../common/utils/round-number.pipe";
@@ -14,7 +14,6 @@ import { MetricComponent } from "../metric/metric.component";
             unit="stk/min"
         ></app-metric>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MetricComponent, RoundNumberPipe],
 })
 export class StrokeRateTileComponent {

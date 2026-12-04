@@ -1,13 +1,4 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    effect,
-    input,
-    InputSignal,
-    Signal,
-    viewChild,
-} from "@angular/core";
+import { Component, computed, effect, input, InputSignal, Signal, viewChild } from "@angular/core";
 import { MatCard } from "@angular/material/card";
 import {
     CategoryScale,
@@ -41,23 +32,20 @@ import { isKayakErgometer } from "../../../common/utils/utility.functions";
             ></canvas>
         </mat-card>
     `,
-    styles: [
-        `
-            :host {
-                display: block;
-                height: 100%;
-            }
+    styles: `
+        :host {
+            display: block;
+            height: 100%;
+        }
 
-            mat-card {
-                height: 100%;
-            }
+        mat-card {
+            height: 100%;
+        }
 
-            canvas {
-                padding: 0.4em;
-            }
-        `,
-    ],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+        canvas {
+            padding: 0.4em;
+        }
+    `,
     imports: [MatCard, BaseChartDirective],
     providers: [
         provideCharts({

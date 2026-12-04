@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -17,8 +17,7 @@ interface IBulkUploadPromptDialogData {
 @Component({
     selector: "app-bulk-upload-prompt-dialog",
     templateUrl: "./bulk-upload-prompt-dialog.component.html",
-    styleUrls: ["./bulk-upload-prompt-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./bulk-upload-prompt-dialog.component.scss",
     imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatButton],
 })
 export class BulkUploadPromptDialogComponent {

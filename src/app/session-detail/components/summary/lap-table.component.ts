@@ -1,14 +1,5 @@
 import { DecimalPipe } from "@angular/common";
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    input,
-    InputSignal,
-    output,
-    OutputEmitterRef,
-    Signal,
-} from "@angular/core";
+import { Component, computed, input, InputSignal, output, OutputEmitterRef, Signal } from "@angular/core";
 import {
     MatCell,
     MatCellDef,
@@ -96,8 +87,7 @@ import { ILap } from "../../models/session-analysis.interfaces";
             ></mat-row>
         </table>
     `,
-    styleUrls: ["./lap-table.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./lap-table.component.scss",
     imports: [
         MatTable,
         MatColumnDef,

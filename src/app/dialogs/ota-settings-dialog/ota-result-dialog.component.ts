@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -16,8 +16,7 @@ interface IOtaResultDialogData {
 @Component({
     selector: "app-ota-result-dialog",
     templateUrl: "./ota-result-dialog.component.html",
-    styleUrls: ["./ota-result-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./ota-result-dialog.component.scss",
     imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatDialogClose, MatButton],
 })
 export class OtaResultDialogComponent {

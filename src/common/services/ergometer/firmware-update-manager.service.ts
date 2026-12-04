@@ -25,7 +25,7 @@ export class FirmwareUpdateManagerService {
 
     readonly isUpdateAvailable: Signal<undefined | boolean>;
 
-    private _isUpdateAvailable: WritableSignal<undefined | boolean> = signal(undefined);
+    private readonly _isUpdateAvailable: WritableSignal<undefined | boolean> = signal(undefined);
 
     constructor() {
         this.isUpdateAvailable = this._isUpdateAvailable.asReadonly();

@@ -1,12 +1,4 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    DestroyRef,
-    effect,
-    inject,
-    Signal,
-} from "@angular/core";
+import { Component, computed, DestroyRef, effect, inject, Signal } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
@@ -44,8 +36,7 @@ import { OpenSettingsButtonComponent } from "../toolbar-buttons/open-settings-bu
 @Component({
     selector: "app-settings-bar",
     templateUrl: "./settings-bar.component.html",
-    styleUrls: ["./settings-bar.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./settings-bar.component.scss",
     imports: [
         MatToolbar,
         MatIcon,

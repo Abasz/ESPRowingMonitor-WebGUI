@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, Signal } from "@angular/core";
+import { Component, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -11,8 +11,7 @@ import { ErgConnectionService } from "../../../common/services/ergometer/erg-con
 @Component({
     selector: "app-connect-erg-button",
     templateUrl: "./connect-erg-button.component.html",
-    styleUrls: ["./connect-erg-button.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./connect-erg-button.component.scss",
     imports: [MatIcon, MatTooltip, MatIconButton],
 })
 export class ConnectErgButtonComponent {

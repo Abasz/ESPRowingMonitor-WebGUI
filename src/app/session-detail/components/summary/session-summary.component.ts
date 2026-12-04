@@ -1,6 +1,5 @@
 import { DecimalPipe } from "@angular/common";
 import {
-    ChangeDetectionStrategy,
     Component,
     computed,
     input,
@@ -386,8 +385,7 @@ const buildPeakForcePositionChartConfig = (
 @Component({
     selector: "app-session-summary",
     templateUrl: "./session-summary.component.html",
-    styleUrls: ["./session-summary.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./session-summary.component.scss",
     imports: [MatCard, MatButton, SecondsToTimePipe, DecimalPipe, SessionChartComponent, LapTableComponent],
 })
 export class SessionSummaryComponent {

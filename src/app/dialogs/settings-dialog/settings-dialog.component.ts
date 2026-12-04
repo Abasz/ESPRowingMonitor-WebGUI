@@ -1,13 +1,5 @@
 import { AsyncPipe } from "@angular/common";
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    signal,
-    Signal,
-    WritableSignal,
-} from "@angular/core";
+import { Component, computed, inject, signal, Signal, WritableSignal } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { apply, FieldTree, form, SchemaFn, SchemaPathTree } from "@angular/forms/signals";
 import { MatButton } from "@angular/material/button";
@@ -110,8 +102,7 @@ const settingsSchema =
 @Component({
     selector: "app-settings-dialog",
     templateUrl: "./settings-dialog.component.html",
-    styleUrls: ["./settings-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./settings-dialog.component.scss",
     providers: [
         SettingsExportService,
         {

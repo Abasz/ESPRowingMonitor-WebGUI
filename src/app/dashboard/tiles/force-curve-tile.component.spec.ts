@@ -1,5 +1,6 @@
 import { HarnessLoader } from "@angular/cdk/testing";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
+import { isSignal } from "@angular/core";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatCard } from "@angular/material/card";
 import { MatCardHarness } from "@angular/material/card/testing";
@@ -67,25 +68,21 @@ describe("ForceCurveTileComponent", (): void => {
         });
 
         it("should expose handleForces as a readable signal", (): void => {
-            expect(component.handleForces).toBeDefined();
-            expect(typeof component.handleForces).toBe("function");
+            expect(isSignal(component.handleForces)).toBe(true);
         });
 
         it("should expose showPeakInTitle as a readable signal with default value true", (): void => {
-            expect(component.showPeakInTitle).toBeDefined();
-            expect(typeof component.showPeakInTitle).toBe("function");
+            expect(isSignal(component.showPeakInTitle)).toBe(true);
             expect(component.showPeakInTitle()).toBe(true);
         });
 
         it("should expose showGridLines as a readable signal with default value true", (): void => {
-            expect(component.showGridLines).toBeDefined();
-            expect(typeof component.showGridLines).toBe("function");
+            expect(isSignal(component.showGridLines)).toBe(true);
             expect(component.showGridLines()).toBe(true);
         });
 
         it("should expose showAxisLabels as a readable signal with default value true", (): void => {
-            expect(component.showAxisLabels).toBeDefined();
-            expect(typeof component.showAxisLabels).toBe("function");
+            expect(isSignal(component.showAxisLabels)).toBe(true);
             expect(component.showAxisLabels()).toBe(true);
         });
 

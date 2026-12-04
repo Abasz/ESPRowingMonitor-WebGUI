@@ -1,6 +1,5 @@
 import {
     booleanAttribute,
-    ChangeDetectionStrategy,
     Component,
     computed,
     input,
@@ -29,8 +28,7 @@ import { provideDndServices } from "./services/provide-dnd-services";
 @Component({
     selector: "app-tile-layout-editor",
     templateUrl: "./tile-layout-editor.component.html",
-    styleUrls: ["./tile-layout-editor.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./tile-layout-editor.component.scss",
     imports: [
         MatIcon,
         TileGridComponent,

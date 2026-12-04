@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import {
     FieldTree,
     form,
@@ -29,8 +29,7 @@ const exportProfileSchema = (schemaPath: SchemaPathTree<ExportProfileDialogResul
 @Component({
     selector: "app-export-profile-dialog",
     templateUrl: "./export-profile-dialog.component.html",
-    styleUrls: ["./export-profile-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./export-profile-dialog.component.scss",
     imports: [
         FormField,
         FormRoot,

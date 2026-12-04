@@ -1,5 +1,5 @@
 import { DecimalPipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signal } from "@angular/core";
+import { Component, computed, input, InputSignal, Signal } from "@angular/core";
 
 import { ICalculatedMetrics, IDisplayConfig, UnitSystem } from "../../../common/common.interfaces";
 import { MetersToFeetPipe } from "../../../common/utils/meters-to-feet.pipe";
@@ -19,7 +19,6 @@ import { MetricComponent } from "../metric/metric.component";
             [unit]="unitSystem() === 'imperial' ? 'ft/stk' : 'm/stk'"
         ></app-metric>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MetricComponent, DecimalPipe, MetersToFeetPipe],
 })
 export class DistPerStrokeTileComponent {

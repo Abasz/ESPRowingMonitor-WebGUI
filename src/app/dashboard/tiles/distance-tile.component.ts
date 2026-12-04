@@ -1,5 +1,5 @@
 import { DecimalPipe } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signal } from "@angular/core";
+import { Component, computed, input, InputSignal, Signal } from "@angular/core";
 
 import { ICalculatedMetrics, IDisplayConfig } from "../../../common/common.interfaces";
 import { MetersToMilesPipe } from "../../../common/utils/meters-to-miles.pipe";
@@ -15,7 +15,6 @@ import { MetricComponent } from "../metric/metric.component";
             [unit]="isImperial() ? 'mi' : 'm'"
         ></app-metric>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MetricComponent, DecimalPipe],
 })
 export class DistanceTileComponent {

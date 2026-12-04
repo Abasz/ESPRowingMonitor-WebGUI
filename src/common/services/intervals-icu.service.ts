@@ -31,7 +31,7 @@ export class IntervalsIcuService {
 
     readonly isUploading: Signal<boolean>;
 
-    private _isUploading: WritableSignal<boolean> = signal(false);
+    private readonly _isUploading: WritableSignal<boolean> = signal(false);
     private _abortController: AbortController = new AbortController();
 
     constructor() {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { Component, inject } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_SNACK_BAR_DATA,
@@ -16,8 +16,7 @@ interface ISnackBarConfirmData {
 
 @Component({
     templateUrl: "./snack-bar-confirm.component.html",
-    styleUrls: ["./snack-bar-confirm.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./snack-bar-confirm.component.scss",
     imports: [MatSnackBarLabel, MatSnackBarActions, MatButton, MatSnackBarAction],
 })
 export class SnackBarConfirmComponent {

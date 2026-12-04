@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, inject } from "@angular/core";
+import { AfterViewInit, Component, DestroyRef, inject } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { MatIconRegistry } from "@angular/material/icon";
 import { MatSnackBar } from "@angular/material/snack-bar";
@@ -15,8 +15,7 @@ import { SnackBarConfirmComponent } from "../common/snack-bar-confirm/snack-bar-
 @Component({
     selector: "app-root",
     templateUrl: "./app.component.html",
-    styleUrls: ["./app.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./app.component.scss",
     imports: [RouterOutlet],
 })
 export class AppComponent implements AfterViewInit {

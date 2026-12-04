@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signal } from "@angular/core";
+import { Component, computed, input, InputSignal, Signal } from "@angular/core";
 import { MatIcon } from "@angular/material/icon";
 
 import { IHeartRate } from "../../../common/common.interfaces";
@@ -15,20 +15,17 @@ import { MetricComponent } from "../metric/metric.component";
             }
         </app-metric>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MetricComponent, MatIcon, RoundNumberPipe, BatteryLevelPipe],
-    styles: [
-        `
-            mat-icon {
-                width: 1.1em;
-                height: 1.1em;
-                font-size: 1.1em;
-                position: absolute;
-                top: 0.3em;
-                right: 0.2em;
-            }
-        `,
-    ],
+    styles: `
+        mat-icon {
+            width: 1.1em;
+            height: 1.1em;
+            font-size: 1.1em;
+            position: absolute;
+            top: 0.3em;
+            right: 0.2em;
+        }
+    `,
 })
 export class HeartRateTileComponent {
     readonly label: InputSignal<string> = input.required<string>();

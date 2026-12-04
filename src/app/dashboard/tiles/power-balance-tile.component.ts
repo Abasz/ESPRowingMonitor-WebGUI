@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, InputSignal, Signal } from "@angular/core";
+import { Component, computed, input, InputSignal, Signal } from "@angular/core";
 
 import { ICalculatedMetrics } from "../../../common/common.interfaces";
 import { isKayakErgometer } from "../../../common/utils/utility.functions";
@@ -7,8 +7,7 @@ import { MetricComponent } from "../metric/metric.component";
 @Component({
     selector: "app-power-balance-tile",
     template: ` <app-metric [title]="label()" [icon]="icon()" [value]="displayValue()"></app-metric> `,
-    styles: [":host { --metric-value-font-size: 0.5em; }"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styles: ":host { --metric-value-font-size: 0.5em; }",
     imports: [MetricComponent],
 })
 export class PowerBalanceTileComponent {

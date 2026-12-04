@@ -1,5 +1,4 @@
 import {
-    ChangeDetectionStrategy,
     Component,
     computed,
     input,
@@ -56,8 +55,7 @@ export const displaySettingsSchema = (schemaPath: SchemaPathTree<IDisplayConfig>
 @Component({
     selector: "app-display-settings",
     templateUrl: "./display-settings.component.html",
-    styleUrls: ["./display-settings.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./display-settings.component.scss",
     imports: [
         FormField,
         FormRoot,

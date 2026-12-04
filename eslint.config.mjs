@@ -48,6 +48,13 @@ export default defineConfig([
         rules: {
             // Angular-specific rules
             "@angular-eslint/prefer-service-decorator": "error",
+            "@angular-eslint/consistent-component-styles": "error",
+            "@angular-eslint/prefer-on-push-component-change-detection": [
+                "error",
+                {
+                    allowExplicitOnPush: false,
+                },
+            ],
             "@angular-eslint/component-class-suffix": [
                 "error",
                 {
@@ -81,6 +88,17 @@ export default defineConfig([
             "@angular-eslint/prefer-output-readonly": "error",
             "@angular-eslint/use-component-view-encapsulation": "error",
             "@angular-eslint/no-pipe-impure": "error",
+            "@angular-eslint/prefer-signals": "error",
+            "@angular-eslint/no-uncalled-signals": "error",
+            "@angular-eslint/prefer-output-emitter-ref": "error",
+            "@angular-eslint/prefer-signal-model": "error",
+            "@angular-eslint/no-implicit-take-until-destroyed": "error",
+            "@angular-eslint/computed-must-return": "error",
+            "@angular-eslint/reactive-context-must-read-signal": "error",
+            "@angular-eslint/inject-at-top": "error",
+            "@angular-eslint/no-experimental": "error",
+            "@angular-eslint/sort-lifecycle-methods": "error",
+            "@angular-eslint/use-lifecycle-interface": "error",
 
             // TypeScript rules
             "@typescript-eslint/no-unused-expressions": [
@@ -282,8 +300,6 @@ export default defineConfig([
             ],
 
             // Core JavaScript/TypeScript rules
-            "arrow-parens": ["error", "always"],
-            "brace-style": ["error", "1tbs"],
             "capitalized-comments": [
                 "error",
                 "never",
@@ -298,16 +314,6 @@ export default defineConfig([
                 },
             ],
             eqeqeq: ["error", "always"],
-            "comma-dangle": [
-                "error",
-                {
-                    arrays: "only-multiline",
-                    objects: "only-multiline",
-                    imports: "only-multiline",
-                    exports: "only-multiline",
-                    functions: "only-multiline",
-                },
-            ],
             complexity: [
                 "error",
                 {
@@ -332,12 +338,6 @@ export default defineConfig([
             ],
             "no-duplicate-imports": "error",
             "no-empty": "error",
-            "no-multiple-empty-lines": [
-                "error",
-                {
-                    max: 1,
-                },
-            ],
             "no-unused-vars": "off",
             "no-template-curly-in-string": "error",
             "padding-line-between-statements": [
@@ -357,7 +357,6 @@ export default defineConfig([
                 },
             ],
             "sort-vars": "error",
-            "space-in-parens": ["off", "never"],
             "spaced-comment": "error",
             yoda: "error",
 

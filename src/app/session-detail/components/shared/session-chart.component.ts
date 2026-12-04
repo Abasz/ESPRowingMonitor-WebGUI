@@ -1,12 +1,4 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    input,
-    InputSignal,
-    Signal,
-    viewChild,
-} from "@angular/core";
+import { Component, computed, input, InputSignal, Signal, viewChild } from "@angular/core";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
 import {
@@ -105,36 +97,33 @@ const DEFAULT_CHART_OPTIONS: ChartOptions = {
             </button>
         </div>
     `,
-    styles: [
-        `
-            :host {
-                display: block;
-                position: relative;
-                height: 100%;
-                min-height: 200px;
-            }
+    styles: `
+        :host {
+            display: block;
+            position: relative;
+            height: 100%;
+            min-height: 200px;
+        }
 
-            div {
-                height: 100%;
-            }
+        div {
+            height: 100%;
+        }
 
-            canvas {
-                touch-action: pan-y !important;
-            }
+        canvas {
+            touch-action: pan-y !important;
+        }
 
-            .reset-zoom-button {
-                position: absolute;
-                top: 4px;
-                right: 4px;
-                opacity: 0.6;
+        .reset-zoom-button {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            opacity: 0.6;
 
-                &:hover {
-                    opacity: 1;
-                }
+            &:hover {
+                opacity: 1;
             }
-        `,
-    ],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+        }
+    `,
     imports: [BaseChartDirective, MatIconButton, MatIcon],
     providers: [
         provideCharts({

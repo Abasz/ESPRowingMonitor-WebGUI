@@ -1,6 +1,5 @@
 import { DatePipe } from "@angular/common";
 import {
-    ChangeDetectionStrategy,
     Component,
     computed,
     inject,
@@ -125,8 +124,7 @@ export const generalSettingsSchema =
 @Component({
     selector: "app-general-settings",
     templateUrl: "./general-settings.component.html",
-    styleUrls: ["./general-settings.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./general-settings.component.scss",
     imports: [
         FormField,
         FormRoot,

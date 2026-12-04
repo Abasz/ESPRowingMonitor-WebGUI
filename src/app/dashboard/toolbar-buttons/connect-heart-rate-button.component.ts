@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, Signal } from "@angular/core";
+import { Component, inject, Signal } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
@@ -14,8 +14,7 @@ import { MetricsService } from "../../../common/services/metrics.service";
 @Component({
     selector: "app-connect-heart-rate-button",
     templateUrl: "./connect-heart-rate-button.component.html",
-    styleUrls: ["./connect-heart-rate-button.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./connect-heart-rate-button.component.scss",
     imports: [MatIcon, MatTooltip, MatIconButton],
     host: {
         "[style.display]": "this.heartRateMonitorMode() === 'off' ? 'contents' : 'block'",

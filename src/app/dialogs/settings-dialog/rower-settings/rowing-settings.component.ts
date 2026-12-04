@@ -1,6 +1,5 @@
 import { KeyValue, KeyValuePipe, PercentPipe } from "@angular/common";
 import {
-    ChangeDetectionStrategy,
     Component,
     computed,
     inject,
@@ -162,8 +161,7 @@ export const rowingSettingsSchema =
 @Component({
     selector: "app-rowing-settings",
     templateUrl: "./rowing-settings.component.html",
-    styleUrls: ["./rowing-settings.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./rowing-settings.component.scss",
     imports: [
         FormField,
         FormRoot,

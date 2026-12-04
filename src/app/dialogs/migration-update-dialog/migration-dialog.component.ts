@@ -1,12 +1,4 @@
-import {
-    AfterViewInit,
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    OnDestroy,
-    Signal,
-} from "@angular/core";
+import { AfterViewInit, Component, computed, inject, OnDestroy, Signal } from "@angular/core";
 import { MAT_DIALOG_DATA, MatDialogContent, MatDialogTitle } from "@angular/material/dialog";
 import { MatProgressBar } from "@angular/material/progress-bar";
 
@@ -17,8 +9,7 @@ import { SecondsToTimePipe } from "../../../common/utils/seconds-to-time.pipe";
 @Component({
     selector: "app-migration-dialog",
     templateUrl: "./migration-dialog.component.html",
-    styleUrls: ["./migration-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./migration-dialog.component.scss",
     imports: [MatProgressBar, MatDialogTitle, MatDialogContent, SecondsToTimePipe],
 })
 export class MigrationOverlayComponent implements AfterViewInit, OnDestroy {

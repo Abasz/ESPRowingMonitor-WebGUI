@@ -1,13 +1,5 @@
 import { DecimalPipe } from "@angular/common";
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    Signal,
-    signal,
-    WritableSignal,
-} from "@angular/core";
+import { Component, computed, inject, Signal, signal, WritableSignal } from "@angular/core";
 import { MatButton } from "@angular/material/button";
 import {
     MAT_DIALOG_DATA,
@@ -53,8 +45,7 @@ enum UpdateState {
 @Component({
     selector: "app-ota-dialog",
     templateUrl: "./ota-dialog.component.html",
-    styleUrls: ["./ota-dialog.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./ota-dialog.component.scss",
     imports: [
         MatProgressBar,
         MatDialogTitle,
@@ -80,7 +71,7 @@ export class OtaDialogComponent {
     readonly updateState: Signal<UpdateState>;
     readonly uploadSpeed: Signal<number>;
 
-    private _updateState: WritableSignal<UpdateState> = signal(UpdateState.Starting);
+    private readonly _updateState: WritableSignal<UpdateState> = signal(UpdateState.Starting);
     private startTime: number = Date.now();
 
     constructor() {

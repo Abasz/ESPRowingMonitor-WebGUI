@@ -77,7 +77,7 @@ export class SessionManagerService {
     readonly sessionMetrics$: Observable<ICalculatedMetrics>;
 
     private sessionState$: BehaviorSubject<SessionState> = new BehaviorSubject<SessionState>("stopped");
-    private _elapsedTime: WritableSignal<number> = signal<number>(0);
+    private readonly _elapsedTime: WritableSignal<number> = signal<number>(0);
     private readonly lapCount: WritableSignal<number> = signal<number>(0);
     private readonly currentStrokeCount: Signal<number>;
 
@@ -87,7 +87,7 @@ export class SessionManagerService {
         this.autoStartSeed$,
     ).pipe(startWith(ZERO_RAW_METRICS), shareReplay({ bufferSize: 1, refCount: true }));
 
-    private connectedDeviceName: Signal<string | undefined> = toSignal(
+    private readonly connectedDeviceName: Signal<string | undefined> = toSignal(
         this.ergConnectionService.connectionStatus$().pipe(
             filter(
                 (status: IErgConnectionStatus): boolean =>

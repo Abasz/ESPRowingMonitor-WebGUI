@@ -1,16 +1,6 @@
 import { BreakpointObserver, BreakpointState } from "@angular/cdk/layout";
 import { NgComponentOutlet } from "@angular/common";
-import {
-    AfterViewInit,
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    effect,
-    inject,
-    OnDestroy,
-    Signal,
-    Type,
-} from "@angular/core";
+import { AfterViewInit, Component, computed, effect, inject, OnDestroy, Signal, Type } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { map, scan } from "rxjs";
 
@@ -100,8 +90,7 @@ interface ScreenOrientationWithLock extends ScreenOrientation {
 @Component({
     selector: "app-dashboard",
     templateUrl: "./dashboard.component.html",
-    styleUrls: ["./dashboard.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./dashboard.component.scss",
     imports: [SettingsBarComponent, NgComponentOutlet],
 })
 export class DashboardComponent implements AfterViewInit, OnDestroy {

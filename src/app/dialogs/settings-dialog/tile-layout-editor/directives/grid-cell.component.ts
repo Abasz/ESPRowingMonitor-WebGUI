@@ -1,12 +1,4 @@
-import {
-    ChangeDetectionStrategy,
-    Component,
-    computed,
-    inject,
-    input,
-    InputSignal,
-    Signal,
-} from "@angular/core";
+import { Component, computed, inject, input, InputSignal, Signal } from "@angular/core";
 
 import { TileHighlightManager } from "../services/tile-highlight-manager.service";
 
@@ -19,8 +11,7 @@ import { TileHighlightManager } from "../services/tile-highlight-manager.service
 @Component({
     selector: "dnd-grid-cell",
     template: "<ng-content></ng-content>",
-    styleUrls: ["./grid-cell.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./grid-cell.component.scss",
     host: {
         "[style.grid-row-start]": "cell().row",
         "[style.grid-column-start]": "cell().column",

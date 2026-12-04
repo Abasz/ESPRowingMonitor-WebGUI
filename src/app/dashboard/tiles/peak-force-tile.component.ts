@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, InputSignal } from "@angular/core";
+import { Component, input, InputSignal } from "@angular/core";
 
 import { ICalculatedMetrics } from "../../../common/common.interfaces";
 import { MetricComponent } from "../metric/metric.component";
@@ -8,7 +8,6 @@ import { MetricComponent } from "../metric/metric.component";
     template: `
         <app-metric [title]="label()" [icon]="icon()" [value]="rowingData().peakForce" unit="N"></app-metric>
     `,
-    changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MetricComponent],
 })
 export class PeakForceTileComponent {

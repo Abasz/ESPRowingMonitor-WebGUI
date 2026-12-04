@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from "@angular/common";
 import {
-    ChangeDetectionStrategy,
     Component,
     contentChild,
     ElementRef,
@@ -43,8 +42,7 @@ export { DndPaletteTileDefDirective } from "./dnd-palette-tile-def.directive";
         }
         <ng-content></ng-content>
     `,
-    styleUrls: ["./tile-palette.component.scss"],
-    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: "./tile-palette.component.scss",
     imports: [PaletteDragComponent, NgTemplateOutlet],
     host: {
         "[style.--dnd-grid-cols]": "dndColumns()",
