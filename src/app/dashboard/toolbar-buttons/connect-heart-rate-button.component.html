@@ -1,7 +1,6 @@
 @if (isBleAvailable) {
     @if (heartRateMonitorMode() !== "off") {
         <button
-            matTooltipShowDelay="1000"
             [matTooltip]="
                 hrConnectionStatus().deviceName ??
                 (hrConnectionStatus().status === 'searching' ? 'Searching' : 'Connect HRM')

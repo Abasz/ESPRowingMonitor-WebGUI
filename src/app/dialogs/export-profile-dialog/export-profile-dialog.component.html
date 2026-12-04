@@ -19,8 +19,6 @@
     </form>
 </div>
 <div mat-dialog-actions align="end">
-    <button mat-raised-button color="primary" [disabled]="exportForm().invalid()" (click)="onExport()">
-        Export
-    </button>
+    <button mat-raised-button [disabled]="exportForm().invalid()" (click)="onExport()">Export</button>
     <button mat-raised-button (click)="onCancel()">Cancel</button>
 </div>

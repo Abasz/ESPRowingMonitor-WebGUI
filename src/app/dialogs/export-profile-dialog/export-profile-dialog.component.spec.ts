@@ -1,4 +1,7 @@
+import { HarnessLoader } from "@angular/cdk/testing";
+import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { MatButtonHarness } from "@angular/material/button/testing";
 import { MatDialogRef } from "@angular/material/dialog";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +10,7 @@ import { ExportProfileDialogComponent } from "./export-profile-dialog.component"
 describe("ExportProfileDialogComponent", (): void => {
     let component: ExportProfileDialogComponent;
     let fixture: ComponentFixture<ExportProfileDialogComponent>;
+    let loader: HarnessLoader;
     let mockDialogRef: Pick<MatDialogRef<ExportProfileDialogComponent>, "close">;
 
     const setDeviceName = (value: string): void => {
@@ -29,6 +33,7 @@ describe("ExportProfileDialogComponent", (): void => {
 
         fixture = TestBed.createComponent(ExportProfileDialogComponent);
         component = fixture.componentInstance;
+        loader = TestbedHarnessEnvironment.loader(fixture);
         fixture.detectChanges();
     });
 
@@ -71,11 +76,10 @@ describe("ExportProfileDialogComponent", (): void => {
             expect(component.exportForm.deviceName().dirty()).toBe(true);
         });
 
-        it("should enable the Export button when form is valid", (): void => {
-            const exportButton: HTMLButtonElement =
-                fixture.nativeElement.querySelector("button[color='primary']");
+        it("should enable the Export button when form is valid", async (): Promise<void> => {
+            const exportButton = await loader.getHarness(MatButtonHarness.with({ text: "Export" }));
 
-            expect(exportButton.disabled).toBe(false);
+            expect(await exportButton.isDisabled()).toBe(false);
         });
 
         it("should disable the Export button when form is invalid", async (): Promise<void> => {
@@ -83,10 +87,9 @@ describe("ExportProfileDialogComponent", (): void => {
             await fixture.whenStable();
             fixture.detectChanges();
 
-            const exportButton: HTMLButtonElement =
-                fixture.nativeElement.querySelector("button[color='primary']");
+            const exportButton = await loader.getHarness(MatButtonHarness.with({ text: "Export" }));
 
-            expect(exportButton.disabled).toBe(true);
+            expect(await exportButton.isDisabled()).toBe(true);
         });
     });
 

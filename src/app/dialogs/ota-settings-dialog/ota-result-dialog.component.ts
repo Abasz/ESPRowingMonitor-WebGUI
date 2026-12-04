@@ -8,8 +8,6 @@ import {
     MatDialogTitle,
 } from "@angular/material/dialog";
 
-import { OtaService } from "./ota.service";
-
 interface IOtaResultDialogData {
     title: string;
     message: string;
@@ -21,7 +19,6 @@ interface IOtaResultDialogData {
     styleUrls: ["./ota-result-dialog.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [MatDialogTitle, MatDialogContent, MatDialogActions, MatDialogClose, MatButton],
-    providers: [OtaService],
 })
 export class OtaResultDialogComponent {
     readonly data: IOtaResultDialogData = inject<IOtaResultDialogData>(MAT_DIALOG_DATA);

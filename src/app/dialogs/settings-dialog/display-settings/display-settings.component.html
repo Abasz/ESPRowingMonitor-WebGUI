@@ -3,12 +3,12 @@
         <h4>General</h4>
         <div class="general-container">
             <label>Units:</label>
-            <mat-button-toggle-group [formField]="fields().general.unitSystem" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="fields().general.unitSystem">
                 <mat-button-toggle value="metric">Metric</mat-button-toggle>
                 <mat-button-toggle value="imperial">Imperial</mat-button-toggle>
             </mat-button-toggle-group>
             <label>Clock format:</label>
-            <mat-button-toggle-group [formField]="fields().general.clockFormat" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="fields().general.clockFormat">
                 <mat-button-toggle value="auto">Auto</mat-button-toggle>
                 <mat-button-toggle value="24h">24-hour</mat-button-toggle>
                 <mat-button-toggle value="12h">12-hour</mat-button-toggle>
@@ -17,7 +17,6 @@
             <mat-button-toggle-group
                 [formField]="fields().layout.orientationLock"
                 (change)="onOrientationLockChange($event.value)"
-                hideSingleSelectionIndicator
             >
                 <mat-button-toggle value="auto">Auto</mat-button-toggle>
                 <mat-button-toggle value="landscape">Landscape</mat-button-toggle>
@@ -28,9 +27,12 @@
         <h4>Metrics Averaging</h4>
         <div class="general-container">
             <label>Mode:</label>
-            <mat-button-toggle-group [formField]="fields().averaging.mode" hideSingleSelectionIndicator>
+            <mat-button-toggle-group [formField]="fields().averaging.mode">
                 <mat-button-toggle value="off">Off</mat-button-toggle>
-                <mat-button-toggle value="performance" matTooltip="Speed, Power, Stroke Rate"
+                <mat-button-toggle
+                    value="performance"
+                    matTooltip="Speed, Power, Stroke Rate"
+                    matTooltipShowDelay="0"
                     >Performance</mat-button-toggle
                 >
                 <mat-button-toggle value="all">All</mat-button-toggle>
@@ -71,7 +73,6 @@
                 <mat-button-toggle-group
                     [value]="editorOrientationSelection()"
                     (change)="onEditOrientationChange($event.value)"
-                    hideSingleSelectionIndicator
                 >
                     <mat-button-toggle value="landscape">Landscape</mat-button-toggle>
                     <mat-button-toggle value="portrait">Portrait</mat-button-toggle>

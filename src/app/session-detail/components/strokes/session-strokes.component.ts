@@ -14,7 +14,7 @@ import {
 } from "@angular/core";
 import { MatIconButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
-import { MatSliderModule } from "@angular/material/slider";
+import { MatSlider, MatSliderThumb } from "@angular/material/slider";
 import { MatTooltip } from "@angular/material/tooltip";
 import { ChartData, ChartOptions, ChartTypeRegistry, Point, TooltipItem } from "chart.js";
 import { Context } from "chartjs-plugin-datalabels";
@@ -143,7 +143,8 @@ const VIEWPORT_STROKE_COUNT = 15;
     imports: [
         MatIconButton,
         MatIcon,
-        MatSliderModule,
+        MatSlider,
+        MatSliderThumb,
         MatTooltip,
         StrokeInspectorComponent,
         SessionChartComponent,

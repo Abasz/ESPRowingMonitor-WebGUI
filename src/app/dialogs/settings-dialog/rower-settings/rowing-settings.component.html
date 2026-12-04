@@ -9,7 +9,6 @@
         </mat-form-field>
         <button
             mat-raised-button
-            color="primary"
             type="button"
             [disabled]="!selectedProfileKey || !rowerSettings().generalSettings.isRuntimeSettingsEnabled"
             (click)="loadProfile(selectedProfileKey)"
@@ -99,7 +98,6 @@
                     class="slider-container"
                     matTooltip="Minimum value depends on drag factor recovery period"
                     [matTooltipDisabled]="!isRecoveryPeriodAtDebounceLimit()"
-                    matTooltipShowDelay="1000"
                 >
                     <span
                         >Rotation Debounce ({{
@@ -179,7 +177,6 @@
                     class="slider-container"
                     matTooltip="Maximum value depends on the rotation debounce time"
                     [matTooltipDisabled]="!isRecoveryPeriodAtDebounceLimit()"
-                    matTooltipShowDelay="1000"
                 >
                     <span
                         >Drag Factor Period ({{

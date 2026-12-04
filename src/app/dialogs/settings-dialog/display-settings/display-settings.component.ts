@@ -22,7 +22,7 @@ import { MatButtonToggle, MatButtonToggleGroup } from "@angular/material/button-
 import { MatCheckbox } from "@angular/material/checkbox";
 import { MatDivider } from "@angular/material/divider";
 import { MatIcon } from "@angular/material/icon";
-import { MatSliderModule } from "@angular/material/slider";
+import { MatSlider, MatSliderThumb } from "@angular/material/slider";
 import { MatTooltip } from "@angular/material/tooltip";
 
 import {
@@ -67,7 +67,8 @@ export const displaySettingsSchema = (schemaPath: SchemaPathTree<IDisplayConfig>
         MatCheckbox,
         MatDivider,
         MatIcon,
-        MatSliderModule,
+        MatSlider,
+        MatSliderThumb,
         MatTooltip,
         TileLayoutEditorComponent,
     ],

@@ -225,11 +225,6 @@ describe("OpenSettingsButtonComponent", (): void => {
                 const tooltipText = await tooltipHarness.getTooltipText();
                 expect(tooltipText).toBe("Settings");
             });
-
-            it("should have correct tooltip delay", (): void => {
-                const button = fixture.nativeElement.querySelector("button[matTooltipShowDelay]");
-                expect(button.getAttribute("mattooltipshowdelay")).toBe("1000");
-            });
         });
 
         it("should not render any content when BLE is not available", (): void => {

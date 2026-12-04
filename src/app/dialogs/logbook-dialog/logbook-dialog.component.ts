@@ -1,4 +1,3 @@
-import { CdkScrollable } from "@angular/cdk/scrolling";
 import { DatePipe, Location } from "@angular/common";
 import {
     AfterViewInit,
@@ -62,7 +61,6 @@ import { SecondsToTimePipe } from "../../../common/utils/seconds-to-time.pipe";
         MatDialogTitle,
         DialogCloseButtonComponent,
         MatDialogClose,
-        CdkScrollable,
         MatDialogContent,
         MatTable,
         MatSort,

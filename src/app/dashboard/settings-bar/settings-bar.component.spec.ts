@@ -960,12 +960,6 @@ describe("SettingsBarComponent", (): void => {
                 const tooltipText = await tooltipHarness.getTooltipText();
                 expect(tooltipText).toBe("73%");
             });
-
-            it("should have correct tooltip delay", (): void => {
-                const batteryIcon = fixture.nativeElement.querySelector(".battery-level");
-                expect(batteryIcon).toBeTruthy();
-                expect(batteryIcon.getAttribute("mattooltipshowdelay")).toBe("1000");
-            });
         });
     });
 

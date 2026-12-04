@@ -1,5 +1,7 @@
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
+import { DebugElement } from "@angular/core";
 import { ComponentFixture } from "@angular/core/testing";
+import { MatButtonToggleGroup } from "@angular/material/button-toggle";
 import { MatTabGroupHarness, MatTabHarness } from "@angular/material/tabs/testing";
 import { By } from "@angular/platform-browser";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -39,6 +41,31 @@ describe("SettingsDialogComponent tabs", (): void => {
         await tabs[2].select();
 
         expect(fixture.debugElement.query(By.directive(RowingSettingsComponent))).not.toBeNull();
+    });
+
+    it("should hide the single selection indicator on the General and Display toggle groups", async (): Promise<void> => {
+        fixture.detectChanges();
+        const tabs = await (
+            await TestbedHarnessEnvironment.loader(fixture).getHarness(MatTabGroupHarness)
+        ).getTabs();
+        const getToggleGroups = (): Array<MatButtonToggleGroup> =>
+            fixture.debugElement
+                .queryAll(By.directive(MatButtonToggleGroup))
+                .map((element: DebugElement): MatButtonToggleGroup =>
+                    element.injector.get(MatButtonToggleGroup),
+                );
+
+        for (const tab of tabs.slice(0, 2)) {
+            await tab.select();
+            const toggleGroups = getToggleGroups();
+
+            expect(toggleGroups.length).toBeGreaterThan(0);
+            expect(
+                toggleGroups.every(
+                    (group: MatButtonToggleGroup): boolean => group.hideSingleSelectionIndicator,
+                ),
+            ).toBe(true);
+        }
     });
 
     describe("Rowing tab availability", (): void => {

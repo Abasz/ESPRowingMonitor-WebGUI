@@ -2,6 +2,7 @@ import { MediaMatcher } from "@angular/cdk/layout";
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import { inject, isDevMode, provideAppInitializer } from "@angular/core";
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from "@angular/material/snack-bar";
+import { MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltipDefaultOptions } from "@angular/material/tooltip";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { provideRouter, withComponentInputBinding } from "@angular/router";
 import { provideServiceWorker } from "@angular/service-worker";
@@ -48,6 +49,14 @@ bootstrapApplication(AppComponent, {
                 verticalPosition: "top",
                 horizontalPosition: "end",
             },
+        },
+        {
+            provide: MAT_TOOLTIP_DEFAULT_OPTIONS,
+            useValue: {
+                showDelay: 1000,
+                hideDelay: 0,
+                touchendHideDelay: 1500,
+            } satisfies MatTooltipDefaultOptions,
         },
     ],
 }).catch((err: unknown): void => {

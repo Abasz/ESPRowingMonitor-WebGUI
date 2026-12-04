@@ -36,6 +36,7 @@
                         [style.left.%]="(lap.startIndex / maxIndex()) * 100"
                         (click)="onLapSelected(lap.lapNumber)"
                         [matTooltip]="'Lap ' + lap.lapNumber"
+                        matTooltipShowDelay="0"
                     ></button>
                 }
             </div>

@@ -280,11 +280,6 @@ describe("ConnectErgButtonComponent", (): void => {
 
                 expect(component.ergoMonitorDiscovery).toHaveBeenCalled();
             });
-
-            it("should have correct tooltip delay", (): void => {
-                const button = fixture.nativeElement.querySelector("button[matTooltipShowDelay]");
-                expect(button.getAttribute("mattooltipshowdelay")).toBe("1000");
-            });
         });
     });
 

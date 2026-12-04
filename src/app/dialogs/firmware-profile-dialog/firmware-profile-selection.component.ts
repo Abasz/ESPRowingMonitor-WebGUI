@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, inject, signal, WritableSignal } fr
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from "@angular/material/bottom-sheet";
 import { MatButton } from "@angular/material/button";
 import { MatIcon } from "@angular/material/icon";
-import { MatListModule, MatSelectionListChange } from "@angular/material/list";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
+import { MatListOption, MatSelectionList, MatSelectionListChange } from "@angular/material/list";
+import { MatProgressBar } from "@angular/material/progress-bar";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { unzip } from "fflate/browser";
 import { firstValueFrom } from "rxjs";
@@ -19,7 +19,7 @@ import { FirmwareUpdateManagerService } from "../../../common/services/ergometer
     templateUrl: "./firmware-profile-selection.component.html",
     styleUrls: ["./firmware-profile-selection.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [MatListModule, MatButton, MatIcon, MatListModule, MatProgressBarModule],
+    imports: [MatSelectionList, MatListOption, MatButton, MatIcon, MatProgressBar],
 })
 export class FirmwareProfileSelectionComponent {
     private readonly firmwareUpdateManager: FirmwareUpdateManagerService = inject(

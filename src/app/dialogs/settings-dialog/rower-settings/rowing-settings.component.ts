@@ -38,7 +38,7 @@ import {
 import { MatError, MatFormField, MatLabel } from "@angular/material/form-field";
 import { MatInput } from "@angular/material/input";
 import { MatSelect } from "@angular/material/select";
-import { MatSliderModule } from "@angular/material/slider";
+import { MatSlider, MatSliderThumb } from "@angular/material/slider";
 import { MatTooltip } from "@angular/material/tooltip";
 
 import {
@@ -175,7 +175,8 @@ export const rowingSettingsSchema =
         MatSelect,
         MatOption,
         MatInput,
-        MatSliderModule,
+        MatSlider,
+        MatSliderThumb,
         MatButton,
         MatAccordion,
         MatExpansionPanel,

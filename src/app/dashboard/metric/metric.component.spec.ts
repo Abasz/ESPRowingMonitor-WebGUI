@@ -119,12 +119,6 @@ describe("MetricComponent", (): void => {
 
                 expect(matIcon.getAttribute("mattooltipposition")).toBe("above");
             });
-
-            it("should set tooltip show delay to 1000ms", async (): Promise<void> => {
-                const matIcon = fixture.nativeElement.querySelector("mat-icon");
-
-                expect(matIcon.getAttribute("mattooltipshowdelay")).toBe("1000");
-            });
         });
 
         describe("when icon is undefined", (): void => {

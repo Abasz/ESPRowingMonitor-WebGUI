@@ -2,11 +2,7 @@
     <form [formRoot]="fields()" class="flex-col">
         <div class="general-container">
             <label>BLE Mode:</label>
-            <mat-button-toggle-group
-                [formField]="fields().bleMode"
-                hideSingleSelectionIndicator
-                aria-label="BLE Mode"
-            >
+            <mat-button-toggle-group [formField]="fields().bleMode" aria-label="BLE Mode">
                 @for (
                     flag of [
                         BleServiceFlag.CpsService,
@@ -25,11 +21,7 @@
                 }
             </mat-button-toggle-group>
             <label>Heart Rate Monitor:</label>
-            <mat-button-toggle-group
-                [formField]="fields().heartRateMonitor"
-                hideSingleSelectionIndicator
-                aria-label="Heart Rate Monitor"
-            >
+            <mat-button-toggle-group [formField]="fields().heartRateMonitor" aria-label="Heart Rate Monitor">
                 <mat-button-toggle value="off">Off</mat-button-toggle>
                 <mat-button-toggle value="ble">BLE</mat-button-toggle>
                 @if (isAntSupported) {
@@ -37,11 +29,7 @@
                 }
             </mat-button-toggle-group>
             <label>Auto Session:</label>
-            <mat-button-toggle-group
-                [formField]="fields().autoSession"
-                hideSingleSelectionIndicator
-                aria-label="Auto Session"
-            >
+            <mat-button-toggle-group [formField]="fields().autoSession" aria-label="Auto Session">
                 <mat-button-toggle value="off">Off</mat-button-toggle>
                 <mat-button-toggle
                     matTooltip="Start session on new stroke"
@@ -60,7 +48,6 @@
             <div class="grid items-center gap-16 auto-lap-settings">
                 <mat-button-toggle-group
                     [formField]="fields().autoLap"
-                    hideSingleSelectionIndicator
                     aria-label="Auto Lap"
                     (change)="onAutoLapModeChange($event.value)"
                 >
@@ -162,7 +149,6 @@
             <span>FW Version: {{ deviceInfo().firmwareNumber ?? "unknown" }}</span>
             @if (isConnected()) {
                 <button
-                    matTooltipShowDelay="1000"
                     matTooltip="Upload firmware"
                     class="small-icon-button"
                     mat-icon-button
@@ -180,7 +166,6 @@
                 @if (firmwareUpdateManagerService.isUpdateAvailable() === true) {
                     @if (isSupportedDevice()) {
                         <button
-                            matTooltipShowDelay="1000"
                             matTooltip="Firmware update available"
                             class="small-icon-button"
                             mat-icon-button
@@ -190,7 +175,6 @@
                         </button>
                     } @else {
                         <a
-                            matTooltipShowDelay="1000"
                             matTooltip="Firmware update available - View on GitHub"
                             class="small-icon-button"
                             mat-icon-button
@@ -205,7 +189,6 @@
                 }
                 @if (firmwareUpdateManagerService.isUpdateAvailable() === false && isSupportedDevice()) {
                     <button
-                        matTooltipShowDelay="1000"
                         matTooltip="Reflash firmware"
                         class="small-icon-button"
                         mat-icon-button
@@ -221,7 +204,6 @@
         <span>GUI Version: {{ compileDate | date: "yyMMddHHmmss" }}</span>
         @if (isServiceWorkerAvailable) {
             <button
-                matTooltipShowDelay="1000"
                 matTooltip="{{ isGuiUpdateInProgress() ? 'Checking' : 'Check' }} for update"
                 class="small-icon-button"
                 mat-icon-button

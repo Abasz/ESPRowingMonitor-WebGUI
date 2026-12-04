@@ -1,4 +1,3 @@
-import { CdkScrollable } from "@angular/cdk/scrolling";
 import { AsyncPipe } from "@angular/common";
 import {
     ChangeDetectionStrategy,
@@ -12,6 +11,10 @@ import {
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { apply, FieldTree, form, SchemaFn, SchemaPathTree } from "@angular/forms/signals";
 import { MatButton } from "@angular/material/button";
+import {
+    MAT_BUTTON_TOGGLE_DEFAULT_OPTIONS,
+    MatButtonToggleDefaultOptions,
+} from "@angular/material/button-toggle";
 import {
     MAT_DIALOG_DATA,
     MatDialog,
@@ -109,10 +112,15 @@ const settingsSchema =
     templateUrl: "./settings-dialog.component.html",
     styleUrls: ["./settings-dialog.component.scss"],
     changeDetection: ChangeDetectionStrategy.OnPush,
-    providers: [SettingsExportService],
+    providers: [
+        SettingsExportService,
+        {
+            provide: MAT_BUTTON_TOGGLE_DEFAULT_OPTIONS,
+            useValue: { hideSingleSelectionIndicator: true } satisfies MatButtonToggleDefaultOptions,
+        },
+    ],
     imports: [
         MatDialogTitle,
-        CdkScrollable,
         MatDialogContent,
         MatDialogActions,
         MatButton,

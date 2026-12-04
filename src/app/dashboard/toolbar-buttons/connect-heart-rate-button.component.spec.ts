@@ -320,11 +320,6 @@ describe("ConnectHeartRateButtonComponent", (): void => {
 
                 expect(component.heartRateMonitorDiscovery).toHaveBeenCalled();
             });
-
-            it("should have correct tooltip delay", (): void => {
-                const button = fixture.nativeElement.querySelector("button[matTooltipShowDelay]");
-                expect(button.getAttribute("mattooltipshowdelay")).toBe("1000");
-            });
         });
     });
 
