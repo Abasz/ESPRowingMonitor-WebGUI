@@ -5,14 +5,12 @@
         "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
         "strict": true,
+        "noPropertyAccessFromIndexSignature": true,
         "outDir": "../out-tsc",
         "rootDir": "..",
         "sourceMap": false,
         "declaration": false,
-        "types": [
-            "web-bluetooth",
-            "node"
-        ],
+        "types": ["web-bluetooth", "node"],
         "skipLibCheck": true
     },
     "files": [],

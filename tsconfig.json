@@ -6,20 +6,16 @@
         "noImplicitOverride": true,
         "noImplicitReturns": true,
         "noFallthroughCasesInSwitch": true,
+        "noPropertyAccessFromIndexSignature": true,
         "skipLibCheck": true,
         "isolatedModules": true,
         "experimentalDecorators": true,
         "importHelpers": true,
         "target": "ES2022",
         "module": "preserve",
-        "types": [
-            "web-bluetooth",
-            "w3c-web-usb"
-        ],
+        "types": ["web-bluetooth", "w3c-web-usb"],
         "paths": {
-            "chart.js/dist/types/utils": [
-                "./node_modules/chart.js/dist/types/utils"
-            ]
+            "chart.js/dist/types/utils": ["./node_modules/chart.js/dist/types/utils"]
         }
     },
     "angularCompilerOptions": {

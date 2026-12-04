@@ -20,7 +20,12 @@ import { MatTab, MatTabGroup } from "@angular/material/tabs";
 import { firstValueFrom, map, Observable, take } from "rxjs";
 
 import { IDeviceInformation } from "../../../common/ble.interfaces";
-import { IDisplayConfig, IErgConnectionStatus, IRowerSettings } from "../../../common/common.interfaces";
+import {
+    IDisplayConfig,
+    IErgConnectionStatus,
+    IRowerSettings,
+    MediaQueryMatches,
+} from "../../../common/common.interfaces";
 import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
@@ -166,7 +171,7 @@ export class SettingsDialogComponent {
 
     readonly breakPoints$: Observable<boolean> = this.utils
         .breakpointHelper([[599, "max"]])
-        .pipe(map((value: { [key: string]: boolean }): boolean => value.maxW599));
+        .pipe(map((matches: MediaQueryMatches<"maxW599">): boolean => matches.maxW599));
 
     readonly currentTabIndex: WritableSignal<number> = signal<number>(0);
 

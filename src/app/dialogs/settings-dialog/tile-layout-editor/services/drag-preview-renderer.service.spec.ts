@@ -1,7 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DragPreviewRenderer } from "./drag-preview-renderer.service";
+import { DragPreviewRenderer, StyleKeyframe } from "./drag-preview-renderer.service";
 
 interface IPreviewElements {
     container: HTMLElement;
@@ -200,7 +200,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, 120, 60, undefined);
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[1].left).toBe("140px"); // 200 - 120/2
             expect(keyframes[1].top).toBe("70px"); // 100 - 60/2
         });
@@ -211,7 +211,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, undefined, undefined, undefined);
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[1].left).toBe("150px"); // 200 - 100/2
             expect(keyframes[1].top).toBe("75px"); // 100 - 50/2
         });
@@ -222,7 +222,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, 120, 60, undefined);
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[1].width).toBe("120px");
             expect(keyframes[1].height).toBe("60px");
         });
@@ -233,7 +233,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, undefined, undefined, undefined);
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[1].width).toBe("100px");
             expect(keyframes[1].height).toBe("50px");
         });
@@ -244,7 +244,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, undefined, undefined, undefined);
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[0].transform).toBe("scale(1.05)");
             expect(keyframes[1].transform).toBe("scale(1)");
         });
@@ -255,7 +255,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, 120, 60, "grid");
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[1].backgroundColor).toContain("--dnd-tile-bg");
             expect(keyframes[1].color).toContain("--dnd-tile-color");
             expect(keyframes[1].borderRadius).toBe("6px");
@@ -268,7 +268,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, 120, 60, "palette");
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[1].backgroundColor).toContain("--dnd-palette-tile-bg");
             expect(keyframes[1].color).toContain("--dnd-palette-tile-color");
             expect(keyframes[1].borderRadius).toBe("16px");
@@ -280,7 +280,7 @@ describe("DragPreviewRenderer", (): void => {
 
             await service.animateToPosition(200, 100, 120, 60, undefined);
 
-            const [keyframes]: [Array<Keyframe>] = animateSpy.mock.calls[0] as [Array<Keyframe>];
+            const [keyframes]: [Array<StyleKeyframe>] = animateSpy.mock.calls[0] as [Array<StyleKeyframe>];
             expect(keyframes[1].backgroundColor).toBeUndefined();
             expect(keyframes[1].color).toBeUndefined();
         });

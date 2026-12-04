@@ -370,7 +370,7 @@ describe("SessionSummaryComponent", (): void => {
             };
 
             for (const [title, expectedUnit] of Object.entries(chartTitleToYUnit)) {
-                const yScale = (getChartConfig(title)?.options?.scales?.y ?? {}) as {
+                const yScale = (getChartConfig(title)?.options?.scales?.["y"] ?? {}) as {
                     title?: { display: boolean; text: string };
                 };
 
@@ -379,7 +379,7 @@ describe("SessionSummaryComponent", (): void => {
         });
 
         it("should set explicit Y-axis min and delegate max to grace on auto-scaled charts", (): void => {
-            const yScale = (getChartConfig("Speed")?.options?.scales?.y ?? {}) as {
+            const yScale = (getChartConfig("Speed")?.options?.scales?.["y"] ?? {}) as {
                 min?: number;
                 max?: number;
             };
@@ -400,7 +400,7 @@ describe("SessionSummaryComponent", (): void => {
 
             const autoScaleCharts = ["Speed", "Stroke Power", "Stroke Rate"];
             for (const title of autoScaleCharts) {
-                const yScale = (getChartConfig(title)?.options?.scales?.y ?? {}) as {
+                const yScale = (getChartConfig(title)?.options?.scales?.["y"] ?? {}) as {
                     min?: number;
                 };
 
@@ -495,7 +495,7 @@ describe("SessionSummaryComponent", (): void => {
             });
             fixture.detectChanges();
 
-            const yScale = getChartConfig("Drive / Recovery")!.options!.scales!.y as {
+            const yScale = getChartConfig("Drive / Recovery")!.options!.scales!["y"] as {
                 min?: number;
                 max?: number;
             };
@@ -505,7 +505,7 @@ describe("SessionSummaryComponent", (): void => {
         });
 
         it("should use a fixed y-axis range for the drive/recovery chart on a non-kayak device", (): void => {
-            const yScale = getChartConfig("Drive / Recovery")!.options!.scales!.y as {
+            const yScale = getChartConfig("Drive / Recovery")!.options!.scales!["y"] as {
                 min?: number;
                 max?: number;
             };

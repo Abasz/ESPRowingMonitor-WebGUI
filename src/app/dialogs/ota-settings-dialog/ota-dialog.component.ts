@@ -26,13 +26,13 @@ interface IOtaDialogData {
     file: File;
 }
 
-const fullMessage: { [key: string]: string } = {
+const otaErrorMessages: Readonly<Partial<Record<string, string>>> = {
     timeOut: "Request has timed out, probably device has disconnected",
     checksumError: "Invalid firmware file",
     incorrectFirmwareSize: "Invalid firmware file",
     internalStorageError: "Invalid firmware file",
-    default: "Unknown error occurred",
 };
+const defaultOtaErrorMessage = "Unknown error occurred";
 
 enum UpdateState {
     Starting,
@@ -106,11 +106,11 @@ export class OtaDialogComponent {
             if (e instanceof OtaError) {
                 this.openOtaResultDialog(
                     e.name.pascalCaseToSentence(),
-                    fullMessage[e.message.toFirstLowerCase()] ?? fullMessage.default,
+                    otaErrorMessages[e.message.toFirstLowerCase()] ?? defaultOtaErrorMessage,
                 );
             } else {
                 console.error(e);
-                this.openOtaResultDialog("Abort error", fullMessage.default);
+                this.openOtaResultDialog("Abort error", defaultOtaErrorMessage);
             }
         }
         this.dialogRef.close();
@@ -133,11 +133,11 @@ export class OtaDialogComponent {
             if (e instanceof OtaError) {
                 this.openOtaResultDialog(
                     e.name.pascalCaseToSentence(),
-                    fullMessage[e.message.toFirstLowerCase()] ?? fullMessage.default,
+                    otaErrorMessages[e.message.toFirstLowerCase()] ?? defaultOtaErrorMessage,
                 );
             } else {
                 console.error(e);
-                this.openOtaResultDialog("Update error", fullMessage.default);
+                this.openOtaResultDialog("Update error", defaultOtaErrorMessage);
             }
             this.dialogRef.close();
             this.startTime = Date.now();

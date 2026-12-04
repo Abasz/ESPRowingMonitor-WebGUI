@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
-import { ChartData, ChartOptions } from "chart.js";
+import { CartesianScaleOptions, ChartData, ChartOptions, LinearScaleOptions } from "chart.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SessionChartComponent } from "./session-chart.component";
@@ -84,7 +84,7 @@ describe("SessionChartComponent", (): void => {
 
             expect(options.responsive).toBe(true);
             expect(options.animation).toBe(false);
-            expect((options.scales?.y as Record<string, unknown>)?.title).toEqual({
+            expect((options.scales?.["y"] as CartesianScaleOptions | undefined)?.title).toEqual({
                 display: true,
                 text: "km/h",
             });
@@ -93,10 +93,10 @@ describe("SessionChartComponent", (): void => {
         it("should disable gridlines by default", (): void => {
             const options = component.mergedOptions();
 
-            expect(options.scales?.x?.grid).toEqual({
+            expect(options.scales?.["x"]?.grid).toEqual({
                 display: false,
             });
-            expect(options.scales?.y?.grid).toEqual({
+            expect(options.scales?.["y"]?.grid).toEqual({
                 display: false,
             });
         });
@@ -104,13 +104,13 @@ describe("SessionChartComponent", (): void => {
         it("should use data bounds on the X-axis to prevent whitespace beyond data range", (): void => {
             const options = component.mergedOptions();
 
-            expect((options.scales?.x as Record<string, unknown>)?.bounds).toBe("data");
+            expect((options.scales?.["x"] as CartesianScaleOptions | undefined)?.bounds).toBe("data");
         });
 
         it("should apply 5% grace on the Y-axis for automatic padding", (): void => {
             const options = component.mergedOptions();
 
-            expect((options.scales?.y as Record<string, unknown>)?.grace).toBe("5%");
+            expect((options.scales?.["y"] as LinearScaleOptions | undefined)?.grace).toBe("5%");
         });
 
         it("should include tooltip callback with unit and decimals", (): void => {

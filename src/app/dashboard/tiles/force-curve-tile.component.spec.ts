@@ -90,7 +90,7 @@ describe("ForceCurveTileComponent", (): void => {
             expect(component.forceChartOptions().responsive).toBe(true);
             expect(component.forceChartOptions().maintainAspectRatio).toBe(false);
 
-            const tensionAnim = component.forceChartOptions().animations?.tension as {
+            const tensionAnim = component.forceChartOptions().animations?.["tension"] as {
                 duration: number;
                 easing: string;
             };

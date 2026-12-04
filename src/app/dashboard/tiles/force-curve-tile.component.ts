@@ -100,21 +100,23 @@ export class ForceCurveTileComponent {
         const side = this.strokeSide();
         const sideLabel = side !== undefined ? ` (${side})` : "";
 
+        const yScale = this._forceChartOptions.scales?.["y"];
+
         if (
             this._forceChartOptions.plugins?.legend?.title === undefined ||
             this._forceChartOptions.plugins?.datalabels === undefined ||
-            this._forceChartOptions.scales?.y === undefined
+            yScale === undefined
         ) {
             return { ...this._forceChartOptions };
         }
 
-        this._forceChartOptions.scales.y.grid = {
+        yScale.grid = {
             display: shouldShowGridLines,
         };
-        this._forceChartOptions.scales.y.border = {
+        yScale.border = {
             display: shouldShowAxisLabels || shouldShowGridLines,
         };
-        this._forceChartOptions.scales.y.ticks = {
+        yScale.ticks = {
             display: shouldShowAxisLabels,
             color: "rgba(0,0,0)",
         };

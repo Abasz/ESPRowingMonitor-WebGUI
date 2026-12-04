@@ -1,6 +1,6 @@
 import { MediaMatcher } from "@angular/cdk/layout";
 import { provideHttpClient, withInterceptors } from "@angular/common/http";
-import { inject, isDevMode, provideAppInitializer } from "@angular/core";
+import { inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from "@angular/core";
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from "@angular/material/snack-bar";
 import { MAT_TOOLTIP_DEFAULT_OPTIONS, MatTooltipDefaultOptions } from "@angular/material/tooltip";
 import { bootstrapApplication } from "@angular/platform-browser";
@@ -17,6 +17,7 @@ import { CustomMediaMatcher } from "./common/utils/media-matcher-override";
 
 bootstrapApplication(AppComponent, {
     providers: [
+        provideBrowserGlobalErrorListeners(),
         provideRouter(routes, withComponentInputBinding()),
         SpinnerOverlay,
         provideAppInitializer((): Promise<void> => inject(DatabaseMigrationService).initialize()),

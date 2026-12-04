@@ -380,6 +380,24 @@ describe("ConfigManagerService", (): void => {
             expect(cfg.general.session.autoLapValue).toBe(1000);
         });
 
+        it("should fall back to autoStart when the stored autoSession is null", (): void => {
+            withSecureContextAndBluetooth();
+
+            localStorage.setItem(
+                ConfigManagerService.CONFIG_STORAGE_KEY,
+                JSON.stringify({
+                    general: {
+                        ergoMonitorBleId: "erg-123",
+                        autoSession: null,
+                    },
+                }),
+            );
+
+            configManagerService = TestBed.inject(ConfigManagerService);
+
+            expect(configManagerService.getConfig().general.session.autoSession).toBe("autoStart");
+        });
+
         it("should not trigger a migration save when general config is already in nested format", (): void => {
             withSecureContextAndBluetooth();
 

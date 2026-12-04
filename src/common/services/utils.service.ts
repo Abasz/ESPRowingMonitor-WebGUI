@@ -6,7 +6,7 @@ import NoSleep from "@zakj/no-sleep";
 import { fromEvent, Observable } from "rxjs";
 import { filter, map, startWith, take, tap } from "rxjs/operators";
 
-import { IMediaQuery } from "../common.interfaces";
+import { IMediaQuery, MediaQueryMatches, MediaQueryName } from "../common.interfaces";
 import { SpinnerOverlayRef } from "../overlay/spinner-overlay-ref";
 import { SpinnerOverlay } from "../overlay/spinner-overlay.service";
 
@@ -25,35 +25,29 @@ export class UtilsService {
     private mainSpinnerRef: SpinnerOverlayRef | undefined;
     private wakeLock: InstanceType<typeof NoSleep> = new NoSleep();
 
-    breakpointHelper(breakPoints: Array<IMediaQuery>): Observable<{ [key: string]: boolean }> {
-        breakPoints = breakPoints.map((query: IMediaQuery): IMediaQuery => [
-            query[0],
-            query[1] || "min",
-            query[2] || "width",
-        ]);
+    breakpointHelper<const TQueries extends ReadonlyArray<IMediaQuery>>(
+        queries: TQueries,
+    ): Observable<MediaQueryMatches<MediaQueryName<TQueries[number]>>> {
+        const normalisedQueries: Array<Required<IMediaQuery>> = queries.map(
+            (query: IMediaQuery): Required<IMediaQuery> => [query[0], query[1] ?? "min", query[2] ?? "width"],
+        );
+        const mediaQueries: Array<string> = normalisedQueries.map(
+            (query: Required<IMediaQuery>): string => `(${query[1]}-${query[2]}: ${query[0]}px)`,
+        );
 
         return this.breakpointObserver
-            .observe(
-                breakPoints.map((query: IMediaQuery): string => `(${query[1]}-${query[2]}: ${query[0]}px)`),
-            )
+            .observe(mediaQueries)
             .pipe(
-                map((result: BreakpointState): { [key: string]: boolean } =>
-                    Object.values(result.breakpoints).reduce(
-                        (
-                            acc: { [key: string]: boolean },
-                            point: boolean,
-                            index: number,
-                        ): { [key: string]: boolean } => {
-                            acc[
-                                `${breakPoints[index][1] || "min"}${
-                                    breakPoints[index][2]?.[0].toFirstUpperCase() || "W"
-                                }${breakPoints[index][0]}`
-                            ] = point;
-
-                            return acc;
-                        },
-                        {},
-                    ),
+                map(
+                    (result: BreakpointState): MediaQueryMatches<MediaQueryName<TQueries[number]>> =>
+                        Object.fromEntries(
+                            normalisedQueries.map(
+                                (query: Required<IMediaQuery>, index: number): [string, boolean] => [
+                                    `${query[1]}${query[2] === "height" ? "H" : "W"}${query[0]}`,
+                                    result.breakpoints[mediaQueries[index]],
+                                ],
+                            ),
+                        ) as MediaQueryMatches<MediaQueryName<TQueries[number]>>,
                 ),
             );
     }

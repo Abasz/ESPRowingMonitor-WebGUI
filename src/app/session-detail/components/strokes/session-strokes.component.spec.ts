@@ -190,7 +190,7 @@ describe("SessionStrokesComponent", (): void => {
 
         it("should set fixed Y scale based on max peak force", (): void => {
             const options = component.singleStrokeChartOptions();
-            const yScale = options.scales?.y as { min: number; max: number };
+            const yScale = options.scales?.["y"] as { min: number; max: number };
 
             expect(yScale.min).toBe(0);
             expect(yScale.max).toBeCloseTo(367.5);

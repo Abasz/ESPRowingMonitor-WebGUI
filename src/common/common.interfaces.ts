@@ -52,6 +52,19 @@ export interface IMediaQuery {
     2?: "width" | "height";
 }
 
+type IsUnion<T, TAll = T> = T extends unknown ? ([TAll] extends [T] ? false : true) : never;
+
+// only a query written as literals has a known key, so a wide size or a union of directions gives none
+export type MediaQueryName<TQuery extends IMediaQuery> = TQuery extends IMediaQuery
+    ? number extends TQuery[0]
+        ? never
+        : true extends IsUnion<TQuery[1]> | IsUnion<TQuery[2]>
+          ? never
+          : `${TQuery[1] extends "max" ? "max" : "min"}${TQuery[2] extends "height" ? "H" : "W"}${TQuery[0]}`
+    : never;
+
+export type MediaQueryMatches<TName extends string> = { readonly [Name in TName]: boolean };
+
 // configuration
 
 export type HeartRateMonitorMode = "ant" | "ble" | "off";
