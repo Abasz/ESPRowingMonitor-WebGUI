@@ -158,7 +158,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
     it("should save display settings when form is dirty", async (): Promise<void> => {
         const mockGeneralForm = createMockGeneralForm(false);
         const mockRowingForm = createMockRowingForm(false);
-        const mockDisplayForm = createMockDisplayForm(true);
+        const mockDisplayForm = createMockDisplayForm(true, true, "24h");
 
         vi.spyOn(component, "generalSettings").mockReturnValue({
             getForm: vi.fn().mockReturnValue(mockGeneralForm),
@@ -190,7 +190,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         await component.saveSettings();
 
         expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
-            general: { unitSystem: "metric" },
+            general: { unitSystem: "metric", clockFormat: "24h" },
             forceCurve: {
                 showPeakForceInTitle: true,
                 showGridLines: true,
@@ -249,7 +249,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
         await component.saveSettings();
 
         expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
-            general: { unitSystem: "metric" },
+            general: { unitSystem: "metric", clockFormat: "auto" },
             forceCurve: {
                 showPeakForceInTitle: true,
                 showGridLines: true,
@@ -295,6 +295,32 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
 
         await component.saveSettings();
 
+        expect(mockConfigManagerService.setGroup).not.toHaveBeenCalledWith("display", expect.anything());
+    });
+
+    it("should discard an unsaved clock format without persisting it", async (): Promise<void> => {
+        setupCleanGeneralAndDisplayForms(component);
+        const mockDisplayForm = createMockDisplayForm(true, true, "24h");
+        vi.spyOn(component, "displaySettings").mockReturnValue({
+            getForm: vi.fn().mockReturnValue(mockDisplayForm),
+            isLayoutDirty: signal(false),
+            getLayoutConfig: vi.fn().mockReturnValue({
+                landscape: DEFAULT_LANDSCAPE_LAYOUT,
+                portrait: DEFAULT_PORTRAIT_LAYOUT,
+                orientationLock: "auto",
+            }),
+            getAveragingConfig: vi.fn().mockReturnValue({ mode: "off", windowSize: 3 }),
+        } as unknown as ReturnType<typeof component.displaySettings>);
+        const mockSnackBarRef = {
+            onAction: vi.fn().mockReturnValue(of(true)),
+        };
+        vi.mocked(mockSnackBar.openFromComponent).mockReturnValue(
+            mockSnackBarRef as unknown as MatSnackBarRef<TextOnlySnackBar>,
+        );
+
+        await component.handleDialogClose();
+
+        expect(mockMatDialogRef.close).toHaveBeenCalled();
         expect(mockConfigManagerService.setGroup).not.toHaveBeenCalledWith("display", expect.anything());
     });
 
@@ -767,7 +793,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
     it("should include display tab in cross-tab save when layout is dirty", async (): Promise<void> => {
         const mockGeneralForm = createMockGeneralForm(false);
         const mockRowingForm = createMockRowingForm(false);
-        const mockDisplayForm = createMockDisplayForm(false);
+        const mockDisplayForm = createMockDisplayForm(false, true, "12h");
         const customLayout: IDisplayLayoutConfig = {
             landscape: {
                 tiles: [
@@ -822,7 +848,7 @@ describe("SettingsDialogComponent saveSettings method", (): void => {
             }),
         );
         expect(mockConfigManagerService.setGroup).toHaveBeenCalledWith("display", {
-            general: { unitSystem: "metric" },
+            general: { unitSystem: "metric", clockFormat: "12h" },
             forceCurve: {
                 showPeakForceInTitle: true,
                 showGridLines: true,

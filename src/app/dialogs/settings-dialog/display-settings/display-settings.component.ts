@@ -22,6 +22,7 @@ import { startWith } from "rxjs";
 
 import {
     AveragingMode,
+    ClockFormat,
     IDashboardLayoutConfig,
     IDisplayAveragingConfig,
     IDisplayLayoutConfig,
@@ -44,6 +45,7 @@ type DisplaySettingsFormGroup = FormGroup<{
     showGridLines: FormControl<boolean>;
     showAxisLabels: FormControl<boolean>;
     unitSystem: FormControl<UnitSystem>;
+    clockFormat: FormControl<ClockFormat>;
     averagingMode: FormControl<AveragingMode>;
     averagingWindowSize: FormControl<number>;
 }>;
@@ -110,6 +112,7 @@ export class DisplaySettingsComponent {
             showGridLines: boolean;
             showAxisLabels: boolean;
             unitSystem: UnitSystem;
+            clockFormat: ClockFormat;
             averagingMode: AveragingMode;
             averagingWindowSize: number;
         }>
@@ -128,6 +131,7 @@ export class DisplaySettingsComponent {
             showGridLines: [config.display.forceCurve.showGridLines],
             showAxisLabels: [config.display.forceCurve.showAxisLabels],
             unitSystem: [config.display.general.unitSystem],
+            clockFormat: [config.display.general.clockFormat],
             averagingMode: [config.display.averaging.mode],
             averagingWindowSize: [config.display.averaging.windowSize],
         });

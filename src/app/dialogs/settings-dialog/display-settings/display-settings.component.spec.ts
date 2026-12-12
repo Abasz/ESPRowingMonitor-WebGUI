@@ -61,6 +61,29 @@ describe("DisplaySettingsComponent", (): void => {
             expect(mockConfigManager.getConfig).toHaveBeenCalled();
         });
 
+        it("should initialize clockFormat to auto by default", (): void => {
+            expect(component.settingsForm.controls.clockFormat.value).toBe("auto");
+        });
+
+        it.each(["24h", "12h"] as const)(
+            "should initialize clockFormat to the saved %s preference",
+            (clockFormat: "24h" | "12h"): void => {
+                vi.mocked(mockConfigManager.getConfig).mockReturnValue(
+                    createMockConfig({
+                        display: {
+                            general: { clockFormat },
+                        },
+                    }),
+                );
+
+                const localFixture = TestBed.createComponent(DisplaySettingsComponent);
+
+                expect(localFixture.componentInstance.settingsForm.controls.clockFormat.value).toBe(
+                    clockFormat,
+                );
+            },
+        );
+
         it("should initialize showGridLines from config", (): void => {
             expect(component.settingsForm.controls.showGridLines.value).toBe(true);
             expect(mockConfigManager.getConfig).toHaveBeenCalled();
@@ -121,6 +144,35 @@ describe("DisplaySettingsComponent", (): void => {
             expect(await toggleGroup.getToggles()).toHaveLength(2);
         });
 
+        it("should render three clock format options with Auto selected by default", async (): Promise<void> => {
+            const toggleGroup = await loader.getHarness(
+                MatButtonToggleGroupHarness.with({ selector: '[formControlName="clockFormat"]' }),
+            );
+            const toggles = await toggleGroup.getToggles();
+
+            expect(toggles).toHaveLength(3);
+            expect(await toggles[0].getText()).toBe("Auto");
+            expect(await toggles[0].isChecked()).toBe(true);
+            expect(await toggles[1].getText()).toBe("24-hour");
+            expect(await toggles[2].getText()).toBe("12-hour");
+        });
+
+        it("should update the clock format control when each option is selected", async (): Promise<void> => {
+            const toggleGroup = await loader.getHarness(
+                MatButtonToggleGroupHarness.with({ selector: '[formControlName="clockFormat"]' }),
+            );
+            const toggles = await toggleGroup.getToggles();
+
+            await toggles[1].check();
+            expect(component.settingsForm.controls.clockFormat.value).toBe("24h");
+
+            await toggles[2].check();
+            expect(component.settingsForm.controls.clockFormat.value).toBe("12h");
+
+            await toggles[0].check();
+            expect(component.settingsForm.controls.clockFormat.value).toBe("auto");
+        });
+
         it("should render the tile layout editor section", (): void => {
             fixture.detectChanges();
 
@@ -160,6 +212,19 @@ describe("DisplaySettingsComponent", (): void => {
             const toggles = await toggleGroup.getToggles();
             await toggles[1].check();
             fixture.detectChanges();
+
+            expect(component.settingsForm.dirty).toBe(true);
+        });
+
+        it("should mark the form as dirty when clock format is changed", async (): Promise<void> => {
+            const toggleGroup = await loader.getHarness(
+                MatButtonToggleGroupHarness.with({ selector: '[formControlName="clockFormat"]' }),
+            );
+
+            expect(component.settingsForm.dirty).toBe(false);
+
+            const toggles = await toggleGroup.getToggles();
+            await toggles[1].check();
 
             expect(component.settingsForm.dirty).toBe(true);
         });

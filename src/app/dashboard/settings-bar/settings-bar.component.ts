@@ -5,16 +5,19 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatIcon } from "@angular/material/icon";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
-import { combineLatest, interval, map, take } from "rxjs";
+import { combineLatest, distinctUntilChanged, interval, map, take } from "rxjs";
 
 import { BleServiceFlag, BleServiceNames } from "../../../common/ble.interfaces";
 import {
+    ClockFormat,
+    Config,
     IErgConnectionStatus,
     ILogbookDialogData,
     IRowerSettings,
     ISessionSummary,
     SessionState,
 } from "../../../common/common.interfaces";
+import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
 import { ErgConnectionService } from "../../../common/services/ergometer/erg-connection.service";
 import { ErgGenericDataService } from "../../../common/services/ergometer/erg-generic-data.service";
@@ -67,13 +70,29 @@ export class SettingsBarComponent {
     readonly timeOfDay: Signal<number> = toSignal(interval(1000).pipe(map((): number => Date.now())), {
         initialValue: Date.now(),
     });
-    readonly timeOfDayText: Signal<string> = computed((): string =>
-        this.timeFormatter.format(this.timeOfDay()),
+    readonly clockFormat: Signal<ClockFormat> = toSignal(
+        this.configManager.configChanged$.pipe(
+            map((config: Config): ClockFormat => config.display.general.clockFormat),
+            distinctUntilChanged(),
+        ),
+        { requireSync: true },
     );
+    readonly timeFormatter: Signal<Intl.DateTimeFormat> = computed((): Intl.DateTimeFormat => {
+        const clockFormat = this.clockFormat();
+        const options: Intl.DateTimeFormatOptions =
+            clockFormat === "auto"
+                ? { timeStyle: "short" }
+                : {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hourCycle: clockFormat === "24h" ? "h23" : "h12",
+                  };
 
-    private readonly timeFormatter: Intl.DateTimeFormat = new Intl.DateTimeFormat(undefined, {
-        timeStyle: "short",
+        return new Intl.DateTimeFormat(undefined, options);
     });
+    readonly timeOfDayText: Signal<string> = computed((): string =>
+        this.timeFormatter().format(this.timeOfDay()),
+    );
 
     constructor(
         private sessionManager: SessionManagerService,
@@ -81,6 +100,7 @@ export class SettingsBarComponent {
         private ergConnectionService: ErgConnectionService,
         private ergGenericDataService: ErgGenericDataService,
         private ergSettingsService: ErgSettingsService,
+        private configManager: ConfigManagerService,
         private dialog: MatDialog,
         private utils: UtilsService,
         private destroyRef: DestroyRef,

@@ -52,7 +52,7 @@ describe("DistPerStrokeTileComponent", (): void => {
         it("should render unit as m/stk in metric mode", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distPerStroke: 8.5 });
             fixture.detectChanges();
@@ -65,7 +65,7 @@ describe("DistPerStrokeTileComponent", (): void => {
         it("should render unit as ft/stk in imperial mode", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distPerStroke: 8.5 });
             fixture.detectChanges();
@@ -79,7 +79,7 @@ describe("DistPerStrokeTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distPerStroke: 8.5 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.detectChanges();
             await fixture.whenStable();
@@ -88,7 +88,7 @@ describe("DistPerStrokeTileComponent", (): void => {
 
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             fixture.detectChanges();
             await fixture.whenStable();

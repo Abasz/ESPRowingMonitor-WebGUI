@@ -7,6 +7,12 @@
                 <mat-button-toggle value="metric">Metric</mat-button-toggle>
                 <mat-button-toggle value="imperial">Imperial</mat-button-toggle>
             </mat-button-toggle-group>
+            <label>Clock format:</label>
+            <mat-button-toggle-group formControlName="clockFormat" hideSingleSelectionIndicator>
+                <mat-button-toggle value="auto">Auto</mat-button-toggle>
+                <mat-button-toggle value="24h">24-hour</mat-button-toggle>
+                <mat-button-toggle value="12h">12-hour</mat-button-toggle>
+            </mat-button-toggle-group>
             <label>Orientation:</label>
             <mat-button-toggle-group
                 [value]="orientationLock()"

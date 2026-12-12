@@ -40,7 +40,7 @@ describe("SpeedTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, speed: 1 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
 
             expect(component.speed()).toBeCloseTo(msToKmh, 5);
@@ -50,7 +50,7 @@ describe("SpeedTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, speed: 1 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
 
             expect(component.speed()).toBeCloseTo(msToMph, 5);
@@ -59,7 +59,7 @@ describe("SpeedTileComponent", (): void => {
         it("should update when rowingData input changes", (): void => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
 
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, speed: 2 });
@@ -74,13 +74,13 @@ describe("SpeedTileComponent", (): void => {
 
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             expect(component.speed()).toBeCloseTo(msToKmh, 5);
 
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             expect(component.speed()).toBeCloseTo(msToMph, 5);
         });
@@ -90,7 +90,7 @@ describe("SpeedTileComponent", (): void => {
         it("should render the unit as km/h in metric mode", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.detectChanges();
             await fixture.whenStable();
@@ -102,7 +102,7 @@ describe("SpeedTileComponent", (): void => {
         it("should render the unit as mph in imperial mode", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             fixture.detectChanges();
             await fixture.whenStable();
@@ -115,7 +115,7 @@ describe("SpeedTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, speed: 1 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.detectChanges();
             await fixture.whenStable();
@@ -124,7 +124,7 @@ describe("SpeedTileComponent", (): void => {
 
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             fixture.detectChanges();
             await fixture.whenStable();
@@ -136,7 +136,7 @@ describe("SpeedTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, speed: 1 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.detectChanges();
             await fixture.whenStable();
