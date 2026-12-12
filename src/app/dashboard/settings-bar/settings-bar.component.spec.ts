@@ -339,8 +339,7 @@ describe("SettingsBarComponent", (): void => {
             expect(timeSpan).toBeTruthy();
 
             const expectedTime = new Intl.DateTimeFormat(undefined, {
-                hour: "numeric",
-                minute: "2-digit",
+                timeStyle: "short",
             }).format(component.timeOfDay());
             expect(timeSpan.textContent.trim()).toBe(expectedTime);
         });
@@ -485,7 +484,7 @@ describe("SettingsBarComponent", (): void => {
 
         it("should display updated time in template", async (): Promise<void> => {
             // create a writable signal and assign it to the component via a typed unknown cast. This is a workaround for the interval() rxjs operator not emitting in a zoneless app (even in a fakeAsync)
-            const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+            const timeFormatter = new Intl.DateTimeFormat(undefined, { timeStyle: "short" });
             const start = Date.now();
             const writable = signal(start);
             (component as unknown as { timeOfDay: WritableSignal<number> }).timeOfDay = writable;
