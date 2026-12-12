@@ -487,19 +487,26 @@ describe("ConfigManagerService", (): void => {
 
             configManagerService = TestBed.inject(ConfigManagerService);
 
-            expect(configManagerService.getConfig().display.general.unitSystem).toBe("metric");
+            expect(configManagerService.getConfig().display.general).toEqual({
+                unitSystem: "metric",
+                clockFormat: "auto",
+            });
         });
 
         it("should preserve stored unitSystem value via deep merge", (): void => {
             withSecureContextAndBluetooth();
-            const storedConfig = createMockConfig({ display: { general: { unitSystem: "imperial" } } });
             vi.spyOn(Storage.prototype, "getItem").mockImplementation((key: string): string | null => {
-                return key === ConfigManagerService.CONFIG_STORAGE_KEY ? JSON.stringify(storedConfig) : null;
+                return key === ConfigManagerService.CONFIG_STORAGE_KEY
+                    ? JSON.stringify({ display: { general: { unitSystem: "imperial" } } })
+                    : null;
             });
 
             configManagerService = TestBed.inject(ConfigManagerService);
 
-            expect(configManagerService.getConfig().display.general.unitSystem).toBe("imperial");
+            const generalConfig = configManagerService.getConfig().display.general;
+
+            expect(generalConfig.unitSystem).toBe("imperial");
+            expect(generalConfig.clockFormat).toBe("auto");
         });
 
         it("should return stored boolean false value", (): void => {
@@ -652,7 +659,9 @@ describe("ConfigManagerService", (): void => {
 
             configManagerService = TestBed.inject(ConfigManagerService);
 
-            configManagerService.setGroup("display", { general: { unitSystem: "imperial" } });
+            configManagerService.setGroup("display", {
+                general: { unitSystem: "imperial", clockFormat: "auto" },
+            });
 
             expect(setItemSpy).toHaveBeenCalledWith(
                 ConfigManagerService.CONFIG_STORAGE_KEY,

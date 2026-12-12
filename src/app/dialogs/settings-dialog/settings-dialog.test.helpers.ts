@@ -12,7 +12,7 @@ import { BehaviorSubject, EMPTY, of } from "rxjs";
 import { vi } from "vitest";
 
 import { IDeviceInformation } from "../../../common/ble.interfaces";
-import { Config, IErgConnectionStatus, IRowerSettings } from "../../../common/common.interfaces";
+import { ClockFormat, Config, IErgConnectionStatus, IRowerSettings } from "../../../common/common.interfaces";
 import { SpinnerOverlay } from "../../../common/overlay/spinner-overlay.service";
 import { ConfigManagerService } from "../../../common/services/config-manager.service";
 import { DataRecorderService } from "../../../common/services/data-recorder.service";
@@ -72,18 +72,24 @@ export interface IMockDisplayForm {
             dirty: boolean;
             value: string;
         };
+        clockFormat: {
+            dirty: boolean;
+            value: ClockFormat;
+        };
     };
     value: {
         showPeakForceInTitle: boolean;
         showGridLines: boolean;
         showAxisLabels: boolean;
         unitSystem: string;
+        clockFormat: ClockFormat;
     };
     getRawValue: () => {
         showPeakForceInTitle: boolean;
         showGridLines: boolean;
         showAxisLabels: boolean;
         unitSystem: string;
+        clockFormat: ClockFormat;
     };
 }
 
@@ -251,9 +257,14 @@ export const createMockRowingForm: (
     };
 };
 
-export const createMockDisplayForm: (dirty?: boolean, value?: boolean) => IMockDisplayForm = (
+export const createMockDisplayForm: (
+    dirty?: boolean,
+    value?: boolean,
+    clockFormat?: ClockFormat,
+) => IMockDisplayForm = (
     dirty: boolean = false,
     value: boolean = true,
+    clockFormat: ClockFormat = "auto",
 ): IMockDisplayForm => {
     return {
         dirty,
@@ -274,18 +285,24 @@ export const createMockDisplayForm: (dirty?: boolean, value?: boolean) => IMockD
                 dirty,
                 value: "metric",
             },
+            clockFormat: {
+                dirty,
+                value: clockFormat,
+            },
         },
         value: {
             showPeakForceInTitle: value,
             showGridLines: true,
             showAxisLabels: true,
             unitSystem: "metric",
+            clockFormat,
         },
         getRawValue(): {
             showPeakForceInTitle: boolean;
             showGridLines: boolean;
             showAxisLabels: boolean;
             unitSystem: string;
+            clockFormat: ClockFormat;
         } {
             return this.value;
         },

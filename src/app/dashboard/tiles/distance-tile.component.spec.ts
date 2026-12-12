@@ -36,7 +36,7 @@ describe("DistanceTileComponent", (): void => {
         it("should return false when unitSystem is metric", (): void => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
 
             expect(component.isImperial()).toBe(false);
@@ -45,7 +45,7 @@ describe("DistanceTileComponent", (): void => {
         it("should return true when unitSystem is imperial", (): void => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
 
             expect(component.isImperial()).toBe(true);
@@ -57,7 +57,7 @@ describe("DistanceTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 50000 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
 
             expect(component.distance()).toBe(500);
@@ -67,7 +67,7 @@ describe("DistanceTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 80000 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
 
             const expectedMiles = 800 * 0.000621371;
@@ -77,7 +77,7 @@ describe("DistanceTileComponent", (): void => {
         it("should update when rowingData input changes", (): void => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
 
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 100000 });
@@ -92,13 +92,13 @@ describe("DistanceTileComponent", (): void => {
 
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             expect(component.distance()).toBe(500);
 
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             const expectedMiles = 500 * 0.000621371;
             expect(component.distance()).toBeCloseTo(expectedMiles, 5);
@@ -109,7 +109,7 @@ describe("DistanceTileComponent", (): void => {
         it("should render unit m in metric mode", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 50000 });
             fixture.detectChanges();
@@ -122,7 +122,7 @@ describe("DistanceTileComponent", (): void => {
         it("should render unit mi in imperial mode", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 80000 });
             fixture.detectChanges();
@@ -135,7 +135,7 @@ describe("DistanceTileComponent", (): void => {
         it("should render distance formatted via number pipe with correct decimal places", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 50000 });
             fixture.detectChanges();
@@ -148,7 +148,7 @@ describe("DistanceTileComponent", (): void => {
         it("should render imperial distance with appropriate decimal places", async (): Promise<void> => {
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 80000 });
             fixture.detectChanges();
@@ -162,7 +162,7 @@ describe("DistanceTileComponent", (): void => {
             fixture.componentRef.setInput("rowingData", { ...mockInitialMetrics, distance: 50000 });
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "metric" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "metric" },
             });
             fixture.detectChanges();
             await fixture.whenStable();
@@ -171,7 +171,7 @@ describe("DistanceTileComponent", (): void => {
 
             fixture.componentRef.setInput("displayConfig", {
                 ...mockInitialDisplayConfig,
-                general: { unitSystem: "imperial" },
+                general: { ...mockInitialDisplayConfig.general, unitSystem: "imperial" },
             });
             fixture.detectChanges();
             await fixture.whenStable();

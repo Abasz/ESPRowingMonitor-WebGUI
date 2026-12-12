@@ -59,6 +59,7 @@ export interface IMediaQuery {
 
 export type HeartRateMonitorMode = "ant" | "ble" | "off";
 export type UnitSystem = "metric" | "imperial";
+export type ClockFormat = "auto" | "24h" | "12h";
 export type AutoSessionMode = "off" | "autoStart" | "autoStartAndPause";
 export type AutoLapMode = "off" | "distance" | "time";
 
@@ -88,6 +89,7 @@ export interface IGeneralConfig {
 
 export interface IDisplayGeneralConfig {
     unitSystem: UnitSystem;
+    clockFormat: ClockFormat;
 }
 
 /**
@@ -150,6 +152,7 @@ export class Config {
     display: IDisplayConfig = {
         general: {
             unitSystem: "metric",
+            clockFormat: "auto",
         },
         forceCurve: {
             showPeakForceInTitle: true,
