@@ -72,8 +72,7 @@ export class SettingsBarComponent {
     );
 
     private readonly timeFormatter: Intl.DateTimeFormat = new Intl.DateTimeFormat(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
+        timeStyle: "short",
     });
 
     constructor(
