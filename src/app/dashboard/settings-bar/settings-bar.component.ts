@@ -5,7 +5,7 @@ import { MatDialog } from "@angular/material/dialog";
 import { MatIcon } from "@angular/material/icon";
 import { MatToolbar } from "@angular/material/toolbar";
 import { MatTooltip } from "@angular/material/tooltip";
-import { combineLatest, distinctUntilChanged, interval, map, take } from "rxjs";
+import { combineLatest, interval, map, take } from "rxjs";
 
 import { BleServiceFlag, BleServiceNames } from "../../../common/ble.interfaces";
 import {
@@ -73,11 +73,14 @@ export class SettingsBarComponent {
     readonly clockFormat: Signal<ClockFormat> = toSignal(
         this.configManager.configChanged$.pipe(
             map((config: Config): ClockFormat => config.display.general.clockFormat),
-            distinctUntilChanged(),
         ),
         { requireSync: true },
     );
-    readonly timeFormatter: Signal<Intl.DateTimeFormat> = computed((): Intl.DateTimeFormat => {
+    readonly timeOfDayText: Signal<string> = computed((): string =>
+        this.timeFormatter().format(this.timeOfDay()),
+    );
+
+    private readonly timeFormatter: Signal<Intl.DateTimeFormat> = computed((): Intl.DateTimeFormat => {
         const clockFormat = this.clockFormat();
         const options: Intl.DateTimeFormatOptions =
             clockFormat === "auto"
@@ -90,9 +93,6 @@ export class SettingsBarComponent {
 
         return new Intl.DateTimeFormat(undefined, options);
     });
-    readonly timeOfDayText: Signal<string> = computed((): string =>
-        this.timeFormatter().format(this.timeOfDay()),
-    );
 
     constructor(
         private sessionManager: SessionManagerService,

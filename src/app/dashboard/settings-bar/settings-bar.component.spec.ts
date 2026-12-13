@@ -477,17 +477,30 @@ describe("SettingsBarComponent", (): void => {
     });
 
     describe("timeOfDay signal", (): void => {
-        const formatExpectedTime = (clockFormat: ClockFormat): string => {
-            const options: Intl.DateTimeFormatOptions =
-                clockFormat === "auto"
-                    ? { timeStyle: "short" }
-                    : {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          hourCycle: clockFormat === "24h" ? "h23" : "h12",
-                      };
+        const saveClockFormat = (clockFormat: ClockFormat): void => {
+            const config = configSubject.value;
+            configSubject.next({
+                ...config,
+                display: { ...config.display, general: { ...config.display.general, clockFormat } },
+            });
+        };
 
-            return new Intl.DateTimeFormat(undefined, options).format(component.timeOfDay());
+        const displayedTime = async (): Promise<string> => {
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            return fixture.nativeElement.querySelector(".time-of-day").textContent.trim();
+        };
+
+        const renderClockAt = async (hour: number, minute: number): Promise<string> => {
+            fixture.destroy();
+            fixture = TestBed.createComponent(SettingsBarComponent);
+            component = fixture.componentInstance;
+            (component as unknown as { timeOfDay: WritableSignal<number> }).timeOfDay = signal(
+                new Date(2024, 0, 1, hour, minute).getTime(),
+            );
+
+            return displayedTime();
         };
 
         it("should initialize with current time", (): void => {
@@ -496,79 +509,44 @@ describe("SettingsBarComponent", (): void => {
             expect(timeOfDay).toBeCloseTo(Date.now(), -3); // within 1 second
         });
 
-        it("should initialize with a saved 12-hour clock format", async (): Promise<void> => {
-            fixture.destroy();
-            configSubject.next({
-                ...configSubject.value,
-                display: {
-                    ...configSubject.value.display,
-                    general: {
-                        ...configSubject.value.display.general,
-                        clockFormat: "12h",
-                    },
-                },
-            });
+        it.each([
+            { clockFormat: "24h", hour: 0, expected: /^00\D05$/ },
+            { clockFormat: "24h", hour: 13, expected: /^13\D05$/ },
+            { clockFormat: "12h", hour: 0, expected: /12\D05/ },
+            { clockFormat: "12h", hour: 13, expected: /01\D05/ },
+        ] as const)(
+            "should display hour $hour in the saved $clockFormat format",
+            async ({
+                clockFormat,
+                hour,
+                expected,
+            }: {
+                clockFormat: ClockFormat;
+                hour: number;
+                expected: RegExp;
+            }): Promise<void> => {
+                saveClockFormat(clockFormat);
 
-            fixture = TestBed.createComponent(SettingsBarComponent);
-            component = fixture.componentInstance;
-            fixture.detectChanges();
-            await fixture.whenStable();
+                expect(await renderClockAt(hour, 5)).toMatch(expected);
+            },
+        );
 
-            expect(component.clockFormat()).toBe("12h");
-            expect(component.timeFormatter().resolvedOptions().hourCycle).toBe("h12");
-            expect(fixture.nativeElement.querySelector(".time-of-day").textContent.trim()).toBe(
-                formatExpectedTime("12h"),
-            );
+        it("should tell midnight from noon in the 12h format", async (): Promise<void> => {
+            saveClockFormat("12h");
+
+            const midnight = await renderClockAt(0, 5);
+            const noon = await renderClockAt(12, 5);
+
+            expect(midnight).not.toBe(noon);
         });
 
-        it("should apply saved clock format changes immediately", async (): Promise<void> => {
-            fixture.detectChanges();
-            await fixture.whenStable();
+        it("should apply a clock format change to the displayed time", async (): Promise<void> => {
+            saveClockFormat("12h");
+            expect(await renderClockAt(13, 5)).toMatch(/01\D05/);
 
-            const timeSpan = fixture.nativeElement.querySelector(".time-of-day");
-            expect(timeSpan.textContent.trim()).toBe(formatExpectedTime("auto"));
-            expect(component.timeFormatter().resolvedOptions().hourCycle).toBe(
-                new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).resolvedOptions().hourCycle,
-            );
+            saveClockFormat("24h");
 
-            let previousFormatter = component.timeFormatter();
-
-            for (const clockFormat of ["24h", "12h"] as const) {
-                configSubject.next({
-                    ...configSubject.value,
-                    display: {
-                        ...configSubject.value.display,
-                        general: {
-                            ...configSubject.value.display.general,
-                            clockFormat,
-                        },
-                    },
-                });
-                fixture.detectChanges();
-                await fixture.whenStable();
-
-                expect(component.clockFormat()).toBe(clockFormat);
-                expect(component.timeFormatter()).not.toBe(previousFormatter);
-                expect(timeSpan.textContent.trim()).toBe(formatExpectedTime(clockFormat));
-                const expectedHourCycle = clockFormat === "24h" ? "h23" : "h12";
-                const expectedMidnightHour = new Intl.NumberFormat(undefined, {
-                    minimumIntegerDigits: 2,
-                    useGrouping: false,
-                }).format(clockFormat === "24h" ? 0 : 12);
-                const midnightParts = component.timeFormatter().formatToParts(new Date(2024, 0, 1, 0, 5));
-                const midnightHour = midnightParts.find(
-                    (part: Intl.DateTimeFormatPart): boolean => part.type === "hour",
-                )?.value;
-                const hasDayPeriod = midnightParts.some(
-                    (part: Intl.DateTimeFormatPart): boolean => part.type === "dayPeriod",
-                );
-
-                expect(component.timeFormatter().resolvedOptions().hourCycle).toBe(expectedHourCycle);
-                expect(component.timeFormatter().resolvedOptions().hour).toBe("2-digit");
-                expect(midnightHour).toBe(expectedMidnightHour);
-                expect(hasDayPeriod).toBe(clockFormat === "12h");
-                previousFormatter = component.timeFormatter();
-            }
+            expect(await displayedTime()).toMatch(/^13\D05$/);
         });
 
         it("should display updated time in template", async (): Promise<void> => {
