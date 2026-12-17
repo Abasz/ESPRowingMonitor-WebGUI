@@ -15,7 +15,12 @@ mat-card {
         justify-content: space-evenly;
         gap: 0.2em;
 
-        font-size: min(clamp(2rem, 70cqmin, 30rem), clamp(1.2rem, 21cqmax, 30rem));
+        font-size: min(clamp(2rem, 70cqmin, 30rem), clamp(1.2rem, 19cqmax, 30rem));
+
+        .title {
+            flex: none;
+            width: min-content;
+        }
     }
 }
 
@@ -46,6 +51,7 @@ mat-icon {
 
     > span:first-child {
         font-size: var(--metric-value-font-size, 100%);
+        font-variant-numeric: tabular-nums;
     }
 
     .unit {
